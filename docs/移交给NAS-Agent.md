@@ -355,6 +355,37 @@ bash tools/handoff.sh             # 版本 / 凭据 / 远端差 / 清单 / 下�
   - 「没有 GitHub token」：非 root 下它读不到 `/root/.github_token`，确认 `GITHUB_TOKEN` 已 export（§0.5 ④）。
   - 「单测基线不可用」：判据是「最后一次提交之后有没有跑过测试」，而出包那笔提交必然改 `versionCode`，所以每次发版后都会报一次。跑一遍 `setup-env.sh` 就绿。
 
+### 7.1 提交身份：必须是 noreply 邮箱
+
+`setup-env.sh` 会在没设时补成 `IosephusChen <223295081+IosephusChen@users.noreply.github.com>`（仓库级，不动全局）。
+**别改成个人邮箱**——仓库 public，提交邮箱永久可见，2026-11 那次五次历史重写就是为了清掉它。
+若首次 commit 报 `Please tell me who you are`，手工补同一条：
+
+```bash
+git config user.name  "IosephusChen"
+git config user.email "223295081+IosephusChen@users.noreply.github.com"
+```
+
+### 7.2 测试：迭代用定向，出包必须全量
+
+```bash
+bash tools/test.sh <改过的文件…>      # 按「谁引用了它」挑测试类，会打印没跑什么、为什么
+bash tools/test.sh                     # 不带参数：按工作区改动推导
+./gradlew testDebugUnitTest            # 全量，约 3–4 分钟
+```
+
+- 资源 / 布局 / manifest / gradle 一改动，`test.sh` 自动回退全量——影响面扫不出来，它不猜。
+- **出包前的全量由 `release.sh` 自己跑**，别用定向结果当发版依据。
+- 条数会随版本变，别背数字；`test_summary.py` 的「N 条 / 失败 / 跳过」是唯一口径。
+
+### 7.3 三个别慌的地方
+
+| 现象 | 真相 |
+| --- | --- |
+| jsDelivr 上 `version.json` 还是旧版 | `@main` 缓存 `max-age=604800`（7 天），purge 对 `@main` 无效（v1.2.0 试过）。App 双源取高、`@vX.Y.Z` 又是新 URL，一条滞后不影响判定。**别等、别 purge** |
+| `check_holiday_horizon.py` 变红 | 只在「内置层缺明年」时红：11/15 起 WARN、12 月起 FAIL。2027 数据已内置，**2027-12 才轮到 2028**。届时按脚本打出的 HOWTO 改四处，数据从 `holiday-cn` 转、别手敲 |
+| 灾备 `wd-source-*.bundle` 是旧的 | 那是设计如此：**只在用户说「刷了吧」时才刷新**。别自作主张覆盖 |
+
 ---
 
 ## 8. 日常改动的流程（照 `AGENTS.md` 第一、三、七节，这里只说顺序）
@@ -436,7 +467,7 @@ git init
 git fetch env/wd-handover-20261123.bundle \
   'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
 git checkout -f -B main bundle/main
-git remote add origin https://github.com/IosephusChen/weekday-alarm.git
+git remote add origin https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git
 git branch -u origin/main
 ```
 
@@ -527,7 +558,7 @@ git init
 ( cd env && sha256sum -c wd-handover-20261123.sha256 )
 git fetch env/wd-handover-20261123.bundle 'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
 git checkout -f -B main bundle/main
-git remote add origin https://github.com/IosephusChen/weekday-alarm.git
+git remote add origin https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git
 ls AGENTS.md            # 能看到就对了
 
 然后看三样：

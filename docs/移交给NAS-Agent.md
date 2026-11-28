@@ -1,8 +1,10 @@
-# 移交给 NAS 上的 Agent（2026-11-23）
+# 移交给 NAS 上的 DSH（2026-11-23）
 
-> **状态**：已生效。2026-11-23 起，本仓库的**唯一写者**是 NAS 上那台 agent（有 shell、能装包、负责出包与发布）。
+> **状态**：已生效。2026-11-23 起，本仓库的**唯一写者**是 NAS 上的 DSH（DeepSeek Harness，有 shell、能装包、负责出包与发布）。
 > 原来「没有固定主机端、每个会话都是新沙箱」的前提**作废**——NAS 就是固定主机端，沙箱会话降为读者。
 > 规则本体只有 `AGENTS.md` 一份，**这里不重抄、也不许另起第二份**；本文只写「换了台机器要改哪几处」。
+>
+> DSH 特有的三件事在 **§0.5**（权限档要 Full Access、容器重建会清环境、会话日志不算交接文档），先看那一段再往下。
 
 ---
 
@@ -11,6 +13,43 @@
 1. **只有推到 GitHub 的东西算数。** NAS 本地盘不是备份，断电、误删、容器重建都不赔。
 2. **同一时刻只有一个写者。** 现在写者是 NAS；沙箱会话转只读，别两边同时改。
 3. **版本号只在 `release:` 提交里动**，出包走 `tools/ship.sh`，别手工拼六步。
+
+---
+
+## 0.5 DSH 专属：先确认这三件事
+
+DSH（DeepSeek Harness）标准模式自带 shell、文件编辑与检索，所以后面各节全部适用。它自己带来的差异只有三条，但每条都能直接卡住出包。
+
+### ① 权限档要 **Full Access**
+
+| 档位 | 能干什么 | 够不够 |
+| --- | --- | --- |
+| Read Only | 只能看 | **不够**。Gradle 要写 `build/` 和 `~/.gradle`，连单测都跑不了 |
+| Workspace Write | 工作区内随便改 | **不够**。`apt-get install`、`/opt/android-sdk`、`/root/.nas_*`、仓库上一级的 `.jks` 全在工作区外 |
+| **Full Access** | 容器里全权 | **本项目要这一档**（装包 + 写 `/opt` + 写签名密钥） |
+
+- 签名密钥按 `keystore.properties` 的 `storeFile` 落在**仓库上一级**（`../weekdayalarm-release.jks`），所以「工作区 = 仓库根 + Workspace Write」必然写不进去，`fetch-keys.sh` 会失败。
+- 如果坚持只给 Workspace Write：工作区选**仓库的上一级**，并且提前在宿主机装好 JDK 与 SDK，用 `bash tools/setup-env.sh --sdk-dir=<工作区内的路径>`。这条路要多手工几步，非必要不走。
+
+### ② 容器重建 = 环境清零
+
+DSH 多以 Docker 跑，容器内 `/` 不持久：`apt` 装的 JDK、`/opt/android-sdk`（445 MB）、`~/.gradle`（依赖约 700 MB）都会随容器重建消失。
+
+把这四个目录挂到宿主机（`docker-compose` 里加 volume）：
+
+```
+/opt/android-sdk      # Android SDK
+/root/.gradle         # Gradle 缓存与依赖
+/root/.dsh            # DSH 自己的数据
+<仓库上一级>          # 仓库 + .jks（宿主目录直接挂，别用 WebDAV 挂载点）
+```
+
+- 没挂也死不了：`tools/setup-env.sh` 是幂等的，重建后重跑就把缺的补回来。代价是**首次单测那 6–10 分钟每次都要重付**，SDK 445 MB 也要重下。
+- 判断有没有白装：`bash tools/handoff.sh` 的「环境自检」段会列出 JDK / SDK / 凭据 / token 四行。
+
+### ③ 会话日志不是交接文档
+
+DSH 会把每一步写进只追加的会话日志，可回放、可分叉——那是它的可观测性，**不是项目的状态**。换会话、换容器之后能不能接上，只看三份文件：`PLAN.md` 交接条、`docs/项目状态.md`、`git log`。所以每版收尾必须落盘：**文档 + 一次提交**，两样都要。
 
 ---
 
@@ -225,12 +264,17 @@ git fetch origin && git branch -f main origin/main
 
 ---
 
-## 附录 A：第一次开工，把这段直接帖给 NAS 上的 agent
+## 附录 A：第一次开工，把这段直接帖给 DSH
 
 ```text
 你是这个仓库的唯一写者，接手 Android 项目「打工人闹钟」（Java，GitHub: IosephusChen/weekday-alarm）。
-先读仓库根的 docs/移交给NAS-Agent.md，按第 1–7 节把代码与环境跑起来，再读 AGENTS.md（纪律）和
-PLAN.md 交接条「下一步」。三份文档之外的待办一律不算。
+先读仓库根的 docs/移交给NAS-Agent.md——尤其 §0.5（DSH 的权限档、容器持久化）和第 1–7 节，再读
+AGENTS.md（纪律）和 PLAN.md 交接条「下一步」。这三份之外的待办一律不算。
+
+DSH 侧先确认：
+- 权限档给 Full Access（要 apt 装包、写 /opt/android-sdk、写仓库上一级的 .jks）；Workspace Write 会卡在装环境。
+- 工作区选仓库根；Gradle 不要在网络共享/WebDAV 挂载点上跑。
+- 容器若重建，重跑 bash tools/setup-env.sh 补齐（幂等），别手工装。
 
 硬规矩摘要：
 - 用户给的是现象不是指令；先出方案（改哪、怎么改、碰不碰别处、升不升版、不做什么），写进 PLAN.md 待确认，点头才动代码。

@@ -1,100 +1,206 @@
 # 移交给 NAS 上的 DSH（2026-11-23）
 
-> **状态**：已生效。2026-11-23 起，本仓库的**唯一写者**是 NAS 上的 DSH（DeepSeek Harness，有 shell、能装包、负责出包与发布）。
+> **状态**：已生效。2026-11-23 起，本仓库的**唯一写者**是这台飞牛 NAS 上应用中心安装的 DSH（DeepSeek Harness，**FPK 包**，有 shell 与文件编辑；**是否 root、能不能装系统包取决于封装，别假设**）。
 > 原来「没有固定主机端、每个会话都是新沙箱」的前提**作废**——NAS 就是固定主机端，沙箱会话降为读者。
 > 规则本体只有 `AGENTS.md` 一份，**这里不重抄、也不许另起第二份**；本文只写「换了台机器要改哪几处」。
 >
-> DSH 特有的三件事在 **§0.5**（权限档要 Full Access、容器重建会清环境、会话日志不算交接文档），先看那一段再往下。
+> DSH 特有的六件事在 **§0.5**（先体检；Full Access ≠ root；环境装 `$HOME`；共享目录不放凭据；环境变量绕 `/root`；入口等于一个主机 shell），先看那一段再往下。
 
 ---
 
 ## 0. 三件不能弄错的事
 
-1. **只有推到 GitHub 的东西算数。** NAS 本地盘不是备份，断电、误删、容器重建都不赔。
+1. **只有推到 GitHub 的东西算数。** NAS 本地盘不是备份，断电、误删、应用重装都不赔。
 2. **同一时刻只有一个写者。** 现在写者是 NAS；沙箱会话转只读，别两边同时改。
 3. **版本号只在 `release:` 提交里动**，出包走 `tools/ship.sh`，别手工拼六步。
 
 ---
 
-## 0.5 DSH 专属：先确认这三件事
+## 0.5 飞牛 FPK 版 DSH：先体检，再决定怎么装环境
 
-DSH（DeepSeek Harness）标准模式自带 shell、文件编辑与检索，所以后面各节全部适用。它自己带来的差异只有三条，但每条都能直接卡住出包。
+你在飞牛应用中心装的是 **FPK 应用包**，不是自己 `docker run` 起来的容器。这一点推翻了「容器内是 root、`/` 不持久」这套常见假设，后面每一步都受影响。
+
+飞牛上的 DSH 都是社区封装（DeepSeek 只发 npm 包，不发 FPK），已知至少三四种，关键差异全在命门上：
+
+| 差异 | 后果 |
+| --- | --- |
+| 运行身份：有的 `run-as: package`（专用非 root 用户），有的 root | 非 root 时 `/root`、`/opt`、`apt-get` 全都不可用 |
+| 工作区：`@appshare/workspace`、`@appdata/dsh/...` 或用户自选目录 | 决定代码放哪、Gradle 能不能跑 |
+| 数据目录：`@appdata/<appname>` 或 `TRIM_PKGVAR` | 升级 / 卸载应用会不会丢环境 |
+| 架构：x86 / arm 分包 | ARM 出不了 Android 包 |
+
+**所以第一条命令不是 clone，是体检。** 结果先贴给用户，别自己猜：
+
+```bash
+whoami; id; echo "HOME=$HOME"; uname -m; pwd
+sudo -n true 2>&1 | head -1                  # 有没有免密 sudo（报 password 就是没有）
+touch "$HOME/.wtest" && echo "HOME 可写" && rm -f "$HOME/.wtest"
+command -v java git python3 node
+free -g | head -2; df -h "$HOME" | tail -1
+findmnt -T . | tail -1                       # 工作区是不是网络挂载
+```
+
+| 量到什么 | 结论 |
+| --- | --- |
+| `uid=0` | root 运行，第 3–5 节可以照原样走 |
+| `uid≠0`，`sudo` 通 | 能装系统包，但**别装**，仍走下面的无 root 路线（见 ②） |
+| `uid≠0`，无 sudo | **这才是 FPK 的常见情况**，必须走无 root 路线：JDK 与 SDK 全装 `$HOME`，凭据用环境变量绕开 `/root` |
+| `aarch64` | **停下**。Android `build-tools` 只有 linux-x86_64，ARM 上出不了包，先告诉用户 |
+
+> 三四种封装的目录布局不一样，手册里凡是出现具体路径的地方都只作示例，**以体检结果为准**。
 
 > DSH 目前仍是**开发者预览**（0.2.x-rc），权限档与插件行为都可能变。遇到与本手册不符，以实现为准，
 > 并把差异告诉用户——别自己按旧说法绕过权限。
 
-### ① 权限档要 **Full Access**
+### ① Full Access 是权限档，不等于 root
 
-| 档位 | 能干什么 | 够不够 |
+| 档位 | 实际含义 | 够不够 |
 | --- | --- | --- |
-| Read Only | 只能看 | **不够**。Gradle 要写 `build/` 和 `~/.gradle`，连单测都跑不了 |
-| Workspace Write | 工作区内随便改 | **不够**。`apt-get install`、`/opt/android-sdk`、`/root/.nas_*`、仓库上一级的 `.jks` 全在工作区外 |
-| **Full Access** | 容器里全权 | **本项目要这一档**（装包 + 写 `/opt` + 写签名密钥） |
+| Read Only | 只读 | **不够**。Gradle 要写 `build/` 与 `~/.gradle`，连单测都跑不了 |
+| Workspace Write | 只能写工作区 | **不够**。签名密钥要落在仓库上一级 |
+| **Full Access** | 该进程身份下的全权 | **要这一档**，但它**不会**给你 root |
 
-- 签名密钥按 `keystore.properties` 的 `storeFile` 落在**仓库上一级**（`../weekdayalarm-release.jks`），所以「工作区 = 仓库根 + Workspace Write」必然写不进去，`fetch-keys.sh` 会失败。
-- 如果坚持只给 Workspace Write：工作区选**仓库的上一级**，并且提前在宿主机装好 JDK 与 SDK，用 `bash tools/setup-env.sh --sdk-dir=<工作区内的路径>`。这条路要多手工几步，非必要不走。
+- 若 DSH 以专用非 root 用户运行（FPK 常见），Full Access 也只到这个用户的权限边界：`/opt`、`/root`、`apt-get` 依旧不行。**别把「已开 Full Access」当成「能装系统包」。**
+- 签名密钥按 `keystore.properties` 的 `storeFile` 落在**仓库上一级**（`../weekdayalarm-release.jks`），所以工作区选**仓库的上一级**，别只选仓库根——否则 `fetch-keys.sh` 写不进去。
+- 工作区里也**不要**放凭据与 `.jks`，理由见 ③。
 
-### ② 容器重建 = 环境清零
+### ② 别把环境装进系统路径
 
-DSH 多以 Docker 跑，容器内 `/` 不持久：`apt` 装的 JDK、`/opt/android-sdk`（445 MB）、`~/.gradle`（依赖约 700 MB）都会随容器重建消失。
+FPK 跑的是宿主机上的原生进程（Node 运行时由 fnOS 提供，如 `/var/apps/nodejs_v24`），`/` 是真实磁盘，**没有「容器重建」这回事**，不用挂 volume。
 
-把这四个目录挂到宿主机（`docker-compose` 里加 volume）：
+但反过来有个新风险：**往 `/opt`、`/usr/lib/jvm` 里装东西，会被系统升级覆盖，也污染 NAS 本体。** 全部装到 `$HOME` 下：
 
 ```
-/opt/android-sdk      # Android SDK
-/root/.gradle         # Gradle 缓存与依赖
-/root/.dsh            # DSH 自己的数据
-<仓库上一级>          # 仓库 + .jks（宿主目录直接挂，别用 WebDAV 挂载点）
+$HOME/jdk            # JDK 17 或 21
+$HOME/android-sdk    # SDK，445 MB
+$HOME/.gradle        # 依赖缓存，约 700 MB
+$REPO                # 仓库（工作区）
 ```
 
-- 没挂也死不了：`tools/setup-env.sh` 是幂等的，重建后重跑就把缺的补回来。代价是**首次单测那 6–10 分钟每次都要重付**，SDK 445 MB 也要重下。
-- 判断有没有白装：`bash tools/handoff.sh` 的「环境自检」段会列出 JDK / SDK / 凭据 / token 四行。
+- 这些在数据卷上，应用升级不丢；飞牛卸载应用也保留 `@appdata`（官方行为），想彻底清要手动删。
+- 代价是**每个新 shell 都要有 `JAVA_HOME`**。写进 `~/.bashrc`，别指望 DSH 会话之间继承环境变量。
+- 升级 FPK 前先 `git status` + push：应用目录会被新版覆盖，`@appdata` 不会，但别拿这个赌。
 
-### ③ 会话日志不是交接文档
+### ③ 工作区在共享目录：代码可以放，凭据不行
 
-DSH 会把每一步写进只追加的会话日志，可回放、可分叉——那是它的可观测性，**不是项目的状态**。换会话、换容器之后能不能接上，只看三份文件：`PLAN.md` 交接条、`docs/项目状态.md`、`git log`。所以每版收尾必须落盘：**文档 + 一次提交**，两样都要。
+多数封装把工作目录设成共享目录（`@appshare/workspace` 或「共享文件夹 / dsh / workspace」），**所有飞牛账号在文件管理器里都能看到**。
+
+- 代码放那里没问题：`@appshare` 是本机 btrfs 子卷，不是网络挂载，Gradle 能跑。
+- **凭据、`.jks`、`keystore.properties` 一律不许放共享目录**——那等于把签名私钥和 GitHub token 摊给所有账号。放 `$HOME`，`chmod 600`。
+- 先确认到底是不是网络挂载：`findmnt -T <工作区>`。`FSTYPE` 是 `cifs` / `nfs` 就**不能**在里面跑 Gradle（文件锁与 mtime 不可靠）；是 `btrfs` / `ext4` 才行。
+
+### ④ 三个环境变量是硬需求，不是可选
+
+工具链里有 10 个文件按 `/root/...` 找东西。非 root 下必须这样绕：
+
+| 文件 | 默认路径 | 覆盖 |
+| --- | --- | --- |
+| `tools/nas.sh` | `/root/.nas_url`、`/root/.nas_credentials` | `NAS_BASE=…`、`NAS_CREDENTIALS=…` |
+| `tools/set-access.sh` | 写 `/root/.nas_url`、`/root/.nas_credentials` | `NAS_URL_FILE=…`、`NAS_CREDENTIALS=…` |
+| `tools/push.sh`、`post-push.sh`、`push_via_api.py`、`publish_release.py` | `/root/.github_token` | `GITHUB_TOKEN_FILE=…` 或 `GITHUB_TOKEN=…` |
+| `tools/handoff.sh` | `/root/.github_token` | 只认 `GITHUB_TOKEN` / `GH_TOKEN` 环境变量，**不认** `GITHUB_TOKEN_FILE` |
+| `tools/setup-env.sh` | `/root/.sdkman`、`/root/.local/share/mise` 找 JDK | 先 `export JAVA_HOME`，它第一顺位就用（见 §3） |
+| `tools/release.sh` | 同上，JDK 闸门只在版本越界时才扫 `/root` | `export JAVA_HOME` 在范围内就直接跳过那段 |
+
+一条命令搞定，写进 `~/.bashrc`：
+
+```bash
+export NAS_BASE='https://<域名>:<端口>/dav/<共享名>/weekday-alarm'
+export NAS_URL_FILE="$HOME/.nas_url"
+export NAS_CREDENTIALS="$HOME/.nas_credentials"
+export GITHUB_TOKEN_FILE="$HOME/.github_token"
+export GITHUB_TOKEN="$(cat "$HOME/.github_token")"   # handoff.sh 与 ship.sh 只认这个
+export JAVA_HOME="$HOME/jdk"
+export PATH="$JAVA_HOME/bin:$HOME/android-sdk/platform-tools:$PATH"
+```
+
+**不要为了这 10 处去改脚本**：它们被守门测试和发版流程依赖，改错比绕过去贵得多。
+
+### ⑤ 入口等价于一个主机 shell
+
+DSH 能执行命令、读写文件，飞牛网关把它的 Web UI 暴露出来，等于给你一台能跑命令的机器开了个网页入口。
+
+- 只给管理员用是对的（多数封装用 `allUsers: false` 或 `X-Trim-Isadmin` 拦普通账号），**别改成所有用户可见**。
+- 别把网关入口直接映射到公网而不加飞牛自身的登录态；要外网用就走飞牛的反代 + SSO。
+- DSH 侧切到高权限档后，AI 可以不经确认执行命令。这是它的设计，用之前自己清楚。
+
+### ⑥ 会话日志不是交接文档
+
+DSH 会把每一步写进只追加的会话日志，可回放、可分叉——那是它的可观测性，**不是项目的状态**。换会话、重装应用之后能不能接上，只看三份文件：`PLAN.md` 交接条、`docs/项目状态.md`、`git log`。所以每版收尾必须落盘：**文档 + 一次提交**，两样都要。
 
 ---
 
-## 1. 代码放哪：先复制到本机盘
+## 1. 代码放哪：工作区就是那个共享文件夹
 
-**不要在 WebDAV 挂载点或网络共享里直接跑 Gradle。** 文件锁、mtime 精度、权限位三样在这类文件系统上都不可靠，`assembleRelease` 中途失败会留下半截产物，而且慢一个量级。
+**用户 2026-11-29 已定：DSH 的工作区 = WebDAV 对应的共享文件夹本身**，`keys/`、`env/`、`apk/` 都在里面；WebDAV 关掉后文件夹保留，DSH 直接读写本地。
 
-```bash
-git clone https://github.com/IosephusChen/weekday-alarm.git ~/weekday-alarm
-cd ~/weekday-alarm && git log -1 --format='%h %s'
+```
+<工作区>                 ← DSH 工作区 = git 仓库根
+├── .git/
+├── app/ …               ← 源码
+├── keys/                ← 签名 .jks、keystore.properties、github-token.txt（整目录忽略）
+├── env/                 ← 离线 bundle、精简 JDK、手册副本（整目录忽略）
+├── apk/                 ← 历史安装包（整目录忽略）
+└── START-HERE.md        ← 入口
 ```
 
-- 网络不通时用第 9 节的离线包。
-- 下文把仓库根记作 `$REPO`，不假定固定路径。
+- **目录非空，不能 `git clone` 进去。** 用 `git init` + `fetch` + `checkout -f`，见 §10。
+- `keys/`、`env/`、`apk/` 已于 2026-11-29 写进 `.gitignore`（原来 `github-token.txt` 不在任何规则里，会被 `git add -A` 带进去）。**别 `git add -f`，也别把这四条删掉。**
+- **JDK 与 SDK 放 `$HOME`，不要放工作区**：这个路径含空格与中文，`aapt2` 对含空格路径敏感，SDK 放进来容易在打包时炸。
+- 共享目录对所有飞牛账号可见，包括 `keys/`。放私钥的前提是**共享权限已设为仅管理员**；不是的话先改权限。
+- 仍然别在网络挂载点里跑 Gradle：`findmnt -T .` 看到 `cifs` / `nfs` 就停，`btrfs` / `ext4` 才可以。
+- 网络不通时用 §10 的离线包。下文把仓库根（= 工作区）记作 `$REPO`。
 
 ---
 
-## 2. 机器前提：先量，别猜
+## 2. 资源余量
+
+架构与身份在 §0.5 体检里已经判过，这里只看余量：
 
 ```bash
-uname -m     # 必须 x86_64
-free -g      # 建议可用 ≥ 4 GB
-df -h ~      # 预留 ≥ 6 GB
-id -u        # 0 = root
+free -g       # 可用内存
+df -h "$HOME" # 可用磁盘
+nproc         # 核数，影响 Gradle 并行
 ```
 
 | 量到什么 | 怎么办 |
 | --- | --- |
-| `aarch64` | **停下**。Android 官方 `build-tools` 只有 linux-x86_64，ARM 上出不了包。可以在 x86_64 容器里跑，或把出包留在别的机器——先告诉用户，别自己找交叉编译 |
-| 内存 < 4 GB | `lint` 与全量单测会 OOM。先只跑定向测试，出包前再腾内存 |
+| 内存 < 4 GB 可用 | `lint` 与全量单测会 OOM，报出来像「几百条测试失败」，其实是环境。先只跑定向测试，出包前再腾内存（NAS 上别的服务先停一停） |
 | 磁盘 < 6 GB | Gradle 缓存 + SDK 445 MB + 产物，跑一半会撑爆 |
+| 核数 2 | 能跑，但全量测试会慢到十几分钟，别以为卡死了 |
 
 ---
 
-## 3. JDK：17–21，推荐 17
+## 3. JDK：17–21，推荐装到 `$HOME`
+
+**非 root 时 `apt-get` 用不了，而且就算能用也别装进系统路径**（§0.5 ②）。统一装到 `$HOME/jdk`。
+
+**工作区 `env/` 里已经放了一份精简 JDK 20（仅 x86_64，166 MB），优先用它**，省掉一次可能失败的下载：
 
 ```bash
-apt-get update && apt-get install -y openjdk-17-jdk unzip curl git python3
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64   # 按实际路径改
-java -version                                          # 要 17.x
+mkdir -p "$HOME/jdk"
+tar -xzf "$REPO/env/jdk-zulu20-linux-x64-min.tar.gz" -C "$HOME/jdk" --strip-components=1
+export JAVA_HOME="$HOME/jdk"
+"$JAVA_HOME/bin/java" -version     # 要 20.x
 ```
 
+> 精简包去掉了 `jmods` / `demo` / `man`，跑 Gradle 与单测足够；要用 `jlink` 再下完整版。
+> **仅 x86_64**：`uname -m` 是 `aarch64` 就别用，按 §0.5 停下来问用户。
+
+没有离线包时（或要别的版本）：
+
+```bash
+mkdir -p "$HOME/jdk" && cd /tmp
+curl -fL -o jdk.tar.gz \
+  'https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse'
+tar -xzf jdk.tar.gz -C "$HOME/jdk" --strip-components=1
+export JAVA_HOME="$HOME/jdk"
+"$JAVA_HOME/bin/java" -version     # 要 21.x
+```
+
+- 官方 API 会跳 GitHub，国内可能慢或断；断了换个镜像站下同一份 Temurin 21 tar.gz 即可，**只要版本在 17–21 内**。
+- `setup-env.sh` 找 JDK 的第一顺位就是 `$JAVA_HOME`，所以 `export` 过就不用管它后面那几条 `/root` 路径。
+- 有 sudo 的机器也可以 `apt-get install -y openjdk-17-jdk`，但那会装到系统盘，**不推荐**。
 - 范围常量在 `tools/jdk-range.sh`（`JDK_MIN=17` / `JDK_MAX=21`），`setup-env.sh` 与 `release.sh` 共用同一份，别在别处再写一遍。
 - **JDK 25 会炸**：全量测试约 500 多条处 `OutOfMemoryError`，报出来像「511 条失败」，其实是环境。2026-11-13 连踩两次。
 - 不要用 JDK 8 / 11。
@@ -103,17 +209,20 @@ java -version                                          # 要 17.x
 
 ## 4. 装 Android SDK 与其余环境
 
+先确认三样基础工具在（体检里已看）：`git`、`curl`、`python3`。**缺任何一个就停下来问用户**——非 root 装不了系统包，别自己找静态二进制硬凑。
+
 ```bash
-cd ~/weekday-alarm
-bash tools/setup-env.sh
+cd "$REPO"
+bash tools/setup-env.sh --sdk-dir="$HOME/android-sdk"
 ```
 
 它只补缺的：JDK 检查 → git 身份 → `local.properties` → SDK 组件（`platforms;android-36`、`build-tools;36.0.0`、`platform-tools`）→ 一次性跑单测。
 
-- 默认装 `/opt/android-sdk`；**非 root** 要加 `--sdk-dir="$HOME/android-sdk"`，否则写不进去。
+- **`--sdk-dir` 在非 root 下是必须的**，不传就默认写 `/opt/android-sdk`，直接失败。root 也建议带上，别污染系统盘。
 - SDK 走腾讯镜像（`mirrors.cloud.tencent.com`），约 445 MB；**首次单测还要下依赖，6–10 分钟**，别中途杀进程。
 - 有代理就 `export HTTPS_PROXY=…`，脚本会把代理显式转给 `sdkmanager` 与 Gradle（`sdkmanager` 不读环境变量，这步不做会静默卡十几分钟）。
-- 想要「只补环境、不跑测试」：`bash tools/setup-env.sh --no-test`。
+- 想要「只补环境、不跑测试」：`bash tools/setup-env.sh --sdk-dir="$HOME/android-sdk" --no-test`。
+- 它最后会尝试往 `/root/.github_token` 补 token，非 root 下这一步会失败——**无害**，token 走 §0.5 ④ 的环境变量。
 
 ---
 
@@ -123,10 +232,13 @@ bash tools/setup-env.sh
 
 ### 5.1 能直接读到 NAS 上的 `keys/`（推荐）
 
+> **若 WebDAV 已按 §13 关闭，`keys/` 应已搬到 `$HOME/keys`**——直接看 §13「关之后怎么出包」，本节只适用于共享目录还在的时候。
+
 共享目录通常就在本机盘上，先定位：
 
 ```bash
-find / -maxdepth 6 -type d -name weekday-alarm 2>/dev/null | grep -v -e /proc -e /sys
+# 只扫数据卷。别用 find / —— NAS 上全盘扫要几十分钟
+find /vol* -maxdepth 5 -type d -name weekday-alarm 2>/dev/null
 ls <找到的目录>/keys/       # 应有 6 项：.jks / keystore.properties / 恢复包 / 说明 / github-token.txt / 旧 bundle
 ```
 
@@ -137,6 +249,8 @@ cp <keys>/github-token.txt ~/.github_token && chmod 600 ~/.github_token
 ```
 
 ### 5.2 只能走 WebDAV
+
+非 root 先按 §0.5 ④ 导出 `NAS_URL_FILE` 与 `NAS_CREDENTIALS`，否则它默认往 `/root` 写，第一步就失败。
 
 ```bash
 bash tools/set-access.sh \
@@ -152,25 +266,21 @@ bash tools/set-access.sh \
 
 ### 5.3 脚本写死 `/root` 怎么办
 
-| 文件 | 认的路径 | 覆盖方式 |
-| --- | --- | --- |
-| `tools/nas.sh` | `/root/.nas_credentials`、`/root/.nas_url` | `NAS_CREDENTIALS=…`、`NAS_BASE=…` |
-| `tools/push.sh` / `push_via_api.py` / `post-push.sh` | `/root/.github_token` | `GITHUB_TOKEN_FILE=…` 或 `GITHUB_TOKEN=…` |
-| `tools/handoff.sh` | 直接判 `/root/.github_token` | 无覆盖参数，会误报「token 缺」，知道就行 |
+见 **§0.5 ④**：变量清单只维护那一份，这里不重复。
 
-- 容器里默认 root → 什么都不用做。
-- 非 root → 三个变量 + 软链最省事：
-  ```bash
-  export NAS_BASE='…'
-  export NAS_CREDENTIALS="$HOME/.nas_credentials"
-  export GITHUB_TOKEN_FILE="$HOME/.github_token"
-  ```
-  也可以把 `$HOME/.nas_credentials` 等软链到 `/root/`（有权限时）。
-- **不要为了改这 10 处路径去动脚本**：它们被测试与发版流程依赖，改错了比绕过去贵得多。
+- `uid=0` → 什么都不用做，脚本默认路径就是对的。
+- 非 root → 把 §0.5 ④ 那六行 `export` 写进 `~/.bashrc`，重开 shell 后 `bash tools/handoff.sh` 能读到 token 就算通。
+- **不要为了这 10 处路径去动脚本**：它们被守门测试与发版流程依赖，改错了比绕过去贵得多。
 
 ---
 
 ## 6. 签名材料与指纹
+
+> **先判工作区在哪**：`fetch-keys.sh` 会把 `.jks` 放到仓库的**上一级**（按 `keystore.properties` 的 `storeFile`）。
+> 如果仓库在共享目录里，那一步等于把签名私钥写进所有人可见的地方——**这种情况不要跑 `fetch-keys.sh`**，
+> 改走本节末尾的「手工放法」，把 `.jks` 留在 `$HOME/keys/`。
+
+工作区在 `$HOME` 下时照常：
 
 ```bash
 bash tools/fetch-keys.sh
@@ -179,7 +289,17 @@ bash tools/fetch-keys.sh
 它拉 `keystore.properties` 到仓库根、按里面的 `storeFile` 放 `.jks`、再用 `keytool` 比对指纹。**指纹对不上就停**——用错密钥签的包发出去，全体已装用户必须卸载重装。
 
 - 期望指纹：`d417fb1f…bdb126`（写死在脚本里）。
-- 只能读本机文件时，手工等价做法：把 `keystore.properties` 拷到 `$REPO/`，把 `.jks` 拷到 `storeFile` 指的路径（相对仓库根），再 `keytool -list -v -keystore <jks> -storepass <口令> -alias <别名>` 比对。
+- 手工放法（共享目录场景唯一正确做法）：
+  ```bash
+  mkdir -p "$HOME/keys" && chmod 700 "$HOME/keys"
+  cp <keys>/weekdayalarm-release.jks "$HOME/keys/" && chmod 600 "$HOME/keys/"*.jks
+  cp <keys>/keystore.properties "$REPO/"
+  # 把 storeFile 改成绝对路径（这个文件在 .gitignore 里，改它不影响仓库）
+  sed -i "s|^storeFile=.*|storeFile=$HOME/keys/weekdayalarm-release.jks|" "$REPO/keystore.properties"
+  keytool -list -v -keystore "$HOME/keys/weekdayalarm-release.jks" \
+          -storepass "$(sed -n 's/^storePassword=//p' "$REPO/keystore.properties")" \
+          | grep SHA1
+  ```
 - `keystore.properties` 与 `*.jks` 都在 `.gitignore` 里，**别用 `git add -f`**。
 
 ---
@@ -194,6 +314,9 @@ bash tools/handoff.sh             # 版本 / 凭据 / 远端差 / 清单 / 下�
 
 - `handoff.sh` 末尾两行最有用：「下一步」是按当前缺什么排好序的。
 - 三条都过了再动第一行代码。地基坏了改出来的东西没法判断对错。
+- 两个**已知误报**，别当故障修：
+  - 「没有 GitHub token」：非 root 下它读不到 `/root/.github_token`，确认 `GITHUB_TOKEN` 已 export（§0.5 ④）。
+  - 「单测基线不可用」：判据是「最后一次提交之后有没有跑过测试」，而出包那笔提交必然改 `versionCode`，所以每次发版后都会报一次。跑一遍 `setup-env.sh` 就绿。
 
 ---
 
@@ -228,22 +351,30 @@ bash tools/ship.sh --from=6                       # 断在第 6 步就从那儿�
 
 ---
 
-## 10. 离线包（GitHub 连不上时）
+## 10. 离线包与初始化仓库
 
-NAS `env/wd-handover-20261123.bundle`，含全部 87 个 tag：
+`env/` 下有 `wd-handover-20261123.bundle`（含全部 87 个 tag）与同名 `.sha256`。
 
-> 包名里的日期只是标记。生成时的机器时钟可能与用户侧差几天，**别拿包名和提交时间对账**；
-> 需要基准就看 `git log -1`——bundle 里的 HEAD 就是打包那一刻的远端 main。
+> 包名里的日期只是标记，生成时机器时钟可能与用户侧差几天，**别拿包名和提交时间对账**；
+> 基准看 `git log -1`——bundle 里的 HEAD 就是打包那一刻的远端 main。
+
+**工作区非空，别 `git clone` 进去。** 首次建立仓库：
 
 ```bash
-sha256sum -c wd-handover-20261123.sha256      # 先验完整性
-git clone wd-handover-20261123.bundle weekday-alarm
-cd weekday-alarm
-git remote set-url origin https://github.com/IosephusChen/weekday-alarm.git
-git fetch origin && git branch -f main origin/main
+cd "$REPO"
+( cd env && sha256sum -c wd-handover-20261123.sha256 )   # 先验完整性
+
+git init
+git fetch env/wd-handover-20261123.bundle \
+  'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
+git checkout -f -B main bundle/main
+git remote add origin https://github.com/IosephusChen/weekday-alarm.git
+git branch -u origin/main
 ```
 
-> 从 bundle clone 出来的 `origin` 指本地文件，不改指 GitHub 的话 `push.sh` 第一步就报「看不懂 remote 地址」。
+- `checkout -f` 只覆盖仓库里有的同名文件，`keys/`、`env/`、`apk/` 原样保留。
+- `origin` 已存在时把 `add` 换成 `set-url`。
+- 网络通的话也可以直接 `git init` + `git remote add` + `git fetch origin main` + `git checkout -f -B main origin/main`，不用 bundle。
 
 ---
 
@@ -267,33 +398,97 @@ git fetch origin && git branch -f main origin/main
 
 ---
 
+## 13. WebDAV 退场（用户已定：移交后关闭）
+
+用户 2026-11-29 明确：DSH 接手、直接读写本地工作区之后，会把 WebDAV 关掉。**这不是「少一个备份通道」，出包链路有三处依赖它：**
+
+| 处 | 依赖什么 | 关掉后 |
+| --- | --- | --- |
+| `tools/fetch-keys.sh` | `nas.sh get keys/…` | **断**。没有 `.jks` 出不了包 |
+| `tools/ship.sh` 第 6 步 | `nas.sh put apk/…` | **断**。包传不上去 |
+| `tools/handoff.sh` | ping `keys/` 判 NAS 可用 | 误报「NAS 缺凭据」，一直挂在「下一步」 |
+
+### 关之前：主副本留工作区，`$HOME` 再备一份
+
+用户已定工作区就是那个共享文件夹，**关掉 WebDAV 后文件夹保留**，所以 `keys/` 不用搬走。但「保留」依赖没人误删共享，十分钟再备一份：
+
+```bash
+mkdir -p "$HOME/keys" && chmod 700 "$HOME/keys"
+cp -a "$REPO/keys/." "$HOME/keys/"
+chmod 600 "$HOME/keys"/*
+ls -l "$HOME/keys"     # 应有 6 项：.jks / keystore.properties / github-token.txt / 恢复包 / 说明 / 旧 bundle
+```
+
+- 那把 `.jks` 是**唯一能给老用户覆盖安装的私钥**，GitHub 与仓库里都没有。共享被误删时，就只剩 `$HOME` 这一份。
+- `github-token.txt` 同时写一份到 `$HOME/.github_token`（600），供 `push.sh` 与 `GITHUB_TOKEN` 环境变量用。
+- `apk/` 最新包留在工作区就行，不必额外备份。
+
+### 关之后怎么出包
+
+**首选：改脚本（DSH 接手后第一件，按纪律先进 PLAN 出方案、用户批准再动）**
+
+- `fetch-keys.sh` 加 `--from-dir`，默认读 `$HOME/keys`，不再强制走 `nas.sh`；
+- `ship.sh` 第 6 步：NAS 不可达时跳过并明确提示，或加 `--skip-nas`；
+- `handoff.sh`：NAS 检查降为可选，没有 NAS 凭据不报红。
+
+**临时绕（不改脚本）**
+
+- 签名：按 §6「手工放法」，`storeFile` 指向 `$HOME/keys/weekdayalarm-release.jks`；
+- 传包：`bash tools/ship.sh --from=7` 跳过第 6 步；或出包后手工做 2–5、7 步；
+- 自检：`handoff.sh` 的 NAS 红字忽略，只看版本 / 远端 / 测试三行。
+
+**只发 GitHub Release**：不传 NAS，手机从 Release 页下载；国内慢就套 `gh-proxy` 前缀。
+
+### 别做的事
+
+- 别等 WebDAV 关掉之后才想起搬 `keys/`——那时 GitHub Actions secrets 早已清空（欠账 ②），没有第二条路。
+- 别把 `$HOME/keys` 放回共享目录或仓库。`check_privacy.py` 能拦提交，拦不住你 `cp` 错地方。
+
+---
+
 ## 附录 A：第一次开工，把这段直接帖给 DSH
 
 ```text
 你是这个仓库的唯一写者，接手 Android 项目「打工人闹钟」（Java，GitHub: IosephusChen/weekday-alarm）。
-先读仓库根的 docs/移交给NAS-Agent.md——尤其 §0.5（DSH 的权限档、容器持久化）和第 1–7 节，再读
-AGENTS.md（纪律）和 PLAN.md 交接条「下一步」。这三份之外的待办一律不算。
+我在这台飞牛 NAS 的应用中心装了 FPK 版 DSH，你就在里面运行，工作区就是当前这个文件夹。
 
-DSH 侧先确认：
-- 权限档给 Full Access（要 apt 装包、写 /opt/android-sdk、写仓库上一级的 .jks）；Workspace Write 会卡在装环境。
-- 工作区选仓库根；Gradle 不要在网络共享/WebDAV 挂载点上跑。
-- 容器若重建，重跑 bash tools/setup-env.sh 补齐（幂等），别手工装。
+第一步不要改代码，先看两样：
+1) 工作区根部的 START-HERE.md（已放好的文件清单与环境命令）
+2) docs/移交给NAS-Agent.md 的 §0.5（FPK 六个坑）、§1（工作区结构）、§13（WebDAV 退场）
+
+然后把体检结果贴给我：
+whoami; id; echo "HOME=$HOME"; uname -m; pwd
+sudo -n true 2>&1 | head -1
+command -v git curl python3 java node
+free -g | head -2; df -h "$HOME" | tail -1; findmnt -T . | tail -1
+
+必须先接受的事实：
+- Full Access 不等于 root。FPK 常以专用非 root 用户运行，那时 /root、/opt、apt 全都不能用。
+  JDK 用工作区 env/ 里的离线包解到 $HOME/jdk，SDK 用 --sdk-dir="$HOME/android-sdk"，
+  用 §0.5 ④ 的环境变量绕开脚本里写死的 /root。不要改 tools/ 下的脚本。
+- 这个工作区本身就是共享目录，keys/（私钥与 token）就在里面。先确认共享权限是「仅管理员」再动出包。
+  keys/、env/、apk/ 已被 .gitignore 整目录忽略，**永远不要 git add -f**。
+- 先确认 uname -m 是 x86_64。aarch64 直接停下告诉我，Android build-tools 只有 x86_64，
+  不要自己找交叉编译。
+- WebDAV 很快会关掉：fetch-keys.sh 与 ship.sh 第 6 步会断，按 §13 处理，出包前先读那一节。
 
 硬规矩摘要：
-- 用户给的是现象不是指令；先出方案（改哪、怎么改、碰不碰别处、升不升版、不做什么），写进 PLAN.md 待确认，点头才动代码。
+- 用户给的是现象不是指令；先出方案（改哪、怎么改、碰不碰别处、升不升版、不做什么），
+  写进 PLAN.md 待确认，点头才动代码。
 - 版本号只在 release: 提交里动；出包走 tools/ship.sh，别手工拼步骤。
 - 一处改动配一处反向验证：守门测试先能在旧代码上跑红。
 - 看不到屏幕就不改 UI 和文案观感；美丑不许凭代码猜。
 - 凭据、地址、口令、个人邮箱不进仓库；只有推到 GitHub 的东西算数。
 - 规则只有 AGENTS.md 一份，不要另写第二份。
 
-现在的状态：v1.27.4 / 332 已发布，代码侧没有待办；交接条「下一步」①~⑤ 全是真机验机项，等用户给结果，
-别替他判断，也别自己找活。
+现在的状态：v1.27.4 / 332 已发布，代码侧没有待办；PLAN.md「下一步」①~⑤ 全是真机验机项，
+等用户给结果，别替他判断，也别自己找活。
 
-开工第一条命令：
-git clone https://github.com/IosephusChen/weekday-alarm.git && cd weekday-alarm
-bash tools/setup-env.sh          # 补 JDK 检查 / git 身份 / local.properties / Android SDK，最后跑一遍单测
-bash tools/fetch-keys.sh         # 取签名材料并核指纹（出包才需要，但先验通）
+体检通过后按顺序：
+# 工作区非空，不要 git clone 进去
+git log -1 --format='%h %s'        # 报 not a git repository 就按 §10 用 git init + bundle 建立
+export JAVA_HOME="$HOME/jdk"       # 用 env/ 里的离线 JDK，见 START-HERE 第 4 节
+bash tools/setup-env.sh --sdk-dir="$HOME/android-sdk"
 python3 tools/check_version.py && bash tools/handoff.sh
 ```
 

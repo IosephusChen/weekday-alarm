@@ -14,6 +14,17 @@ captures/
 # 正式签名凭据（v1.0.0）：口令与路径，绝不入库
 keystore.properties
 
+# NAS 工作区根部的非仓库文件（2026-11-29）
+# 工作区就是共享目录本身，keys/ 放着私钥与 GitHub token（.txt 不匹配上面的 *.jks），
+# env/ 放着离线 bundle，apk/ 放着历史包。这些都不属于源码，
+# 一旦被 `git add -A` 带进去就是私钥进公开仓库，所以按目录整体忽略。
+keys/
+env/
+apk/
+
+# NAS 工作区入口便签（只对那台机器有意义，不随仓库走）
+START-HERE.md
+
 # 系统文件
 .DS_Store
 Thumbs.db

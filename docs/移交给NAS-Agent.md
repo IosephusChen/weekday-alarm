@@ -452,7 +452,17 @@ ls -l "$HOME/keys"     # 应有 6 项：.jks / keystore.properties / github-toke
 你是这个仓库的唯一写者，接手 Android 项目「打工人闹钟」（Java，GitHub: IosephusChen/weekday-alarm）。
 我在这台飞牛 NAS 的应用中心装了 FPK 版 DSH，你就在里面运行，工作区就是当前这个文件夹。
 
-第一步不要改代码，先看两样：
+第一步不要改代码，先把仓库建起来。工作区现在只有 START-HERE.md、keys/、env/、apk/，
+AGENTS.md 与 docs/ 都在源码里，不初始化就读不到：
+
+git init
+git fetch env/wd-handover-20261123.bundle 'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
+git checkout -f -B main bundle/main
+git remote add origin https://github.com/IosephusChen/weekday-alarm.git
+git branch -u origin/main
+ls AGENTS.md            # 能看到就对了
+
+然后看两样：
 1) 工作区根部的 START-HERE.md（已放好的文件清单与环境命令）
 2) docs/移交给NAS-Agent.md 的 §0.5（FPK 六个坑）、§1（工作区结构）、§13（WebDAV 退场）
 

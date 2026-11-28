@@ -190,6 +190,8 @@ bash tools/ship.sh --from=6                       # 断在第 6 步就从那儿�
 
 NAS `env/wd-handover-20261123.bundle`，含全部 87 个 tag：
 
+> 包名按**用户侧日期**命名；沙箱 / 机器时钟可能差几天，所以提交时间戳与包名不一致时**以提交号 `2e653ca` 为准**。
+
 ```bash
 sha256sum -c wd-handover-20261123.sha256      # 先验完整性
 git clone wd-handover-20261123.bundle weekday-alarm
@@ -219,3 +221,31 @@ git fetch origin && git branch -f main origin/main
 - 不 force push、不删 tag / Release、不在功能提交里顺手升 `versionCode`。
 - `docs/新会话提示词.md` 是给临时沙箱会话的，NAS 端不用它。
 - 灾备 bundle **只在用户说「刷了吧」时才刷新**。
+
+---
+
+## 附录 A：第一次开工，把这段直接帖给 NAS 上的 agent
+
+```text
+你是这个仓库的唯一写者，接手 Android 项目「打工人闹钟」（Java，GitHub: IosephusChen/weekday-alarm）。
+先读仓库根的 docs/移交给NAS-Agent.md，按第 1–7 节把代码与环境跑起来，再读 AGENTS.md（纪律）和
+PLAN.md 交接条「下一步」。三份文档之外的待办一律不算。
+
+硬规矩摘要：
+- 用户给的是现象不是指令；先出方案（改哪、怎么改、碰不碰别处、升不升版、不做什么），写进 PLAN.md 待确认，点头才动代码。
+- 版本号只在 release: 提交里动；出包走 tools/ship.sh，别手工拼步骤。
+- 一处改动配一处反向验证：守门测试先能在旧代码上跑红。
+- 看不到屏幕就不改 UI 和文案观感；美丑不许凭代码猜。
+- 凭据、地址、口令、个人邮箱不进仓库；只有推到 GitHub 的东西算数。
+- 规则只有 AGENTS.md 一份，不要另写第二份。
+
+现在的状态：v1.27.4 / 332 已发布，代码侧没有待办；交接条「下一步」①~⑤ 全是真机验机项，等用户给结果，
+别替他判断，也别自己找活。
+
+开工第一条命令：
+git clone https://github.com/IosephusChen/weekday-alarm.git && cd weekday-alarm
+bash tools/setup-env.sh          # 补 JDK 检查 / git 身份 / local.properties / Android SDK，最后跑一遍单测
+bash tools/fetch-keys.sh         # 取签名材料并核指纹（出包才需要，但先验通）
+python3 tools/check_version.py && bash tools/handoff.sh
+```
+

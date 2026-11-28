@@ -130,6 +130,43 @@ DSH 会把每一步写进只追加的会话日志，可回放、可分叉——�
 
 ---
 
+## 0.6 这个仓库在 GitHub 上是**公开**的，发布链路也全在 GitHub
+
+`https://github.com/IosephusChen/weekday-alarm` 是 **public 仓库**（MIT 许可，任何人可看、可 clone、可 fork）。
+这句话决定两件事：**提交即公开**，以及**发版必须走到 Release 才算完**。
+
+### ① 提交即公开：凭据一个字都不能进仓库
+
+- 仓库历史、每个提交的 diff、每个 tag、每个 Release、每个 Issue 都是公开的。**没有"先提交、回头删"这条路**——删掉也留在历史里。
+- 这个项目**已经为泄漏付过一次代价**：2026-11-13 ~ 11-14 连续重写五次历史，全部 651 个提交 SHA 变更、当时 84 个 tag 逐个重建（现为 87 个），就是为了把 NAS 账号/口令/地址、个人邮箱、调试密钥从历史里挖掉。别再让它发生第二次。
+- 三道闸门都在这条链上，别绕：
+  - `tools/check_privacy.py`——`push.sh` 每次推之前自动跑，命中就拒推（exit 4），远端不动。
+  - `.gitignore` 已整目录忽略 `keys/`、`env/`、`apk/`、`START-HERE.md`。**永远不要 `git add -f`**，也不许删这几条规则。
+  - GitHub 的 secret scanning + push protection 已开启。真推上去会被拦，但被拦本身就是一次事故记录。
+- 具体不许出现在任何被提交文件里的：NAS 账号/口令/地址、GitHub token、`.jks` 口令、个人邮箱、真实姓名。文档里要举例就用 `<占位符>`。
+
+### ② 发版 = tag + Release + 资产 + `version.json`，缺一环用户就收不到
+
+App 内「检查更新」不查 API，读的是仓库根的 **`version.json`**（jsDelivr + raw 双源取高），
+里面的 `apk` 字段指向 `releases/download/vX.Y.Z/weekday-alarm-X.Y.Z.apk`。所以：
+
+| 环节 | 少了会怎样 |
+| --- | --- |
+| `tag vX.Y.Z` | Release 没有挂载点，下载 URL 404 |
+| GitHub Release（带 apk + mapping） | `version.json` 里的下载地址 404 |
+| `version.json` 推到 main | 已装用户**永远收不到**更新提示，包只在自己手机里 |
+| 资产名与 `version.json` 里的 URL 完全一致 | 同上，404 |
+
+`tools/ship.sh` 的七步就是按这个顺序编排的，**别手工拼**。发布后核三件：`releases/latest` 指向新 tag、资产 SHA-256 与本地一致、raw 上 `version.json` 是新版号。
+
+### ③ 已经发出去的东西不能回收
+
+- **不 force push、不删 tag、不删 Release、不删历史提交。** 87 个 tag 是用户的升级路径，删一个就有一批人卡在旧版且收不到更新。
+- 发布错了只能**往前修**：发下一个 patch 版本，在 Release 正文里说明。别改旧 Release 的资产。
+- 国内访问 `github.com` 会卡（这也是 `push.sh` 存在的原因）：推送走 `tools/push.sh`，两轮不通换 `python3 tools/push_via_api.py`；给用户下载链接时可套 `https://gh-proxy.com/` 前缀。
+
+---
+
 ## 1. 代码放哪：工作区就是那个共享文件夹
 
 **用户 2026-11-29 已定：DSH 的工作区 = WebDAV 对应的共享文件夹本身**，`keys/`、`env/`、`apk/` 都在里面；WebDAV 关掉后文件夹保留，DSH 直接读写本地。
@@ -322,6 +359,37 @@ bash tools/handoff.sh             # 版本 / 凭据 / 远端差 / 清单 / 下�
 
 ## 8. 日常改动的流程（照 `AGENTS.md` 第一、三、七节，这里只说顺序）
 
+### 8.0 先认清 `PLAN.md`：它既是状态源，也是方案的审批单
+
+`PLAN.md` 在**仓库根**（不在 `docs/` 下），是**唯一状态源**。换会话、换容器、DSH 重装之后，先读它，不要靠会话记忆。
+
+结构固定为四段，别加第五段、也别另开一个文件记状态：
+
+| 段 | 作用 | 谁能动 |
+| --- | --- | --- |
+| **交接条**（文件开头） | 「做到哪 / 开工 / 下一步 / 验收 / 欠账 / 清单 / 别碰」 | 「做到哪」每版更新；「下一步」只有加新待办或用户确认完成时才改；**「别碰」那段是用户明令，一个字都不许改** |
+| **当前方案** | 一个 `## 当前方案 · 发 vX.Y.Z（状态）` 小节 | 你写，状态字段按下面三值走 |
+| **越界表** | 执行中撞见但不属于本轮的问题 | 只追加，不删 |
+| 历史归档 | 已结束的方案 | 搬去 `docs/方案存档.md`，交接条里只留一句「详见」 |
+
+**交接条「下一步」是唯一的待办来源**。`docs/验机清单.md`、`handoff.sh` 的输出、别的文档里的清单，都只是它的展开或索引；三者对不上时以交接条为准。**别自己找活**——没写在那里的都不算待办。
+
+**方案状态三值，`release.sh` 会按字面匹配，写错就出不了包**：
+
+```
+> 状态：**待确认**              ← 出了方案，等用户点头
+> 状态：**已批准**              ← 用户明确同意原话（把它抄进「批准」行）
+> 状态：**已出包 · 批准已作废**   ← release.sh 出完包自动改，下一版必须重写方案
+```
+
+- 只有 `**已批准**` 这三个字（带星号）能过 `release.sh` 的闸门。`待确认`、`已出包`、手写的「可以了」都不算。
+- `> 目标版本：` 那行**只准有一个数字**，且等于 `build.gradle` 的 `versionCode`。写 `332 / v1.27.4` 会被拼成 `3321274`。
+- 追加反馈、改个措辞、只在聊天里说「行」——都不构成批准。必须用户对着方案明确说「出包 / 确认 / 改」。
+
+方案本身要写清五件事：**改哪几个文件、怎么改、碰不碰别处、升不升版、不做什么**。「不做什么」不是客套，是防止下一轮顺手把范围扩大。
+
+### 8.1 六步顺序
+
 1. 用户给的是**现象**，不是指令 → 先出方案：改哪个文件、怎么改、碰不碰别处、升不升版、**不做什么**。同步写进 `PLAN.md`，状态 `待确认`。
 2. 用户点头 → 状态改 `已批准`，**把他原话抄进批准行**。追加反馈不算批准。
 3. 先写守门测试，**在旧代码上跑红**，再改到绿；改完做反向验证（把修复点改回旧写法，必须再红）。
@@ -346,7 +414,7 @@ bash tools/ship.sh --from=6                       # 断在第 6 步就从那儿�
 - `release.sh` 出完包会自己把方案状态改成「已出包 · 批准已作废」，下一版要重写方案。
 - 包落在仓库**上一级**目录；`ship.sh` 会传 NAS `apk/` 并核对 MD5。
 - tag **逐个传**：`python3 tools/push_via_api.py --tag vX.Y.Z`。别用 `--tags`——本地有个 `archive/v1.47.0-dropped` 指向已不存在的提交，`--tags` 会撞停。
-- 推 GitHub 抖动：`push.sh` 自带三次重试；**连着两轮都不通就换 `python3 tools/push_via_api.py`**（走 `api.github.com`、不碰 `github.com`）。别改 `http.version`、别改 `origin`——`origin` 指向 gh-proxy，是只读镜像，推送要用带 token 的 URL（脚本已处理）。
+- 推 GitHub 抖动：`push.sh` 自带三次重试；**连着两轮都不通就换 `python3 tools/push_via_api.py`**（走 `api.github.com`、不碰 `github.com`）。别改 `http.version`：`origin` 只用于 fetch，**推送地址由脚本用带 token 的 URL 现拼**（`https://<token>@github.com/…`），改 `origin` 不会让推送变快，只会骗自己。
 - 发布后核三件：`releases/latest` 是新版本、资产 SHA-256 与本地一致、raw 的 `version.json` 是新版号。
 
 ---
@@ -456,15 +524,18 @@ ls -l "$HOME/keys"     # 应有 6 项：.jks / keystore.properties / github-toke
 AGENTS.md 与 docs/ 都在源码里，不初始化就读不到：
 
 git init
+( cd env && sha256sum -c wd-handover-20261123.sha256 )
 git fetch env/wd-handover-20261123.bundle 'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
 git checkout -f -B main bundle/main
 git remote add origin https://github.com/IosephusChen/weekday-alarm.git
-git branch -u origin/main
 ls AGENTS.md            # 能看到就对了
 
-然后看两样：
+然后看三样：
 1) 工作区根部的 START-HERE.md（已放好的文件清单与环境命令）
-2) docs/移交给NAS-Agent.md 的 §0.5（FPK 六个坑）、§1（工作区结构）、§13（WebDAV 退场）
+2) docs/移交给NAS-Agent.md 的 §0.5（FPK 六个坑）、§0.6（公开仓库与发布链路）、§1（工作区结构）、§13（WebDAV 退场）
+3) PLAN.md（仓库根）——唯一状态源：交接条「下一步」是唯一待办来源；
+   当前方案的状态三值 待确认 → 已批准 → 已出包·批准已作废。没有「已批准」不许动代码，更出不了包，
+   而「已批准」只能由用户对着方案明说，聊天里一句「行」不算。
 
 然后把体检结果贴给我：
 whoami; id; echo "HOME=$HOME"; uname -m; pwd
@@ -489,6 +560,12 @@ free -g | head -2; df -h "$HOME" | tail -1; findmnt -T . | tail -1
 - 一处改动配一处反向验证：守门测试先能在旧代码上跑红。
 - 看不到屏幕就不改 UI 和文案观感；美丑不许凭代码猜。
 - 凭据、地址、口令、个人邮箱不进仓库；只有推到 GitHub 的东西算数。
+- 【仓库是 public】任何人都能看代码、历史、tag 和 Release，**提交即公开，删了也留在历史里**。
+  这个项目已为泄漏重写过五次历史（651 个提交 SHA 全变）。keys/ 里的私钥与 token 一次 git add -f 就是永久泄漏。
+  push.sh 推之前会自动跑 check_privacy.py，命中就拒推；别绕过它。
+- 【发版必须走到 Release】tag vX.Y.Z → GitHub Release（apk + mapping）→ version.json 推 main。
+  少任何一环，已装用户就永远收不到更新提示。走 tools/ship.sh，别手工拼。
+- 【发出去的不能回收】不 force push、不删 tag、不删 Release、不改旧 Release 的资产。错了只能往前发 patch。
 - 规则只有 AGENTS.md 一份，不要另写第二份。
 
 现在的状态：v1.27.4 / 332 已发布，代码侧没有待办；PLAN.md「下一步」①~⑤ 全是真机验机项，

@@ -17,6 +17,7 @@ set -euo pipefail
 
 LIMIT=$((20 * 1024))
 fail=0
+mode_fail=0
 
 is_skipped() {
     case "$1" in
@@ -28,6 +29,19 @@ is_skipped() {
     esac
     return 1
 }
+
+# 可执行位：带 shebang 的脚本必须记成 100755，否则新 clone 跑不起来。
+# 2026-11-30 第二次踩（钩子自己一次、tools/wda 一次）：这台机器的 core.filemode=false，
+# git 不认 chmod +x，必须显式 update-index。
+while IFS= read -r -d '' f; do
+    [ -f "$f" ] || continue
+    head -c 2 "$f" 2>/dev/null | grep -q '#!' || continue
+    mode=$(git ls-files -s -- "$f" | awk '{print $1}')
+    [ "$mode" = "100755" ] && continue
+    printf '✗ %s 带 shebang，但在索引里是 %s（新 clone 不会执行）\n' "$f" "$mode" >&2
+    echo "  git update-index --chmod=+x $f" >&2
+    mode_fail=1
+done < <(git diff --cached --name-only --diff-filter=ACM -z)
 
 while IFS= read -r -d '' f; do
     [ -f "$f" ] || continue
@@ -44,9 +58,15 @@ while IFS= read -r -d '' f; do
     fail=1
 done < <(git diff --cached --name-only --diff-filter=ACM -z)
 
+if (( mode_fail )); then
+    echo >&2
+    echo "按上面每行的提示跑一次 git update-index --chmod=+x，再提交。" >&2
+fi
 if (( fail )); then
     echo >&2
     echo "把上面这些文件按功能拆成几个小文件再提交（一个文件只干一件事）。" >&2
     echo "图片/二进制请放 docs/ 或 apk/ 并在提交信息里说明来源，别塞进正文文件。" >&2
+fi
+if (( fail )) || (( mode_fail )); then
     exit 1
 fi

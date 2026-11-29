@@ -263,6 +263,26 @@ public class DocsConsistencyTest {
     }
 
     /**
+     * 统一入口 tools/wda 必须存在、可执行，help 里列的每个子命令都要真的接上。
+     *
+     * <p>为什么守这条：入口是个转发器，最容易出的错是「help 里写了、case 里没接」
+     * 或反过来——用户敲了没反应，看着像脚本坏了。这里只做静态检查，不跑命令。
+     */
+    @Test
+    public void wdaCli_listsAndImplementsEveryCommand() throws Exception {
+        File cli = new File(root(), "tools/wda");
+        assertTrue("缺少 tools/wda：" + cli, cli.isFile());
+        assertTrue("tools/wda 要能直接跑（chmod +x）：" + cli, cli.canExecute());
+        String text = read(cli);
+        for (String c : new String[]{"status", "check", "test", "keys", "release", "ship", "push"}) {
+            assertTrue("tools/wda 的 help 没列 " + c, text.contains("  " + c + " "));
+            assertTrue("tools/wda 没接 " + c + " 子命令", text.contains(c + ")"));
+        }
+        assertTrue("AGENTS.md 没把 tools/wda 当常用入口",
+                read(new File(root(), "AGENTS.md")).contains("tools/wda"));
+    }
+
+    /**
      * 交接快照的「上次测试」必须报范围，不能只报条数。
      *
      * <p>2026-11-08 实测出来的坑：跑 `--tests "*DocsConsistencyTest*"`（9 条）之后，

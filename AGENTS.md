@@ -293,9 +293,10 @@
 
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / local.properties，只补缺的）；
-出包 `tools/release.sh`、推 `tools/push.sh`、推完核对 `tools/post-push.sh`、一条命令发版
-`tools/ship.sh`、看状态 `tools/handoff.sh`。细节查 `docs/流程规范.md`。
+新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / local.properties，只补缺的），
+之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽、
+`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main。它自己备好
+`JAVA_HOME` / `LANG` / `GITHUB_TOKEN`，背后仍是原来那些脚本。细节查 `docs/流程规范.md`。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

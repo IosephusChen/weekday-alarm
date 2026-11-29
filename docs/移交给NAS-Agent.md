@@ -499,6 +499,11 @@ git branch -u origin/main
 
 ## 13. WebDAV 退场（用户已定：移交后关闭）
 
+> **2026-11-30 已落地**：三个脚本改完并推 main——`fetch-keys.sh` 默认从 `$HOME/keys` 取
+> （`--from-dir=<dir>` 可指定，指纹校验不变）、`ship.sh` 无 NAS 凭据时第 6 步自动跳过
+> （另有 `--skip-nas`）、`handoff.sh` 把「NAS 缺」降级成「NAS 已退场（本地 keys/）」且不再进
+> 「下一步」。`nas.sh` / `set-access.sh` 保留，NAS 只是可选。下面「首选：改脚本」那段从此是历史记录。
+
 用户 2026-11-29 明确：DSH 接手、直接读写本地工作区之后，会把 WebDAV 关掉。**这不是「少一个备份通道」，出包链路有三处依赖它：**
 
 | 处 | 依赖什么 | 关掉后 |

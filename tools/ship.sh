@@ -10,6 +10,7 @@
 #   bash tools/ship.sh -m "release: v1.23.38 一句话说明"   # 全流程
 #   bash tools/ship.sh --dry-run -m "…"                    # 只打印将执行的命令
 #   bash tools/ship.sh --from=6                            # 断在 NAS 时从第 6 步续
+#   bash tools/ship.sh --skip-nas -m "…"                   # 不传 NAS（2026-11-30 退场后默认就是跳过）
 #
 # 边界：
 #   - 不自动改 versionCode / versionName / Changelog / version.json（人写）
@@ -21,10 +22,11 @@ cd "$(dirname "$0")/.."
 
 DRY=0
 FROM=1
+SKIP_NAS=0
 MSG=""
 CURRENT_STEP=0
 
-usage() { sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,18p' "$0" | sed 's/^# \{0,1\}//'; }
 die()   { printf '✗ %s\n' "$*" >&2; exit 1; }
 ok()    { printf '  ✓ %s\n' "$*"; }
 skip()  { printf '  - %s（跳过）\n' "$*"; }
@@ -32,6 +34,7 @@ skip()  { printf '  - %s（跳过）\n' "$*"; }
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --dry-run)    DRY=1 ;;
+        --skip-nas)   SKIP_NAS=1 ;;
         --from=*)     FROM="${1#*=}" ;;
         -m)           shift; MSG="${1:-}" ;;
         --message=*)  MSG="${1#*=}" ;;
@@ -51,14 +54,25 @@ ROOT=$(cd .. && pwd)
 OUT="$ROOT/打工人闹钟-v$NAME.apk"
 
 need_token() {
-    if [[ -z "${GITHUB_TOKEN:-}" && -r /root/.github_token ]]; then
-        GITHUB_TOKEN=$(tr -d '\r\n' < /root/.github_token)
+    # 2026-11-30：/root 不再是唯一来源，本机 $HOME/.github_token 同等有效（NAS 退场后走它）
+    if [[ -z "${GITHUB_TOKEN:-}" ]]; then
+        local f
+        for f in /root/.github_token "$HOME/.github_token"; do
+            if [[ -r "$f" ]]; then GITHUB_TOKEN=$(tr -d '\r\n' < "$f"); break; fi
+        done
     fi
     [[ -n "${GITHUB_TOKEN:-}" ]] \
-        || die "没有 GitHub token：先 bash tools/setup-env.sh，或从 NAS 取 keys/github-token.txt"
+        || die "没有 GitHub token：$HOME/.github_token 放一份，或 export GITHUB_TOKEN=…"
     export GITHUB_TOKEN
     export GH_TOKEN="$GITHUB_TOKEN"
 }
+
+# 2026-11-30：WebDAV 退场。没有 NAS 凭据时第 6 步直接跳过，不把整轮发版卡在传包上。
+nas_ready=0
+if { [ -f /root/.nas_credentials ] || { [ -n "${NAS_USER:-}" ] && [ -n "${NAS_PASS:-}" ]; }; } \
+    && { [ -f /root/.nas_url ] || [ -n "${NAS_BASE:-}" ]; }; then
+    nas_ready=1
+fi
 
 trap 'rc=$?; echo; echo "✗ 第 $CURRENT_STEP 步失败（exit $rc）。修好后从这步续跑：bash tools/ship.sh --from=$CURRENT_STEP"' ERR
 
@@ -167,6 +181,10 @@ fi
 # ---- 6. NAS ------------------------------------------------------------------
 if (( FROM > 6 )); then
     skip "6/7 送 NAS"
+elif (( SKIP_NAS == 1 )) || (( nas_ready == 0 )); then
+    CURRENT_STEP=6
+    echo; echo "== [6/7] 送 NAS =="
+    skip "6/7 送 NAS（NAS 已退场；包留在 $OUT，手机从 Release 页下载）"
 else
     CURRENT_STEP=6
     echo; echo "== [6/7] 送 NAS（apk/weekday-alarm-$NAME.apk）=="

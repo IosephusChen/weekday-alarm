@@ -53,13 +53,15 @@ row "版本" "v$name / $code"
 # 2026-11-09：凭据是比密钥更早的一道门。新会话没凭据时 push 不了、NAS 也连不上，
 # 而 handoff 原来只报密钥——读到「密钥不在」会顺手去 fetch-keys，可 fetch-keys
 # 自己也要 NAS 凭据，于是卡在一个说不清的错上。两个都报，缺哪个指哪条路。
+NAS_RETIRED=0
 if { [ -f /root/.nas_credentials ] || { [ -n "${NAS_USER:-}" ] && [ -n "${NAS_PASS:-}" ]; }; } \
     && { [ -f /root/.nas_url ] || [ -n "${NAS_BASE:-}" ]; }; then
     NAS_OK=1; nas_desc="NAS 有"
 elif [ -f /root/.nas_credentials ] || { [ -n "${NAS_USER:-}" ] && [ -n "${NAS_PASS:-}" ]; }; then
     NAS_OK=0; nas_desc="NAS 缺地址"
 else
-    NAS_OK=0; nas_desc="NAS 缺"
+    # 2026-11-30：WebDAV 退场。完全没凭据不再是「缺」，而是「本地模式」——密钥走 $HOME/keys
+    NAS_OK=0; NAS_RETIRED=1; nas_desc="NAS 已退场（本地 keys/）"
 fi
 
 # 2026-11-15：两个文件都在 ≠ 地址给对了。BASE 指到 WebDAV 根（…/dav）时 ping 回 207、
@@ -84,7 +86,8 @@ fi
 
 # 2026-11-13：沙箱重置后 /root/.github_token 会没，但 gh 的登录态当时还在。
 # 2026-11-14 又实测登录态也不一定保留——两种都算「有」，都不在才报缺。
-if [ -f /root/.github_token ] || [ -n "${GITHUB_TOKEN:-}" ] || [ -n "${GH_TOKEN:-}" ]; then
+if [ -f /root/.github_token ] || [ -f "$HOME/.github_token" ] \
+    || [ -n "${GITHUB_TOKEN:-}" ] || [ -n "${GH_TOKEN:-}" ]; then
     GH_OK=1; gh_desc="GitHub 有"
 elif command -v gh >/dev/null 2>&1 && gh auth token >/dev/null 2>&1; then
     GH_OK=1; gh_desc="GitHub 走 gh 登录态（无 token 文件也够）"
@@ -95,6 +98,8 @@ if [ "$NAS_ADDR_BAD" -eq 1 ]; then
     row "凭据" "NAS 地址层级不对（keys/ 取不到）/ $gh_desc ← 按下面「下一步」修地址"
 elif [ "$NAS_CRED_BAD" -eq 1 ]; then
     row "凭据" "NAS 凭据不对（keys/ 401）/ $gh_desc ← 按下面「下一步」重给账号密码"
+elif [ "$NAS_RETIRED" -eq 1 ] && [ "$GH_OK" -eq 1 ]; then
+    row "凭据" "$nas_desc / $gh_desc —— 本地模式，推 GitHub 够用"
 elif [ "$NAS_OK" -eq 1 ] && [ "$GH_OK" -eq 1 ]; then
     row "凭据" "$nas_desc / $gh_desc —— 能推能取密钥"
 else
@@ -108,6 +113,9 @@ if [ "$GH_OK" -eq 1 ] && command -v gh >/dev/null 2>&1; then
     tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
     if [ -z "$tok" ] && [ -f /root/.github_token ]; then
         tok=$(cat /root/.github_token 2>/dev/null || true)
+    fi
+    if [ -z "$tok" ] && [ -f "$HOME/.github_token" ]; then
+        tok=$(cat "$HOME/.github_token" 2>/dev/null || true)
     fi
     release_tag=$(GH_TOKEN="$tok" timeout 8 gh api repos/IosephusChen/weekday-alarm/releases/latest \
         --jq .tag_name 2>/dev/null || true)
@@ -127,8 +135,20 @@ fi
 
 # 2026-11-09：密钥不再指望「上次那个沙箱」，统一从 NAS 取。这里只报状态不自动拉——
 # 交接快照是只读的，拉密钥要联网、要凭据，那属于「动手」不属于「看」。
-if [ -f keystore.properties ] && [ -f ../weekdayalarm-release.jks ]; then
-    row "签名密钥" "在位（$(stat -c%s ../weekdayalarm-release.jks 2>/dev/null || echo '?') 字节）——能本地出包"
+# 2026-11-30：按 keystore.properties 里真实的 storeFile 判断（原来写死 ../weekdayalarm-release.jks，
+# 而 fetch-keys 现在会把 storeFile 改写成 $HOME/keys 下的绝对路径）。
+keys_path=""
+if [ -f keystore.properties ]; then
+    keys_rel=$(sed -n 's/^storeFile=//p' keystore.properties | tr -d '\r')
+    if [ -n "$keys_rel" ]; then
+        keys_path=$(cd "$(dirname keystore.properties)" \
+            && python3 -c "import os,sys;print(os.path.abspath(sys.argv[1]))" "$keys_rel" 2>/dev/null || true)
+    fi
+fi
+if [ -f keystore.properties ] && [ -n "$keys_path" ] && [ -f "$keys_path" ]; then
+    row "签名密钥" "在位（$(stat -c%s "$keys_path" 2>/dev/null || echo '?') 字节）——能本地出包"
+elif [ "$NAS_RETIRED" -eq 1 ]; then
+    row "签名密钥" "不在 → bash tools/fetch-keys.sh（默认从 ~/keys 取）"
 elif [ "$NAS_ADDR_BAD" -eq 1 ]; then
     row "签名密钥" "不在，且 NAS 地址层级不对 → 先按「下一步」修地址，再 fetch-keys.sh"
 elif [ "$NAS_CRED_BAD" -eq 1 ]; then
@@ -202,11 +222,15 @@ fi
 if [ "$NAS_CRED_BAD" -eq 1 ]; then
     STEPS+=("重给 NAS 凭据：bash tools/set-access.sh --user=U --pass=P（keys/ 回 401，账号或密码不对）")
 fi
-if [ "$NAS_OK" -eq 0 ]; then
+if [ "$NAS_OK" -eq 0 ] && [ "$NAS_RETIRED" -eq 0 ]; then
     STEPS+=("取 NAS 凭据：bash tools/set-access.sh --base=<…/weekday-alarm> --user=U --pass=P（base 要带 %20 等编码）")
 fi
 if [ "$GH_OK" -eq 0 ]; then
-    STEPS+=("取 GitHub token：bash tools/nas.sh get keys/github-token.txt /root/.github_token")
+    if [ "$NAS_RETIRED" -eq 1 ]; then
+        STEPS+=("放 GitHub token：cp ~/keys/github-token.txt \$HOME/.github_token && chmod 600")
+    else
+        STEPS+=("取 GitHub token：bash tools/nas.sh get keys/github-token.txt /root/.github_token")
+    fi
 fi
 if [ "$remote_known" -eq 1 ] && [ "$behind" -gt 0 ]; then
     STEPS+=("落后远端 $behind 个提交 —— git pull --rebase，再动版本号")
@@ -214,8 +238,11 @@ fi
 # 2026-11-15：地址层级不对 / 凭据不对时，「取签名密钥」不能和「修地址」「重给凭据」
 # 并列排在下一步里 —— 同一份输出的「签名密钥」行刚说「先修好再 fetch-keys」，
 # 并列会自相矛盾，把下一个会话骗去 fetch-keys 才失败（这正是本次探测要防的事）。
-if [ "$NAS_OK" -eq 1 ] && [ "$NAS_ADDR_BAD" -eq 0 ] && [ "$NAS_CRED_BAD" -eq 0 ] \
-    && { [ ! -f keystore.properties ] || [ ! -f ../weekdayalarm-release.jks ]; }; then
+if [ "$NAS_RETIRED" -eq 1 ] \
+    && { [ ! -f keystore.properties ] || [ -z "$keys_path" ] || [ ! -f "$keys_path" ]; }; then
+    STEPS+=("取签名密钥：bash tools/fetch-keys.sh（默认从 ~/keys 取，要出包才需要）")
+elif [ "$NAS_OK" -eq 1 ] && [ "$NAS_ADDR_BAD" -eq 0 ] && [ "$NAS_CRED_BAD" -eq 0 ] \
+    && { [ ! -f keystore.properties ] || [ -z "$keys_path" ] || [ ! -f "$keys_path" ]; }; then
     STEPS+=("取签名密钥：bash tools/fetch-keys.sh（要出包才需要）")
 fi
 if [ "$res_flag" = "NEED" ]; then

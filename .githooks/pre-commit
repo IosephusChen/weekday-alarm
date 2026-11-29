@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# 提交闸门：单文件超过 20 KB（约 5000 token）就拒绝提交（2026-11-30）。
+#
+# 为什么要有它：agent 每次读文件都要把整份内容塞进上下文，一个 100 KB 的
+# 文件读两次就把预算烧掉一大截，而且读不完整只能靠猜。规则只有一条——
+# 大文件按功能拆开，拆不动就说明它本来就不是一个文件该干的事。
+#
+# 三个口子（都是为了让现有仓库还能正常干活，不是放水）：
+#   1. 已经在 HEAD 里、且当时就超限的文件放行（grandfather）——
+#      本仓库有 60 多个这种文件，全部拆掉是另一件事，不在这道闸门的职责里。
+#   2. 二进制/媒体/包文件不查：图片、apk、jks、bundle、压缩包。
+#   3. 锁文件与构建产物不查：lock / build/ / *.class。
+#
+# 拆不动又想提交？先问用户，不要加进白名单绕过。
+
+set -euo pipefail
+
+LIMIT=$((20 * 1024))
+fail=0
+
+is_skipped() {
+    case "$1" in
+        *.png|*.jpg|*.jpeg|*.webp|*.gif|*.ico|*.bmp|*.pdf) return 0 ;;
+        *.apk|*.aab|*.jar|*.jks|*.keystore|*.bundle|*.zip|*.gz|*.tar) return 0 ;;
+        *.class|*.so|*.dex) return 0 ;;
+        *.lock|*lockfile*|*-lock.json|*-lock.yaml|pnpm-lock.yaml) return 0 ;;
+        build/*|*/build/*|.gradle/*|*/.gradle/*) return 0 ;;
+    esac
+    return 1
+}
+
+while IFS= read -r -d '' f; do
+    [ -f "$f" ] || continue
+    is_skipped "$f" && continue
+
+    size=$(stat -c%s "$f" 2>/dev/null || echo 0)
+    (( size > LIMIT )) || continue
+
+    # grandfather：HEAD 里已有、且当时就已经超限的，不拦
+    old=$(git cat-file -s "HEAD:$f" 2>/dev/null || echo 0)
+    (( old > LIMIT )) && continue
+
+    printf '✗ %s 有 %d KB（上限 20 KB）\n' "$f" $(( size / 1024 )) >&2
+    fail=1
+done < <(git diff --cached --name-only --diff-filter=ACM -z)
+
+if (( fail )); then
+    echo >&2
+    echo "把上面这些文件按功能拆成几个小文件再提交（一个文件只干一件事）。" >&2
+    echo "图片/二进制请放 docs/ 或 apk/ 并在提交信息里说明来源，别塞进正文文件。" >&2
+    exit 1
+fi

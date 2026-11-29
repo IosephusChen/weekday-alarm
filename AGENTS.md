@@ -8,9 +8,8 @@
 | --- | --- |
 | git 凭据助手：`git push`、`gh` 开箱可用 | `export GH_TOKEN=<任意 PAT>`，`tools/*.py` 只读环境变量，不认平台 |
 
-送包曾经是第二处（靠百度网盘连接器）。2026-11-09 换成 NAS WebDAV 之后不绑了：`tools/nas.sh`
-只用 curl，凭据读 `/root/.nas_credentials`、地址读 `/root/.nas_url`（2026-11-13 起不再写死在
-仓库里），换哪个 Agent 都一样跑。
+送包曾经是第二处（靠百度网盘连接器）。2026-11-09 改用 NAS WebDAV、2026-11-30 起 WebDAV 退场：
+签名材料与 GitHub token 都在本机 `$HOME`，出包不再依赖任何外部存储，换哪个 Agent 都一样跑。
 
 除这一处，代码、测试、lint、CI 守门、Release、`version.json` 全部与平台无关：
 换哪家 Agent，`docs/恢复说明.md` 第六节那段话粘过去就能续上。
@@ -103,18 +102,10 @@
   `07:00`，周六日该行渲染成「—」，同一份代码 UTC 周五绿、CST 周六红。runner 跑在
   UTC，于是北京时间周六 08:00 到周一 08:00 之间 CI 一直是红的——而「CI 绿」是发版
   唯一的判据。CI 现在另有周末 cron 专门盯这类只在特定日子发生的红。
-- **新沙箱取凭据：向用户要一次 NAS 账号，一条命令落盘 + 探活。** 2026-11-11 起百度网盘
-  连接器已解绑，`load-access.sh` 那条路不通；但网盘本来就只是一次性注入通道，真正常驻的
-  是 `/root/.nas_credentials`（单行 `user:pass`）。拿到 NAS 凭据等于拿到全部：签名材料走
-  `fetch-keys.sh`（NAS `keys/`），发布产物走 `nas.sh`（NAS `apk/`），不必再单独要 `.jks`。
-  做法：`bash tools/set-access.sh --user=U --pass=P`（或 `echo 'U:P' | bash tools/set-access.sh`）。
-  它写 600、立刻 PROPFIND 探一次、**不通就回滚到上一份**——不留半份坏凭据。无参数时只探活。
-  **地址也是同一个脚本落盘**：`--base=<完整 URL>` 写进 `/root/.nas_url`（2026-11-13 起
-  `tools/nas.sh` 不再内置默认地址，因为仓库是公开的；缺了它脚本直接报错，不回退）。
-  只剩一项仍要手给：GitHub PAT。NAS 上若已有 `keys/github-token.txt`，
-  `tools/nas.sh get keys/github-token.txt /root/.github_token` 取回后 `chmod 600`。
-  `tools/load-access.sh` 留着，但只接旧输入（四行 KEY=VALUE），按 `KEY=` 切、不按行切。
-- **推送凭据：优先用长期 PAT，别依赖 connector。** connector 发的是 GitHub App 令牌（`ghu_` 开头），**最多活 8 小时**，到期要用户重新点授权（2026-11-08 发版就卡在只剩推送时 401）。用户自建的 fine-grained PAT 不过期，脚本按 `/root/.github_token`（600，仓库外，**不进 git**）→ 环境变量 → connector 顺序找；文件不在就先向用户要，别自己去点授权。**沙箱不持久，这个文件每次新会话都没有**——所以从 NAS `keys/github-token.txt` 取（见上一条）。凭据不入库是硬规则：别存资料库、别写进仓库、别记进某个 config 让 agent 自己读。
+- **凭据只有两样，都在 `$HOME`**：签名密钥 `~/keys/`（出包前 `bash tools/fetch-keys.sh` 自动取并核指纹）、
+  GitHub token `~/.github_token`（600）。NAS / WebDAV 已于 2026-11-30 退场，`nas.sh`、`set-access.sh`
+  保留但不再是必经之路——**别再向用户要 NAS 账号，也别去 `/root` 找凭据**。
+- **推送凭据：优先用长期 PAT，别依赖 connector。** connector 发的是 GitHub App 令牌（`ghu_` 开头），**最多活 8 小时**，到期要用户重新点授权（2026-11-08 发版就卡在只剩推送时 401）。用户自建的 fine-grained PAT 不过期，脚本按 `~/.github_token`（600，仓库外，**不进 git**）→ `/root/.github_token` → 环境变量 → connector 顺序找；文件不在就先向用户要，别自己去点授权。**沙箱不持久，这个文件每次新会话都没有**——从 `~/keys/github-token.txt` 复制一份即可。凭据不入库是硬规则：别存资料库、别写进仓库、别记进某个 config 让 agent 自己读。
   **唯一例外是 `Workflows` 权限**：改 `.github/workflows/` 下的文件需要它，默认没有（git 与 REST 都拒，`push_via_api.py` 也 403）。现在已解决：fine-grained 那把勾了 Repository permissions → **Workflows: Read and write**，2026-11-09 实测推成功（`7382876`），**别再为这件事新建 classic**（账号级 `repo` 覆盖所有仓库，危险一个量级）。
   **推的时候地址也要对**：`origin` 指向 `gh-proxy.com`，那是只读镜像（push 只会得到 `No anonymous write access`），必须显式换成 `https://x-access-token:<token>@github.com/IosephusChen/weekday-alarm.git`。别写 `https://<token>@github.com/...`——省略密码那段，git 会把 token 当用户名、回头找你要密码，无 tty 的沙箱直接 `could not read Password`。凭据**只在当次 push 的 URL 里出现一次**，不写进 `.git/config`、不改 `origin`。
 - 推 GitHub 卡住：先按 `docs/流程规范.md` 第十三条跑三条探测，分清链路还是协议。**先试一次直连 `git push`**——`github.com` 不通只是 WorkBuddy 沙箱的现象，Trae / 本机直连是通的（2026-11-06 跨端实测）。真超时再用 `tools/push_via_api.py`（走 `api.github.com`、逐对象校验 SHA，不碰 `github.com`）；`HTTP/1.1` 那个旧结论是错的。推完跑 `tools/post-push.sh` 核对远端 SHA 并打印最近一条 CI——它自带 fetch 三次重试：手工 fetch 连超时后 `origin/main` 还是旧值，直接比对会误报「推送失败」。

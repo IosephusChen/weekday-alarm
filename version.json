@@ -1,12 +1,13 @@
 {
-  "versionCode": 332,
-  "versionName": "1.27.4",
-  "published": "2026-11-17",
-  "title": "睡前提醒记住上次时间",
+  "versionCode": 333,
+  "versionName": "1.27.5",
+  "published": "2026-12-02",
+  "title": "适配 Android 16",
   "notes": [
-    "关掉睡前提醒再打开，滚轮停在上次设的时刻",
-    "不再固定回到 22:00"
+    "targetSdk 升到 36，适配 Android 16",
+    "全面屏适配：内容不被状态栏/导航栏遮挡",
+    "返回键改用系统预测式返回，行为不变"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.4/weekday-alarm-1.27.4.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.4"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.5/weekday-alarm-1.27.5.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.5"
 }

@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(333, "1.27.5", "2026/12/02", "适配 Android 16",
+                    "targetSdk 升到 36，适配 Android 16 系统",
+                    "全面屏适配：内容铺到底，不被状态栏/导航栏遮挡",
+                    "返回键改用系统预测式返回，行为不变"),
             new Entry(332, "1.27.4", "2026/11/17", "睡前提醒记住上次时间",
                     "关掉睡前提醒再打开，滚轮停在上次设的时刻",
                     "不再固定回到 22:00"),

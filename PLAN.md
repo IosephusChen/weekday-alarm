@@ -31,6 +31,26 @@
 - 验：全量 1354/0/3（+4 EdgeToEdgeTest）、lint 0；CI 两 job 绿。详在 `docs/方案存档.md`。
 - **待用户真机**：10 屏逐屏看版式（响铃页渐变 / 列表首尾 / 底部按钮 / 3 键导航）。**升 36 只差改 targetSdk 一行 + 真机复验**（opt-out 已去、预测式返回已改）。
 
+## 当前方案 · 发 v1.27.5（targetSdk 36）
+
+> 状态：**已批准**
+> 目标版本：333
+> 批准：2026-12-02 用户原话「B」（＝升 36 并出包 v1.27.5）
+
+**本版内容**：
+1. **targetSdk 35 → 36**。上轮已清掉 36 的两个硬障碍（edge-to-edge opt-out 已去、预测式返回已改）；36 的其余增量（elegantTextHeight / scheduleAtFixedRate / 大屏自适应）对本 App 均无影响（已 grep 核实）。
+2. `README.md:256` 过时的「Android SDK 34」注释改 36。
+3. 五处版本号同步 333 / 1.27.5：`app/build.gradle`、`Changelog.java` 首条、`docs/更新日志.md` 首条、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`，外加 `version.json`、`README.md`。
+
+**改哪些文件**：`app/build.gradle`(targetSdk+versionCode/Name)、`Changelog.java`、`docs/更新日志.md`、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`、`version.json`、`README.md`、`values-v35/themes.xml`(仅注释)。
+
+**不做什么**：
+- 不动 compileSdk / minSdk；不动任何 UI / 业务逻辑；不做大屏适配。
+- 不顺手改别的版本条目或文档。
+
+**怎么验 / 出包**：`wda check` → 全量 1354/0/3 → `bash tools/wda release`（闸门过、lint 0、assembleRelease）→ `bash tools/wda ship -m "release: v1.27.5 targetSdk 36"`（tag + Release + 传包）→ 推 main 看 CI 两 job 绿。
+**真机（需你手机）**：装 v1.27.5 复验 10 屏边到边（36 应与 35 一致）+ 返回键行为。真机通过后我再把「已出包」状态落实。
+
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
 - **2026-11-13 `release.sh` 闸门误命中（已破例修掉）**：A 把 PLAN 里的真实状态行搬走后，闸门仍报「ok 已批准」，

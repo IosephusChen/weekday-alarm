@@ -63,7 +63,7 @@
 
 ## 下载与安装
 
-**v1.27.4（2026-11-17）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.4/weekday-alarm-1.27.4.apk)
+**v1.27.5（2026-11-17）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.4/weekday-alarm-1.27.4.apk)
 · [上一版 v1.27.3](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.3/weekday-alarm-1.27.3.apk)
 · [上一版 v1.27.2](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.2/weekday-alarm-1.27.2.apk)
 · [Releases 页](https://github.com/IosephusChen/weekday-alarm/releases)
@@ -253,7 +253,7 @@ gets checked.
 translate cleanly into English, and a half-translated UI reads worse than an honest one.
 
 ```bash
-./gradlew assembleRelease      # JDK 17, Android SDK 34
+./gradlew assembleRelease      # JDK 25, Android SDK 36
 ./gradlew testDebugUnitTest    # ~1300 unit tests
 ```
 

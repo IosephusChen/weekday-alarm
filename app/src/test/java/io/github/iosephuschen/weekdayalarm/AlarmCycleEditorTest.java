@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.time.LocalDate;
 
@@ -24,6 +25,7 @@ import java.time.LocalDate;
  * 拿到的不是同一份，这才是最难查的 bug。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class AlarmCycleEditorTest {
 
     private static final LocalDate MON = LocalDate.of(2026, 11, 2);

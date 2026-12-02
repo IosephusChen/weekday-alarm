@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- targetSdk 35 边到边（edge-to-edge）强制生效的缓冲（2026-12-02）。
+
+     为什么会强制：Android 15（API 35）起，targetSdk ≥ 35 的 App 默认边到边——
+     状态栏 / 导航栏变透明、内容画到栏下，setStatusBarColor / navigationBarColor
+     不再起作用。本 App 现有版式靠 8 个布局的 fitsSystemWindows + 主题 statusBarColor
+     撑着，直接铺开会打乱每一屏。
+
+     所以这里先用官方给的退路 windowOptOutEdgeToEdgeEnforcement=true 把 35 上的
+     边到边关掉，版式与 targetSdk 34 完全一致——先拿到 35 的合规，观感零改动。
+     这一属性放在 values-v35，只在 API 35+ 生效，34 及以下不受影响。
+
+     关键：style 不跨 qualifier 目录合并。这里必须继承 values/ 里的 Theme.WeekdayAlarm.Base
+     （那才是 colorPrimary / statusBarColor 等的真正定义），只额外加 opt-out 一项，
+     否则在 35 上会把主主题的其它 item 全丢掉。
+
+     下一步（另一轮，需真机逐屏确认）：把 10 屏改用 insets 处理、去掉这条 opt-out，
+     那时才是真正的边到边。在此之前不要删这条。 -->
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <style name="Theme.WeekdayAlarm" parent="Theme.WeekdayAlarm.Base">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

@@ -2,13 +2,21 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.WeekdayAlarm" parent="Theme.Material3.DayNight.NoActionBar">
+    <!-- 2026-12-02：拆成 Base + 别名，为 targetSdk 35 的边到边 opt-out 让路。
+         values-v35/themes.xml 要在 35+ 给主主题加 windowOptOutEdgeToEdgeEnforcement，
+         但 style 不跨 qualifier 目录合并——v35 里重写 Theme.WeekdayAlarm 会把这里的
+         colorPrimary / statusBarColor 全丢掉。所以真正的定义放 Theme.WeekdayAlarm.Base，
+         Theme.WeekdayAlarm 只继承它；v35 里让 Theme.WeekdayAlarm 也继承 Base、再加 opt-out，
+         别的 item 一个都不丢。 -->
+    <style name="Theme.WeekdayAlarm.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/indigo</item>
         <item name="colorPrimaryVariant">@color/indigo_dark</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
+
+    <style name="Theme.WeekdayAlarm" parent="Theme.WeekdayAlarm.Base" />
 
     <!-- v0.40.4：响铃页专用主题（AlarmActivity 单独挂上）。
 

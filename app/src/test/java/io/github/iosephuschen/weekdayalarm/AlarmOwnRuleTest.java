@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -22,6 +23,7 @@ import java.util.List;
  * 或者「不该响响了」才知道，而那时候已经过去一整天了。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class AlarmOwnRuleTest {
 
     /** 2026-11-02 是周一，下面所有日期都从这天推。 */

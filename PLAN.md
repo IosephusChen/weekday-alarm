@@ -20,48 +20,35 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 工具链全升最新稳定（待确认）
+## 当前方案 · targetSdk 升到 35（待确认）
 
 > 状态：**已批准**
-> 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「改吧」（此前选定 JDK 走 A＝25）
+> 目标版本：332（不升版本，纯清单声明）
+> 批准：2026-12-02 用户原话「改吧」（此前选定「升到 35」）
 
-**目标**：Gradle / AGP / JDK / Robolectric 全部升到各自最新稳定版。已实测确认版本与迁移点。
+**现象**：compileSdk 36 已最新（SDK 源无 android-37）；targetSdk 停在 34。用户选「升到 35」（不冲 36）。
 
-| 组件 | 当前 | 升到 | 依据 |
-|---|---|---|---|
-| Gradle wrapper | 8.14.3 | **9.9.3** | 9.x 最新稳定 |
-| AGP | 8.13.2 | **9.5.3** | 9.x 最新稳定；Robolectric 兼容表要求 AGP 9.5.0+Gradle 9.8.2 |
-| JDK | 20 | **25** | 用户选 A；Gradle 9.9.3 支持 17–27，本机可下 25（141MB），26/27 镜像无包 |
-| Robolectric | 4.18 | **4.18.1** | 4.19 仅 beta；4.18 已支持 API37/AGP9 |
-| appcompat/material/junit/json/androidx.test.core | 已最新 | 不变 | 均各自最新稳定 |
-| compileSdk 36 / targetSdk 34 / minSdk 26 | — | 不变 | SDK37 源里没有；targetSdk 动它需真机验收，单列 |
+**改什么（只动 1 行代码 + 1 处主题，别处不动）**：
+1. `app/build.gradle`：`targetSdk 34` → **35**。
+2. `app/src/main/res/values-v35/themes.xml`（新建）：给 `Theme.WeekdayAlarm` 加
+   `android:windowOptOutEdgeToEdgeEnforcement=true`（**先 opt-out**，保住现有版式，逐屏真机确认后再去）。
+   放在 values-v35 而非主 values，只在 35+ 生效，旧系统不受影响。
+3. `docs/项目状态.md` / 交接条口径：记一句 targetSdk 35。
 
-**改哪些文件**：
-1. `gradle/wrapper/gradle-wrapper.properties`：`distributionUrl` → `gradle-9.9.3-bin.zip`，`distributionSha256Sum` 换成 9.9.3 官方值（现值和注释里「8.14.3 / 137MB」一并改）。
-2. `gradle/libs.versions.toml`：`agp = "9.5.3"`、`robolectric = "4.18.1"`。
-3. `tools/jdk-range.sh`：`JDK_MIN=17 JDK_MAX=21` → **17/25**，并改注释（现注释「Gradle 8.14.3 支持 17–24、JDK25 会 OOM」已过时）。
-4. `tools/setup-env.sh`：`mise install java@temurin-21` → `25`；候选清单加 `~/jdk`（25）优先。
-5. `tools/release.sh`：JDK 闸门提示语「Gradle 8.14.3 支持 17~24」改 9.9.3/25。
-6. `.github/workflows/android.yml`：`Set up JDK 17` → **21**（Robolectric 4.18 跑 API36 要 21；CI 与本地一致才验得到真机环境）。**改它需 Workflows 权限，已确认那把 PAT 有。**
-7. 文档版本硬编码：`README.md:160-161`、`docs/恢复说明.md:164/210/237/241`、`docs/移交给NAS-Agent.md:216/243` 里的「Gradle 8.14.3 / AGP 8.13.2 / JDK 20 / JDK25 会炸」按新版本更新。
-8. `AGENTS.md` 第三节若有版本口径，一并同步（待执行时 grep 确认）。
+**为什么先 opt-out**：targetSdk 35 强制边到边会把状态栏/导航栏变透明、内容画出栏下、`setStatusBarColor` 失效。现有 10 屏靠 8 个布局的 `fitsSystemWindows` + 主题 `statusBarColor` 维持版式，强制铺开需要逐屏核 insets——**这是真机观感活，代码看不出**。先 opt-out 拿到 35 合规，版式零改动；真机逐屏确认后再做 insets、再去 opt-out。
 
-**迁移风险点（已逐条查本项目现状）**：
-- 旧 variant API（`applicationVariants` 等）：**grep 为空，没用**，少一大块。
-- Kotlin：**纯 Java，无 .kt**，AGP9 built-in Kotlin 变更不影响。
-- 要实跑确认三处：① `test { manifest.srcFile }`（AGP 8.12+ 单测清单修复）升 9 后 `BootReceiverTest` 5 条是否仍绿；② `buildFeatures{buildConfig true}`；③ `android.newDsl` 默认转 true（本项目未用旧 DSL，理论兼容）。
-- `gradle.properties` 新增开关：视 AGP9 报错再决定是否加 `android.newDsl` 等 opt-out，**先不加**。
+**已知：35 的其它行为变更与本项目关系**（查过代码）：
+- 全屏 intent 权限收紧（34 已适配 `canUseFullScreenIntent` + 引导跳设置）✅
+- 精确闹钟 / FGS 后台启动（`setAlarmClock` 豁免、三层降级 + try-catch）✅
+- `POST_NOTIFICATIONS` / `RECEIVER_NOT_EXPORTED`（已处理）✅
+- **预测式返回是 36 才默认开**，35 不动 3 处 `onBackPressed`，安全。
 
 **不做什么**：
-- 不动 App 业务代码与测试断言（只用新工具链跑一遍，红了再按「先红再绿」单独修）。
-- 不动 compileSdk 36 / targetSdk 34 / minSdk 26（升 targetSdk 是另一件事，要真机验收）。
-- 不升 4.19-beta（预发布不算「稳定」）。
-- 不升 versionCode / 不出包（纯工具链，不占版本；若全绿也只是工程提交）。
+- 不升 36（那会去掉 opt-out + 预测式返回让 3 处 onBackPressed 静默失效，另立方案）。
+- 不做 insets 改造（留到真机逐屏确认后，另一轮）。
+- 不动任何其它行为/UI/版本号/出包。
 
-**怎么验**：`wda check` 三绿 → 全量 **1350/0/3** → lint 0 error → 推 main 看 CI 两 job 绿。
-
-**结果（`9276e13`）**：全绿落地。全量 1350/0/3（JDK25 旧 OOM 未复现、BootReceiverTest 6 条全过）；lint 初报 2 条 AGP9 新 `ThreadConstraint`（BedtimeReceiver/PreNoticeReceiver 后台线程调 `Widgets.updateAll`），按「彻底」改成刷组件回主线程（重排留后台），反向验证去掉修复即红 1 条、还原绿；最终 lint 0。JDK 装工作区 `.toolchain/jdk25`（沙箱写不进共享 `~/jdk`），`wda-env` 优先、`.gitignore` 排除。CI 用 21（本地目标 25，21 是能跑全量的官方下界）。
+**怎么验**：`wda check` → 全量 **1350/0/3**（targetSdk 变会重打包、跑全测）→ lint 0 error → 推 main 看 CI 两 job 绿。**真机项（需你手机）**：装 35 包，逐屏看版式与 34 一致（opt-out 生效），尤其响铃页渐变、引导页、设置页底部按钮不被导航栏压住。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

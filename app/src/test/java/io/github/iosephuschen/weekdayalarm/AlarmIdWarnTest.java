@@ -11,6 +11,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLog;
 
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ import java.util.List;
  * 「19999 不打」，那么「实现根本不打」也能过。两条一起才卡得住边界。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class AlarmIdWarnTest {
 
     private static final String TAG = "WeekdayAlarm";

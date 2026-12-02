@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /**
  * 系统闹钟音量的读写与换算（v0.91.0）。
@@ -20,6 +21,7 @@ import org.robolectric.RobolectricTestRunner;
  * 不写死 7 或 15。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class AlarmVolumeTest {
 
     private Context ctx() {

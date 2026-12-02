@@ -59,7 +59,9 @@
 - 不升 4.19-beta（预发布不算「稳定」）。
 - 不升 versionCode / 不出包（纯工具链，不占版本；若全绿也只是工程提交）。
 
-**怎么验**：`wda check` 三绿 → `bash tools/wda test` 全量，**必须 1350/0/3**（重点盯 JDK25 OOM 是否复现、BootReceiverTest 5 条）→ `bash tools/wda release --check` 的 lint 段 0 error → `wda status` 正常 → 推 main 看 CI 两 job 绿。任何一条红就停下来报，不硬推。
+**怎么验**：`wda check` 三绿 → 全量 **1350/0/3** → lint 0 error → 推 main 看 CI 两 job 绿。
+
+**结果（`9276e13`）**：全绿落地。全量 1350/0/3（JDK25 旧 OOM 未复现、BootReceiverTest 6 条全过）；lint 初报 2 条 AGP9 新 `ThreadConstraint`（BedtimeReceiver/PreNoticeReceiver 后台线程调 `Widgets.updateAll`），按「彻底」改成刷组件回主线程（重排留后台），反向验证去掉修复即红 1 条、还原绿；最终 lint 0。JDK 装工作区 `.toolchain/jdk25`（沙箱写不进共享 `~/jdk`），`wda-env` 优先、`.gitignore` 排除。CI 用 21（本地目标 25，21 是能跑全量的官方下界）。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

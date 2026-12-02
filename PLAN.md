@@ -39,8 +39,8 @@ GitHub runner 的共享出口 IP 限流。构件本身没丢：本机与腾讯�
 
 **怎么验**：重跑 `a6516bc` 的 CI，两个 job 绿；本地有缓存，不受影响。
 
-**唯一未知**：GitHub runner 到腾讯镜像的链路我没有直接验过。若这条不通，退到 B 案
-（workflow 里预取 android-all + `actions/cache`，改动更大、要动 workflows）。
+**结果**：CI 两个 job 绿（`002578f`），源可用。**附带**：`post-push.sh` 的 CI 查询加了
+3×5 秒重试——推送后第一次查空是常态，不再报成「token 坏了」。
 
 ## 当前方案 · 工具链：构建缓存自愈到工作区（D）
 

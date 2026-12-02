@@ -68,45 +68,46 @@ fi
 if [ -z "${GITHUB_TOKEN:-}" ] && [ -f "$TOKEN_SH" ]; then
     . "$TOKEN_SH" github >/dev/null 2>&1
 fi
-if [ -n "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
-    export GH_TOKEN="$GITHUB_TOKEN"
-    line=$(timeout 25 gh run list --limit 1 \
+query_ci() {
+    # 2026-12-02：推送后 CI 要几秒才创建，第一次查空是常态——由调用方重试，别再报成「token 坏了」。
+    if command -v gh >/dev/null 2>&1; then
+        GH_TOKEN="$GITHUB_TOKEN" timeout 25 gh run list --limit 1 \
             --json headSha,status,conclusion,workflowName \
-            --jq '.[0] | "\(.workflowName) \(.headSha[0:7]) \(.status) \(.conclusion // "-")"' \
-            2>/dev/null)
-    if [ -n "$line" ]; then
-        echo "CI    $line"
-        case "$line" in
-            *"$local_sha"*)
-                ;;
-            *)
-                echo "      注意：这条不是 $local_sha 的——本次 CI 可能还没创建，稍后再跑一次本脚本。"
-                ;;
-        esac
-    else
-        echo "CI    查不到（网络或 token），稍后手动看" >&2
-    fi
-elif [ -n "${GITHUB_TOKEN:-}" ] && command -v curl >/dev/null 2>&1; then
-    # 2026-12-02：本机没装 gh，token 与 curl 都在——直接打 check-runs。
-    # 按提交 SHA 查，所以每一条都属于本次提交，不需要再比对。
-    line=$(timeout 25 curl -fsS \
-        -H "Authorization: Bearer $GITHUB_TOKEN" \
-        -H 'Accept: application/vnd.github+json' \
-        "https://api.github.com/repos/IosephusChen/weekday-alarm/commits/$local_sha/check-runs" 2>/dev/null \
-        | python3 -c '
+            --jq '.[0] | "\(.workflowName) \(.headSha[0:7]) \(.status) \(.conclusion // "-")"' 2>/dev/null
+    elif command -v curl >/dev/null 2>&1; then
+        timeout 25 curl -fsS \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/IosephusChen/weekday-alarm/commits/$local_sha/check-runs" 2>/dev/null \
+            | python3 -c '
 import json, sys
+sha = sys.argv[1]
 try:
     d = json.load(sys.stdin)
 except Exception:
     sys.exit(0)
 for r in d.get("check_runs") or []:
-    print("%s %s/%s" % (r.get("name"), r.get("status"), r.get("conclusion") or "-"))
-' 2>/dev/null)
+    print("%s %s %s/%s" % (r.get("name"), sha, r.get("status"), r.get("conclusion") or "-"))
+' "$local_sha" 2>/dev/null
+    fi
+}
+
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+    echo "CI    跳过（没有 gh 或 token）"
+else
+    line=""
+    for i in 1 2 3; do
+        line=$(query_ci)
+        [ -n "$line" ] && break
+        [ "$i" -lt 3 ] && sleep 5
+    done
     if [ -n "$line" ]; then
         while IFS= read -r l; do echo "CI    $l"; done <<< "$line"
+        case "$line" in
+            *"$local_sha"*) ;;
+            *) echo "      注意：这条不是 $local_sha 的——本次 CI 可能还没创建，稍后再跑一次本脚本。" ;;
+        esac
     else
-        echo "CI    查不到（网络或 token），稍后手动看" >&2
+        echo "CI    还没创建或查不到（推送后要几秒），稍后重跑本脚本" >&2
     fi
-else
-    echo "CI    跳过（没有 gh 或 token）"
 fi

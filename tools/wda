@@ -22,18 +22,10 @@ cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 
 # ---- 环境：每个新 shell 都没有，一次备齐 ------------------------------------
-export LANG="${LANG:-C.utf8}"
-export LC_ALL="${LC_ALL:-C.utf8}"
+# 2026-12-02：LANG / JAVA_HOME / SDK / 构建缓存都收进 tools/wda-env.sh 一处。
+# 缓存只在真正构建时准备（wda_build_env），status / push 不碰它。
+. "$ROOT/tools/wda-env.sh"
 
-if [ -x "$HOME/jdk/bin/java" ]; then
-    export JAVA_HOME="$HOME/jdk"
-    export PATH="$JAVA_HOME/bin:$PATH"
-fi
-if [ -d "$HOME/android-sdk" ]; then
-    export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
-    export ANDROID_SDK_ROOT="$ANDROID_HOME"
-    export PATH="$ANDROID_HOME/platform-tools:$PATH"
-fi
 if [ -z "${GITHUB_TOKEN:-}" ] && [ -r "$HOME/.github_token" ]; then
     export GITHUB_TOKEN_FILE="$HOME/.github_token"
     export GITHUB_TOKEN="$(tr -d '\r\n' < "$HOME/.github_token")"
@@ -67,6 +59,7 @@ case "$cmd" in
         python3 tools/check_refs.py
         ;;
     test)
+        wda_build_env
         if [ $# -gt 0 ]; then
             exec bash tools/test.sh "$@"
         fi
@@ -74,7 +67,7 @@ case "$cmd" in
         exec ./gradlew testDebugUnitTest --console=plain
         ;;
     keys)     exec bash tools/fetch-keys.sh "$@" ;;
-    release)  exec bash tools/release.sh "$@" ;;
+    release)  wda_build_env; exec bash tools/release.sh "$@" ;;
     ship)     exec bash tools/ship.sh "$@" ;;
     push)     exec bash tools/push.sh "$@" ;;
     help|-h|--help) usage ;;

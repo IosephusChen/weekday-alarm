@@ -142,4 +142,13 @@ tasks.withType(Test).configureEach {
     // 别加 -XX:TieredStopAtLevel=1 想省 JIT（2026-11-07 试过）：13 条测试挂在
     // "Out of space in CodeCache for adapters" 上，整轮从 77 秒涨到 122 秒。
     // Robolectric 的沙箱 classloader 要编的类比普通测试多得多，C1 的 CodeCache 装不下。
+
+    // 2026-12-02：Robolectric 把 android-all 的下载锁和缓存放在 user.home 下。DSH 是
+    // workspace-write 档，真实 $HOME 写不进去（报 Couldn't create lock file）。由
+    // tools/wda-env.sh 把家目录挪到工作区，这里只给测试 JVM 传——不碰守护进程的
+    // user.home，否则 debug keystore 与 Gradle 缓存会跟着一起漂。
+    def wdaRoboHome = System.getenv('WDA_ROBO_HOME')
+    if (wdaRoboHome) {
+        systemProperty 'user.home', wdaRoboHome
+    }
 }

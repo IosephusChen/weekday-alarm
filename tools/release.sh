@@ -19,6 +19,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+# 2026-12-02：构建环境（含工作区缓存种子）唯一出处；直接调本脚本也成立
+. "$(dirname "$0")/wda-env.sh"
+wda_build_env
+
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
 

@@ -20,37 +20,16 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 真边到边 + 预测式返回（为升 36 铺路，待确认）
+## 当前方案 · 真边到边 + 预测式返回（已实施）
 
-> 状态：**已批准**
+> 状态：**已实施 · 不占版本**（2026-12-02 `c0a049e`，CI 两 job 绿，未出包）
 > 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「按彻底的做」（＝方向 B + 真边到边 + 修隐患 + 预测式返回）
+> 批准：2026-12-02 用户原话「按彻底的做」
 
-**背景**：上版 targetSdk 35 用 opt-out 保住了版式（`values-v35`）。要真正升 36，必须先做两件事——真边到边（36 不让 opt-out）+ 预测式返回（36 起 `onBackPressed` 不再被系统调）。本轮把这两件事做掉，**本轮不改 targetSdk，仍是 35**；做完后升 36 是下一轮一行改动 + 真机复验。
-
-**先修两个隐患（现有 35 版就有的 bug，必须一起改）**：
-1. **夜间模式 + API35 上 opt-out 会丢**：`values-night/themes.xml` 也整份重定义了 `Theme.WeekdayAlarm`（没继承 `Theme.WeekdayAlarm.Base`）。资源选择里 `ui-mode(night)` 优先于 `version(v35)`，所以夜间+35 设备拿到的是 night 版主题，**没有** `windowOptOutEdgeToEdgeEnforcement` → 夜间用户现已可能吃到强制边到边。修：night 版改成 `parent="Theme.WeekdayAlarm.Base"`，与日间同构。
-2. 主主题没有 `windowBackground`：真边到边时状态栏/导航栏后面会露窗口底色（Material3 默认可能不是 `@color/bg`）。修：`Theme.WeekdayAlarm.Base` 加 `android:windowBackground=@color/bg`（夜间同理，`@color/bg` 已分日/夜）。
-
-**真边到边（2 个主方向，请你选一个，别我替你定）**：
-- 方向 A（**每屏给根节点加 insets**，改动最贴现有结构）：10 屏里 8 屏根是 `ScrollView` + `fitsSystemWindows="true"`，靠它不吃 insets；改成在每个 Activity 的根 `ViewCompat.setOnApplyWindowInsetsListener` 按 `systemBars|displayCutout` 加 padding（照 `AlarmActivity` 现有写法）。`activity_alarm` 已有这套、`activity_lock_probe` 全屏深底本就顶到边。**改动：8 个 Activity + 2 个布局根，约 10 处，代码可测、观感需真机**。
-- 方向 B（**只在根部统一处理**）：抽一个 `EdgeToEdge.apply(Activity, rootResId)` 工具，10 个 Activity 各调一行，逻辑收一处。**改动比 A 略多一次抽象，但以后加屏只加一行**。
-- 两方向都要：导航栏 3 键模式的底色与对比（`setNavigationBarContrastEnforced`）；状态栏图标明暗已有 `windowLightStatusBar`。
-
-**预测式返回（3 处 onBackPressed 改 dispatcher）**：
-- `AlarmActivity`（拦截防误关）、`GuideActivity`（写 `onboard_done` 后 finish）、`WeekScheduleActivity`（`tryFinish` 保存确认）三处 `onBackPressed()` 改 `getOnBackPressedDispatcher().addCallback(...)`。
-- Manifest `application` 加 `android:enableOnBackInvokedCallback="true"`（35 即生效，36 必需）。
-- 测试改动：`GuideTest`(2)、`WeekScheduleActivityTest`(3) 现直接调 `a.onBackPressed()`；启用 dispatcher 后是否仍转调回调**未定，执行前先跑确认**，不行改调 dispatcher 或暴露包级方法。
-
-**改哪些文件**：`values/themes.xml`、`values-night/themes.xml`、`values-v35/themes.xml`、8 个 Activity(insets)、3 个 Activity(back)、`AndroidManifest.xml`、2 个测试类、可能新增 `EdgeToEdge.java`。
-
-**不做什么**：
-- **本轮不改 targetSdk（仍 35）**，升 36 是下一轮。
-- 不动 `activity_lock_probe`（全屏深底，本就满屏）与 `FloatingAlarm`（已有 insets）。
-- 不动业务逻辑/文案/版本号/出包。
-- **美丑不凭代码猜**：边到边改完的观感必须你给真机截图逐屏看，尤其响铃页渐变、列表首尾项、底部按钮、3 键导航条。
-
-**怎么验**：`wda check` → 全量 1350/0/3 → lint 0 error → 推 main 看 CI 两 job 绿（含真机不可验的部分靠 Robolectric 的 insets 单测，如能加）。**真机（需你手机，10 屏）**：状态栏/导航栏不出白边、内容不被压、渐无缝、返回键行为不变（响铃页仍拦、引导页仍写标记、班表页仍走保存确认）。
+- **真边到边**：新增 `EdgeToEdge.apply` + 8 屏接线去 `fitsSystemWindows`；`values-v35` 去 opt-out；Base 加 `windowBackground=@color/bg`；night/v35 主题都继承 Base（修夜间+35 丢 opt-out 隐患）。
+- **预测式返回**：3 处 onBackPressed 改 `OnBackPressedDispatcher`，manifest `enableOnBackInvokedCallback=true`。
+- 验：全量 1354/0/3（+4 EdgeToEdgeTest）、lint 0；CI 两 job 绿。详在 `docs/方案存档.md`。
+- **待用户真机**：10 屏逐屏看版式（响铃页渐变 / 列表首尾 / 底部按钮 / 3 键导航）。**升 36 只差改 targetSdk 一行 + 真机复验**（opt-out 已去、预测式返回已改）。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

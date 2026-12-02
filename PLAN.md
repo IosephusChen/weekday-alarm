@@ -9,10 +9,7 @@
   ③ `bash tools/wda status`（就是 `tools/handoff.sh`）：HEAD、远端差、版本、凭据与签名密钥在不在、清单进度、本交接条、上次测试一次看全；末尾按「当前缺什么」排好序给「下一步」。不用再翻三个文件。**本机环境已就绪**（JDK 20 在 `~/jdk`、SDK 在 `~/android-sdk`、token 在 `~/.github_token`、签名材料在 `~/keys`），新会话不用再装；**DSH 权限档不必给 Full Access**（2026-12-02 起构建缓存在工作区，`tools/wda-env.sh` 自愈；Workspace Write 够用）；其余子命令 `check` / `test` / `release` / `ship` / `push` 见 `bash tools/wda help`。**跑构建前先 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**，否则会撞上 fnOS 权限位那个坑（见越界表 2026-11-30 那三条）。
 - **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **D 已落地**（2026-12-02，`tools/wda-env.sh`；新会话直接 `wda test`/`release`，不必切 Full Access）；① **验机 · adb 验关机闹钟**（唯一阻塞项）：`adb shell pm grant io.github.iosephuschen.weekdayalarm org.codeaurora.permission.POWER_OFF_ALARM` → `adb shell pm check-permission …`；grant 成功就设一条近时闹钟、关机试响；grant 失败或关机不响，就按「系统未开放」处理（具体文案待定，别先改代码）。**同一趟顺带** `adb shell dumpsys package queries | grep -A 40 forceQueryable`，看有没有 `com.qualcomm.qti.poweroffalarm`——这是修 8 处 bug 里 `queries` 包可见性声明那条的真机结论，白天连电脑一并给。② **验机 · 真机验收 v1.27.4**（装最新版一次覆盖 v1.27.3 那四条）：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
 - **验收**：待真机验的项按版本集中在 `docs/验机清单.md`（每组写「看到什么算过 / 没过」），当前该验哪几组见「下一步」②③；用户明确「最后统一处理」，不催。已通过的结论与 v1.23.33 逐像素证据搬去 `docs/方案存档.md` 的 v1.23.33 节存档，交接条不再复述。
-- **欠账（① ② 2026-11-17、③ 2026-11-30 均已解决）**：
-  ① **~~GitHub Support 工单 `#4996458`~~（2026-11-17 已解决）**：2026-11-13 提交，请求清除历史重写后仍可按旧 SHA 取到的不可达提交与缓存页面（GitHub 自助系统已确认「重写 + 强推 + ref 迁移」三步没漏、也没有自助清理手段，只能走工单）。**2026-11-16 19:19 UTC 回执：Support 已在仓库上跑 cache clearance + garbage collection**；2026-11-17 实测信中点名的三条旧 SHA（`32d59c5…` / `08753a5…` / `228cf8f…`）全部从 200 变 **422 No commit found**（API 对不存在的 SHA 返 422，与网页 404 是同一件事），tag 87 个、`releases/latest` v1.27.4 带 2 个资产、main tip `38c7b2e` 均完好。工单已被标 Solved，**不再跟进、也不回复**——回信会自动重开。仍然别为了「找回」从旧 SHA 建分支：那会把刚清掉的对象重新挂回 ref。
-  ② **~~安全接口的读权限~~（2026-11-13 已解决）**：给 fine-grained PAT `weekday-alarm-agent` 补了 Secrets / Secret scanning alerts / Administration 三项只读，接口不再 403。据此查明并处理完两件残留：Actions secrets 原有 4 条 2026-11-06 留下的 `KEYSTORE_*`（CI 早已零引用），已由用户在网页删除，现为 **0 条**；仓库的 secret scanning 与 push protection 原本整体关闭，现均已 `enabled`，历史扫描 **0 条告警**。`secret_scanning_non_provider_patterns` 仍 disabled（要自定义正则才会扫），`validity_checks` 属付费项，都不需要。
-  ③ **~~WebDAV 退场~~（2026-11-30 已解决）**：用户 2026-11-29 告知要关 WebDAV，出包链路有三处硬依赖。本日按批准方案改完并推 main：`fetch-keys.sh` 默认从 `$HOME/keys` 取（`--from-dir=<dir>` 可指定，指纹校验不变），`ship.sh` 无 NAS 凭据时第 6 步自动跳过（另有 `--skip-nas`），`handoff.sh` 把「NAS 缺」降级成「NAS 已退场（本地 keys/）」且不再进「下一步」。`keys/` 已于关停前整份拷到 `$HOME/keys`（700/600，`.jks` 与 token 的 SHA-256 逐字节核过）——**那把 `.jks` 是唯一能给老用户覆盖安装的私钥，GitHub 与仓库里都没有**。`nas.sh` / `set-access.sh` 保留未删，NAS 只是变成可选。
+- **欠账**：无。三笔已结清（GitHub 工单 `#4996458`、安全接口读权限、WebDAV 退场）——正文 2026-12-02 移到 `docs/方案存档.md` 的「欠账三笔结清」节，为给 PLAN 腾 20 KB 钩子空间。
 - 2027 节假日那笔已由 v1.23.22 还清；`check_holiday_horizon.py` 会在 12 月起把 CI、`release.sh`、`handoff.sh` 一起变红，红的时候直接列「怎么办」四处。2028 年安排预计 2027-11 公布，届时照那四处做。
 - **清单**：41 条正文在 `docs/待裁决清单.md`，**状态列只在那份文件改**。已做 24 条、部分已做 0 条、复核不成立 7 条、判定不改 10 条；剩 0 条待裁决，第二次清空。这行数字由 `tools/check_version.py` 校验，和清单对不上直接红。
 - **分发链路已换（2026-11-09）**：包在本地出（`tools/fetch-keys.sh` 取密钥 → `tools/release.sh` → `tools/nas.sh put`），CI 只剩单测 + lint，`release:` 提交只是发布边界的标记。改 `.github/workflows/` 需要 `Workflows` 权限，fine-grained 那把已勾上 Read and write，别再为这件事新建 classic。详见 `AGENTS.md` 第七节。**2026-11-29 起 WebDAV 将退场，上面这条链路的取密钥与传包两段会断，按欠账 ③ 处理。**
@@ -86,14 +83,19 @@ tag `v1.27.4`；全量 **1349 条 / 0 失败 / 3 跳过**、lint 0 error；NAS �
   不可读），Gradle 回头算 MD5 报 `Failed to create MD5 hash … as it does not exist`，全量单测跑不起来。
   处置（每条命令里手工做，不进 `tools/`）：构建前 `chmod -R u+rwX .` + `chmod +x gradlew`；
   `keys/`、`apk/`、`env/` 属主不是 DSH 用户，改不动也不需要。另：这台机器 `LANG` 为空，JVM 读不了
-  中文文件名（报 `docs/????.md` 不存在），跑 Gradle 要 `export LANG=C.utf8`。
+  中文文件名（报 `docs/????.md` 不存在），跑 Gradle 要 `export LANG=C.utf8`
+  （2026-12-02 起由 `tools/wda-env.sh` 统一设，只需 chmod）。
   **成因未确认**，不猜；等它再咬人再出方案。
-- **2026-11-30 `handoff.sh` 有 token 却没装 `gh`，「线上」报成未知（只记录，不改脚本）**：
-  `tools/handoff.sh:112#command -v gh` 把查 `releases/latest` 整段包在 `command -v gh` 里；
-  本机 `gh` 未安装，于是落到 `tools/handoff.sh:129#未知（无 token 或网络不通）`。实测 token
-  可用（`~/.github_token`，600），`curl` 直查 `api.github.com` 得 `v1.27.4`、与本地一致——
-  **不是网络问题，是脚本只认 `gh` 一个入口**。改法（给这段加 `curl` 兜底，约 6 行）属工具链
-  改动，等下一轮方案，别顺手改。
+- **2026-11-30 `handoff.sh` 有 token 却没装 `gh`，「线上」报成未知（2026-12-02 已修）**：
+  `tools/handoff.sh` 原来把查 `releases/latest` 整段包在 `command -v gh` 里；本机 `gh` 未安装，
+  于是落到「未知（无 token 或网络不通）」。实测 token 可用、`curl` 直查 `api.github.com` 得
+  `v1.27.4`——不是网络问题，是脚本只认 `gh` 一个入口。修法：没 `gh` 但 `curl` 与 token 都在时
+  直接打 `api.github.com`，仍然只认 `vX.Y.Z` 这种真 tag。
+- **2026-12-02 `./gradlew --tests` 跑定向会把「上次测试」基线清掉（只记录，不改脚本）**：
+  Gradle 每次跑 `testDebugUnitTest` 都会清空 `app/build/test-results/`，只留这次跑到的类；
+  `handoff.sh` 的「上次测试」按 XML 现算，于是定向跑完基线就从 1350 变成那几条（2026-12-02
+  实测：反向验证只跑 1 个类，基线变 4 条，补跑全量才恢复）。**日常迭代照旧可以定向**，但那不是
+  基线；要可信的基线就跑一次全量。
 - **2026-11-30 交接条「1349 条」与 `wda status`「1350 条」对不上（只记录，不改数字）**：
   交接条「做到哪」写的是 v1.27.4 出包当次（11-17）的全量 1349 条，`tools/wda status` 记的
   上次测试是 1350 条。差的那 1 条应是 11-17 之后新增的测试，但没在交接条留痕；**具体是哪条

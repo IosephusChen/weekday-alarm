@@ -2,11 +2,11 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.4 / 332 已出包、已发布**（2026-11-17，Release #447327163）：睡前提醒记住上次时刻（关闭态进来点「其他时间」，滚轮停在上次设的时刻，不再固定回 22:00），2,439,335 字节 / MD5 `1327c5774b06cd8eeb172885c4de45ea`，全量 **1349 条 / 0 失败 / 3 跳过**，lint 0 error。上一版 **v1.27.3 / 331**（Release #444942544）2,439,717 字节 / MD5 `4c5a87dd1337f7bc327086306b120fea`；**v1.27.2 / 330**（Release #444796961）2,980,489 字节 / MD5 `2e17c0dd53d7485f56d4f005b6c6c2cb`。三版的 Release 号与安装包明细在 `docs/项目状态.md` 第 1 节，别在这里抄第二份。2026-11-15 修的 8 处 bug（工具 5 + 核心 3）与交接流程优化已随本版到了手机，App 侧三处（降级对齐 / 远程放假否定内置补班 / `queries` 可见性）的回归验机见「下一步」④。**2026-11-30 只动了工具链，没动 App 代码、没占版本**：WebDAV 退场（`fetch-keys` 默认走本地 `~/keys`、`ship` 第 6 步可跳、`handoff` 把 NAS 降级）、新增 `tools/wda` 统一入口、装 20 KB 提交钩子、`AGENTS.md` 504→313 行。三次改动都记在 `docs/方案存档.md` 的 2026-11-30 三节里。**2026-12-02**：D 方案已批准并落地——构建缓存自愈到工作区（`tools/wda-env.sh`），新会话不必再切 Full Access；冷启动全量 **1350/0/3**、反向验证红 1 条（lock file）。同日 CI 因 Maven Central 限流（429）连红三次，改走腾讯镜像后两个 job 绿（`002578f`）。
+- **做到哪**：**v1.27.4 / 332 已出包、已发布**（2026-11-17，Release #447327163）：睡前提醒记住上次时刻（关闭态进来点「其他时间」，滚轮停在上次设的时刻，不再固定回 22:00），2,439,335 字节 / MD5 `1327c5774b06cd8eeb172885c4de45ea`，全量 **1349 条 / 0 失败 / 3 跳过**，lint 0 error。上一版 **v1.27.3 / 331**（Release #444942544）2,439,717 字节 / MD5 `4c5a87dd1337f7bc327086306b120fea`；**v1.27.2 / 330**（Release #444796961）2,980,489 字节 / MD5 `2e17c0dd53d7485f56d4f005b6c6c2cb`。三版的 Release 号与安装包明细在 `docs/项目状态.md` 第 1 节，别在这里抄第二份。2026-11-15 修的 8 处 bug（工具 5 + 核心 3）与交接流程优化已随本版到了手机，App 侧三处（降级对齐 / 远程放假否定内置补班 / `queries` 可见性）的回归验机见「下一步」④。**2026-11-30 只动了工具链，没动 App 代码、没占版本**：WebDAV 退场（`fetch-keys` 默认走本地 `~/keys`、`ship` 第 6 步可跳、`handoff` 把 NAS 降级）、新增 `tools/wda` 统一入口、装 20 KB 提交钩子、`AGENTS.md` 504→313 行。三次改动都记在 `docs/方案存档.md` 的 2026-11-30 三节里。**2026-12-02**：D 方案已批准并落地——构建缓存自愈到工作区（`tools/wda-env.sh`），新会话不必再切 Full Access；冷启动全量 **1350/0/3**、反向验证红 1 条（lock file）。同日 CI 因 Maven Central 限流（429）连红三次，改走腾讯镜像后两个 job 绿（`002578f`）。**2026-12-02 tidy 瘦身**：AGENTS.md 314→120 行（细节移 `docs/协作细节.md`）、删死脚本 `tools/load-access.sh`、两节归档进方案存档；不占版本、未出包。
 - **开工**：**2026-11-23 起开发端已移交 NAS 上的 DSH**（DeepSeek Harness，有 shell、能装包、负责出包与发布），那边照 `docs/移交给NAS-Agent.md` 开工（先看 §0.5 的权限档与容器持久化，再看 `/root` 硬编码、NAT 回环、x86_64 三处换机器的坑）；下面这套沙箱三步只给**临时会话**用。`/workspace` 保留与否**两种都出现过**（11-14 实测保留、11-15 换回 WorkBuddy 时被一起清空）；`/root` 与 `/opt` 每次都清。**别赌哪种**。三步，顺序别换：
   ① 先判 `/workspace/weekday-alarm/.git`：在就 `git checkout main && git pull --rebase`，不在才 `git clone https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git`；然后 `cd weekday-alarm && bash tools/setup-env.sh`（补 JDK 检查、身份、local.properties、Android SDK，最后跑单测，只补缺的，实测 18.2 秒装完 SDK）。直连 github.com 会卡死，别试。
   ② 凭据：env 有 `NAS_USER` / `NAS_PASS` 时 `setup-env.sh` 自动落盘；没注入（11-15 换回 WorkBuddy 实测 env 为空、`NAS_BASE` 未注入、`gh` 未登录）就向用户要齐账号 / 密码 / 地址三样、一次给全：`bash tools/set-access.sh --base=<…/weekday-alarm> --user=U --pass=P`。GitHub PAT 从 NAS `keys/github-token.txt` 取回，签名材料只在出包时 `tools/fetch-keys.sh`。**`NAS_BASE` 要写到下面有 `keys/` 的那一层**，共享名含中文 / 空格要 URL 编码；只给 WebDAV 根时 `ping` 回 207 是**假成功**、`keys/` 才 404，`set-access.sh` 的 `ping-keys` 会当场拦下并回滚。完整写法见 `docs/新会话提示词.md`。
-  ③ `bash tools/wda status`（就是 `tools/handoff.sh`）：HEAD、远端差、版本、凭据与签名密钥在不在、清单进度、本交接条、上次测试一次看全；末尾按「当前缺什么」排好序给「下一步」。不用再翻三个文件。**本机环境已就绪**（JDK 20 在 `~/jdk`、SDK 在 `~/android-sdk`、token 在 `~/.github_token`、签名材料在 `~/keys`），新会话不用再装；**DSH 权限档不必给 Full Access**（2026-12-02 起构建缓存在工作区，`tools/wda-env.sh` 自愈；Workspace Write 够用）；其余子命令 `check` / `test` / `release` / `ship` / `push` 见 `bash tools/wda help`。**跑构建前先 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**，否则会撞上 fnOS 权限位那个坑（见越界表 2026-11-30 那三条）。
+  ③ `bash tools/wda status`（就是 `tools/handoff.sh`）：HEAD、远端差、版本、凭据与签名密钥在不在、清单进度、本交接条、上次测试一次看全；末尾按「当前缺什么」排好序给「下一步」。不用再翻三个文件。**本机环境已就绪**（JDK 20 在 `~/jdk`、SDK 在 `~/android-sdk`、token 在 `~/.github_token`、签名材料在 `~/keys`），新会话不用再装；**DSH 权限档不必给 Full Access**（2026-12-02 起构建缓存在工作区，`tools/wda-env.sh` 自愈；Workspace Write 够用）；其余子命令 `check` / `test` / `release` / `ship` / `push` 见 `bash tools/wda help`。**跑构建前先 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**，否则会撞上 fnOS 权限位那个坑（见越界表 2026-11-30 那三条）。 纯 git 操作（`status`/`log`/`show`）在这块盘上会报 `dubious ownership`，在命令前加 `git -c safe.directory=/vol1/1000/weekday-alarm …`。
 - **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **D 已落地**（2026-12-02，`tools/wda-env.sh`，新会话不必切 Full Access）；① **验机 · adb 验关机闹钟**（唯一阻塞项）：`adb shell pm grant io.github.iosephuschen.weekdayalarm org.codeaurora.permission.POWER_OFF_ALARM` → `adb shell pm check-permission …`；grant 成功就设一条近时闹钟、关机试响；grant 失败或关机不响，就按「系统未开放」处理（具体文案待定，别先改代码）。**同一趟顺带** `adb shell dumpsys package queries | grep -A 40 forceQueryable`，看有没有 `com.qualcomm.qti.poweroffalarm`——这是修 8 处 bug 里 `queries` 包可见性声明那条的真机结论，白天连电脑一并给。② **验机 · 真机验收 v1.27.4**（装最新版一次覆盖 v1.27.3 那四条）：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
 - **验收**：待真机验的项按版本集中在 `docs/验机清单.md`（每组写「看到什么算过 / 没过」），当前该验哪几组见「下一步」②③；用户明确「最后统一处理」，不催。已通过的结论与 v1.23.33 逐像素证据搬去 `docs/方案存档.md` 的 v1.23.33 节存档，交接条不再复述。
 - **欠账**：无。三笔已结清（GitHub 工单 `#4996458`、安全接口读权限、WebDAV 退场）——正文 2026-12-02 移到 `docs/方案存档.md` 的「欠账三笔结清」节，为给 PLAN 腾 20 KB 钩子空间。
@@ -19,55 +19,6 @@
 - **11-15 ~ 11-17 的 8 笔（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）**：文档整理三轮、外部摘要三条复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处（`test.sh` 与 CI 都 source 它，别再写第二份）、隐私闸门入口由自动发现取代手工表且只看代码行（注释里提一句不算接了闸门）、死代码清理（删 `WeekGrid` 与 8 个 `Prefs` 死方法）、恢复 `get/setBedtimeLast` 真读真写（v1.27.4 已带，别再当死代码删）。
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
-
-## 当前方案 · CI 的 Robolectric 依赖改走腾讯镜像（待确认）
-
-> 状态：**已实施 · 不占版本**（2026-12-02 `002578f`，CI 两个 job 绿）
-> 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「改」
-
-**现象（2026-12-02）**：`a6516bc` 的 CI 连红三次（含两次重跑），131 个 Robolectric 类一齐失败；
-下载下来的测试报告里原文是 `Server returned HTTP response code: 429`，URL 全是
-`https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/…` —— Maven Central 对
-GitHub runner 的共享出口 IP 限流。构件本身没丢：本机与腾讯镜像都 200（镜像 0.2 秒最快）。
-
-**改什么**：`app/build.gradle` 的 `tasks.withType(Test)` 里加一行，
-`systemProperty 'robolectric.dependency.repo.url', 'https://mirrors.cloud.tencent.com/nexus/repository/maven-public'`
-—— 与 `settings.gradle` 的主仓库同一个源，Robolectric 自己下载时也走它。
-
-**不做什么**：不动 CI 工作流、不动 App 逻辑与任何一个测试、不升版本、不改本地缓存路径。
-
-**怎么验**：重跑 `a6516bc` 的 CI，两个 job 绿；本地有缓存，不受影响。
-
-**结果**：CI 两个 job 绿（`002578f`），源可用。**附带**：`post-push.sh` 的 CI 查询加了
-3×5 秒重试——推送后第一次查空是常态，不再报成「token 坏了」。
-
-## 当前方案 · 工具链：构建缓存自愈到工作区（D）
-
-> 状态：**已实施 · 不占版本**（2026-12-02 落地，未出包）
-> 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「改」
-
-### 改什么
-
-1. **新增 `tools/wda-env.sh`**（755，`git update-index --chmod=+x`）：`WDA_GRADLE_HOME=.gradle/user-home`、
-   `WDA_ROBO_HOME=.gradle/robo-home`，缺失时从 `~/.gradle`、`~/.m2` 复制种子（实测 465M+635M ≈ 12 秒）；
-   复制失败即退出；不设 `JAVA_TOOL_OPTIONS`。
-2. **`tools/wda` / `tools/test.sh` / `tools/release.sh`**：各 source 一行（直调也成立）。
-3. **`app/build.gradle`**：`tasks.withType(Test)` 里加 4 行，只给测试 JVM 传 `user.home=$WDA_ROBO_HOME`
-   （缺失退回原值）。
-4. **`.gitignore` 不改**：`.gradle/` 已覆盖。
-
-### 不做什么
-
-- 不搬构建目录到 `/tmp`；不改闸门、版本号、产物路径、签名链路、CI；
-- 不动 `~/.gradle` 现有缓存（只读复制）；不顺手碰越界表两条。
-
-### 怎么验（不切 Full Access）
-
-全量 → 1350/0/3；反向 `WDA_ROBO_HOME=$HOME` 跑一条 Robolectric → 必须红；删两个种子目录 → 自动重建且绿。
-
-**结果（2026-12-02）**：冷启动删种子后全量 **1350/0/3**（5m31s，种子自动重建）；反向 `WDA_ROBO_HOME=$HOME` → `Couldn't create lock file …/.robolectric-download-lock`，**红 1 条**；恢复后绿。
 
 ## 当前方案 · 发 v1.27.4（已批准）
 
@@ -94,6 +45,23 @@ tag `v1.27.4`；全量 **1349 条 / 0 失败 / 3 跳过**、lint 0 error；NAS �
 - 不动 `dayType` 与闹钟行为，不改响铃链路、排程、UI 布局与主题。
 - 不动 README 截图（仍等真机图）。
 - 不碰交接条「下一步」里的 5 项真机验收，等用户统一处理。
+
+## 当前方案 · tidy 瘦身（已批准）
+
+> 状态：**已实施 · 不占版本**（2026-12-02，文档与工具，未出包）
+> 目标版本：332（不升版本）
+> 批准：2026-12-02 用户原话「按建议改」
+
+### 改什么
+1. **AGENTS.md 314→120 行**：留规则条目本身与 §一~§八 编号（外部按号引用，不动号），把故事 / 反例 / 推导挪进新建 `docs/协作细节.md`（同编号对应）。
+2. **新建 `docs/协作细节.md`**：收留被压掉的背景与长教训。
+3. **删 `tools/load-access.sh`**：全仓无调用点的死脚本（只有 `set-access.sh:5#入口断了` 历史注释提一句）。
+4. **归档两节到 `docs/方案存档.md`**：CI 腾讯镜像、构建缓存自愈（D）——顺带把 PLAN 从 20272 压回 17420 字节，腾出 20 KB 钩子空间。
+
+### 不做什么
+- 不动任何 App 代码 / 测试 / 版本号 / 出包链路；不改 `.githooks/pre-commit`（已达标）。
+- **不删 `docs/版本号重排-对照表.md`**（原建议删，复查后收回：`项目状态.md:52#版本号重排` 索引列为可查的活检索表，另 6 处引用横跨三份档案，删则收益近乎零）。
+- 不动交接条「下一步」的 5 项真机验收；不拆已入库 grandfathered 超标文件。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

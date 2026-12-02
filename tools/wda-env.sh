@@ -23,7 +23,9 @@ export LC_ALL="${LC_ALL:-C.utf8}"
 # （沙箱写不进共享的 ~/jdk，装在工作区里自给自足），其次才是 ~/jdk。显式给了 JAVA_HOME 就原样用。
 _wda_jdk() {
     local c
-    for c in "$_wda_root/.toolchain/jdk25" "$HOME/jdk"; do
+    # 2026-12-03：优先共享工具链（$HOME/toolchain/jdk/25，所有 agent 共用、DSH 卸载不带走），
+    # 回退项目内 .toolchain/jdk25、再回退旧的 ~/jdk。
+    for c in "$HOME/toolchain/jdk/25" "$_wda_root/.toolchain/jdk25" "$HOME/jdk"; do
         [ -x "$c/bin/java" ] && { printf '%s\n' "$c"; return 0; }
     done
     return 1
@@ -35,8 +37,17 @@ if _J="$(_wda_jdk)"; then
         *) export PATH="$JAVA_HOME/bin:$PATH" ;;
     esac
 fi
-if [ -d "$HOME/android-sdk" ]; then
-    export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
+# 2026-12-03：共享 Android SDK（$HOME/toolchain/android-sdk，合并了 android-36 与 android-37.2），
+# 回退旧的 ~/android-sdk。
+_wda_sdk() {
+    local c
+    for c in "$HOME/toolchain/android-sdk" "$HOME/android-sdk"; do
+        [ -d "$c/platforms" ] && { printf '%s\n' "$c"; return 0; }
+    done
+    return 1
+}
+if _S="$(_wda_sdk)"; then
+    export ANDROID_HOME="${ANDROID_HOME:-$_S}"
     export ANDROID_SDK_ROOT="$ANDROID_HOME"
     case ":$PATH:" in
         *":$ANDROID_HOME/platform-tools:"*) ;;
@@ -58,7 +69,11 @@ _wda_need() {
 }
 
 _wda_gradle_home() {
-    local want="${WDA_GRADLE_HOME:-$_wda_root/.gradle/user-home}"
+    # 2026-12-03：优先共享构建缓存（$HOME/toolchain/gradle-home，两项目共用、省重复依赖），
+    # 回退项目内 .gradle/user-home（旧沙箱写不进 $HOME 时的兜底）。
+    local dflt="$_wda_root/.gradle/user-home"
+    [ -d "$HOME/toolchain/gradle-home" ] && dflt="$HOME/toolchain/gradle-home"
+    local want="${WDA_GRADLE_HOME:-$dflt}"
     [ -n "${WDA_GRADLE_HOME:-}" ] && { printf '%s\n' "$want"; return 0; }
     [ -d "$want/wrapper" ] && { printf '%s\n' "$want"; return 0; }
     [ "${WDA_SEED:-1}" = "0" ] && { printf '%s\n' "$want"; return 0; }
@@ -70,7 +85,9 @@ _wda_gradle_home() {
 }
 
 _wda_robo_home() {
-    local want="${WDA_ROBO_HOME:-$_wda_root/.gradle/robo-home}"
+    local dflt="$_wda_root/.gradle/robo-home"
+    [ -d "$HOME/toolchain/robo-home" ] && dflt="$HOME/toolchain/robo-home"
+    local want="${WDA_ROBO_HOME:-$dflt}"
     [ -n "${WDA_ROBO_HOME:-}" ] && { printf '%s\n' "$want"; return 0; }
     [ -d "$want/.m2/repository/org/robolectric" ] && { printf '%s\n' "$want"; return 0; }
     [ "${WDA_SEED:-1}" = "0" ] && { printf '%s\n' "$want"; return 0; }

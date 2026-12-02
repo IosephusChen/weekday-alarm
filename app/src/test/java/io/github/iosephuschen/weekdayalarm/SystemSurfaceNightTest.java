@@ -59,7 +59,7 @@ public class SystemSurfaceNightTest {
     };
 
     @Test
-    @Config(qualifiers = "notnight")
+    @Config(sdk = 34, qualifiers = "notnight")
     public void day_iconBackgroundIsDeepIndigo() throws Exception {
         assertEquals("日间 indigo 就是深靛蓝", 0xFF4F46E5,
                 ContextCompat.getColor(ctx, R.color.indigo));
@@ -67,7 +67,7 @@ public class SystemSurfaceNightTest {
     }
 
     @Test
-    @Config(qualifiers = "night")
+    @Config(sdk = 34, qualifiers = "night")
     public void night_iconColorStaysWhileAppPaletteBrightens() throws Exception {
         // 先证明夜间配置真的在生效：indigo 被 values-night 提亮成浅紫。
         // 没有这一句，下面「图标色没变」可能是测试根本没跑在夜间配置上。

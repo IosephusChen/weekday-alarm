@@ -20,27 +20,46 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 常用脚本收进 wda CLI（待确认）
+## 当前方案 · 工具链全升最新稳定（待确认）
 
-> 状态：**已实施 · 不占版本**（2026-12-02，仅 `tools/wda` 与 AGENTS 一句，未出包）
+> 状态：**已批准**
 > 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「按你说的改」
+> 批准：2026-12-02 用户原话「改吧」（此前选定 JDK 走 A＝25）
 
-**现象（2026-12-02）**：`tools/wda` 已是统一入口，但日常还有几件常用事要记原始脚本名、各带各的参数：隐私扫描、日志两份一致性、量截图留白、节假日预警、新会话搭环境。另发现一处真缺陷——`wda check` 只跑 `check_version`+`check_refs`，**比出包闸门少了 `check_holiday_horizon`**，12 月起日常 check 会漏报节假日欠账。
+**目标**：Gradle / AGP / JDK / Robolectric 全部升到各自最新稳定版。已实测确认版本与迁移点。
 
-**改什么（只动 `tools/wda` 一个文件，其余全是转发）**：
-1. `check` 补一条 `check_holiday_horizon.py`，与 `release.sh` 闸门三件对齐。
-2. 新增子命令（每个都 exec 原有脚本，不复制逻辑）：`privacy`→`check_privacy.py`、`changelog`→`sync_changelog.py`、`measure <图…>`→`measure_lay.py`、`holiday`→`check_holiday_horizon.py`、`setup`→`setup-env.sh`。
-3. 更新脚本头部用法块与 `usage()` 表（加这 5 个 + 说明）。
+| 组件 | 当前 | 升到 | 依据 |
+|---|---|---|---|
+| Gradle wrapper | 8.14.3 | **9.9.3** | 9.x 最新稳定 |
+| AGP | 8.13.2 | **9.5.3** | 9.x 最新稳定；Robolectric 兼容表要求 AGP 9.5.0+Gradle 9.8.2 |
+| JDK | 20 | **25** | 用户选 A；Gradle 9.9.3 支持 17–27，本机可下 25（141MB），26/27 镜像无包 |
+| Robolectric | 4.18 | **4.18.1** | 4.19 仅 beta；4.18 已支持 API37/AGP9 |
+| appcompat/material/junit/json/androidx.test.core | 已最新 | 不变 | 均各自最新稳定 |
+| compileSdk 36 / targetSdk 34 / minSdk 26 | — | 不变 | SDK37 源里没有；targetSdk 动它需真机验收，单列 |
+
+**改哪些文件**：
+1. `gradle/wrapper/gradle-wrapper.properties`：`distributionUrl` → `gradle-9.9.3-bin.zip`，`distributionSha256Sum` 换成 9.9.3 官方值（现值和注释里「8.14.3 / 137MB」一并改）。
+2. `gradle/libs.versions.toml`：`agp = "9.5.3"`、`robolectric = "4.18.1"`。
+3. `tools/jdk-range.sh`：`JDK_MIN=17 JDK_MAX=21` → **17/25**，并改注释（现注释「Gradle 8.14.3 支持 17–24、JDK25 会 OOM」已过时）。
+4. `tools/setup-env.sh`：`mise install java@temurin-21` → `25`；候选清单加 `~/jdk`（25）优先。
+5. `tools/release.sh`：JDK 闸门提示语「Gradle 8.14.3 支持 17~24」改 9.9.3/25。
+6. `.github/workflows/android.yml`：`Set up JDK 17` → **21**（Robolectric 4.18 跑 API36 要 21；CI 与本地一致才验得到真机环境）。**改它需 Workflows 权限，已确认那把 PAT 有。**
+7. 文档版本硬编码：`README.md:160-161`、`docs/恢复说明.md:164/210/237/241`、`docs/移交给NAS-Agent.md:216/243` 里的「Gradle 8.14.3 / AGP 8.13.2 / JDK 20 / JDK25 会炸」按新版本更新。
+8. `AGENTS.md` 第三节若有版本口径，一并同步（待执行时 grep 确认）。
+
+**迁移风险点（已逐条查本项目现状）**：
+- 旧 variant API（`applicationVariants` 等）：**grep 为空，没用**，少一大块。
+- Kotlin：**纯 Java，无 .kt**，AGP9 built-in Kotlin 变更不影响。
+- 要实跑确认三处：① `test { manifest.srcFile }`（AGP 8.12+ 单测清单修复）升 9 后 `BootReceiverTest` 5 条是否仍绿；② `buildFeatures{buildConfig true}`；③ `android.newDsl` 默认转 true（本项目未用旧 DSL，理论兼容）。
+- `gradle.properties` 新增开关：视 AGP9 报错再决定是否加 `android.newDsl` 等 opt-out，**先不加**。
 
 **不做什么**：
-- 不搬 / 不改任何背后脚本的逻辑（规矩：wda 只准备环境 + 转发，一行逻辑都不许复制）。
-- 不新增 MCP / 插件 / 第三方依赖；不动 release/ship/push 流程本身；不升版本、不出包。
-- 不改 `AGENTS.md`「常用命令」那段之外的文档（那段本就列 wda 子命令，跟着补一句）。
+- 不动 App 业务代码与测试断言（只用新工具链跑一遍，红了再按「先红再绿」单独修）。
+- 不动 compileSdk 36 / targetSdk 34 / minSdk 26（升 targetSdk 是另一件事，要真机验收）。
+- 不升 4.19-beta（预发布不算「稳定」）。
+- 不升 versionCode / 不出包（纯工具链，不占版本；若全绿也只是工程提交）。
 
-**怎么验**：`bash tools/wda help` 列全 13 个命令；逐个 `wda privacy/changelog/holiday` 跑通（check_version/check_refs 已绿）；`wda measure` 拿一张现成截图量出 dp；`bash -n tools/wda` 语法过；`wda status` 仍正常。
-
-**结果（2026-12-02）**：`bash -n tools/wda` 过；`wda help` 列全 13 条；`wda check` 三件全绿（version/refs/holiday）；`wda privacy` 通过；`wda changelog` 一致（329 条）；`wda holiday` ok（2027 够）；`wda measure docs/screenshots/install-icp-warning.jpg` 退出 0、量出 gap 0dp（其余截图「内容底/按钮顶」识别为 ?，是这两项在该图不存在，非转发问题）；`wda status` 正常。**注**：`measure_lay.py` 依赖 PIL+numpy，本沙箱默认无、需 `pip install pillow numpy`（本次验证用临时 `--target /tmp/pilmod`，未写进仓库依赖）；**同日补**：`wda measure` 缺依赖时不再抛 traceback，先探测 `import PIL, numpy`，缺则打印安装命令（含 `--break-system-packages` 与 `--target` 两种）并 exit 1。
+**怎么验**：`wda check` 三绿 → `bash tools/wda test` 全量，**必须 1350/0/3**（重点盯 JDK25 OOM 是否复现、BootReceiverTest 5 条）→ `bash tools/wda release --check` 的 lint 段 0 error → `wda status` 正常 → 推 main 看 CI 两 job 绿。任何一条红就停下来报，不硬推。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

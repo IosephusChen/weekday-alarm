@@ -209,11 +209,11 @@ nproc         # 核数，影响 Gradle 并行
 
 ---
 
-## 3. JDK：17–21，推荐装到 `$HOME`
+## 3. JDK：17–25，推荐装到 `$HOME`
 
 **非 root 时 `apt-get` 用不了，而且就算能用也别装进系统路径**（§0.5 ②）。统一装到 `$HOME/jdk`。
 
-**工作区 `env/` 里已经放了一份精简 JDK 20（仅 x86_64，166 MB），优先用它**，省掉一次可能失败的下载：
+**工作区 `env/` 里放的精简 JDK 20 已过时（工具链已升 JDK 25 / Gradle 9.9.3 / AGP 9.5.3）**，新机器按 `tools/setup-env.sh` 现装 JDK（17–25 范围，目标 25）：
 
 ```bash
 mkdir -p "$HOME/jdk"
@@ -236,11 +236,11 @@ export JAVA_HOME="$HOME/jdk"
 "$JAVA_HOME/bin/java" -version     # 要 21.x
 ```
 
-- 官方 API 会跳 GitHub，国内可能慢或断；断了换个镜像站下同一份 Temurin 21 tar.gz 即可，**只要版本在 17–21 内**。
+- 官方 API 会跳 GitHub，国内可能慢或断；断了换个镜像站下同一份 Temurin 21 tar.gz 即可，**只要版本在 17–25 内**。
 - `setup-env.sh` 找 JDK 的第一顺位就是 `$JAVA_HOME`，所以 `export` 过就不用管它后面那几条 `/root` 路径。
 - 有 sudo 的机器也可以 `apt-get install -y openjdk-17-jdk`，但那会装到系统盘，**不推荐**。
-- 范围常量在 `tools/jdk-range.sh`（`JDK_MIN=17` / `JDK_MAX=21`），`setup-env.sh` 与 `release.sh` 共用同一份，别在别处再写一遍。
-- **JDK 25 会炸**：全量测试约 500 多条处 `OutOfMemoryError`，报出来像「511 条失败」，其实是环境。2026-11-13 连踩两次。
+- 范围常量在 `tools/jdk-range.sh`（`JDK_MIN=17` / `JDK_MAX=25`），`setup-env.sh` 与 `release.sh` 共用同一份，别在别处再写一遍。
+- **JDK 25 的 OOM 是旧环境问题**（Gradle 8.14.3 + Robolectric 4.16，2026-11-13 踩过两次）；2026-12-02 升 Gradle 9.9.3 + Robolectric 4.18.1 + JDK 25 后重跑全量验证。
 - 不要用 JDK 8 / 11。
 
 ---

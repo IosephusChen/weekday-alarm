@@ -6,6 +6,8 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.drawable.Icon;
 import android.widget.Toast;
 
@@ -167,7 +169,10 @@ public class BedtimeReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 ScheduleManager.rescheduleAll(app);
-                Widgets.updateAll(app);
+                // 2026-12-02：Widgets.updateAll 会调 AppWidgetManager.updateAppWidget，
+                // AGP9 的 ThreadConstraint 要求它在主线程（广播回调本身可能在后台）。
+                // 重排留在后台线程（上百次 IPC 不能占主线程），只有刷组件甩回主线程。
+                new Handler(Looper.getMainLooper()).post(() -> Widgets.updateAll(app));
             } catch (Throwable ignore) {
             } finally {
                 if (pending != null) pending.finish();   // 直接调用（测试）时为 null

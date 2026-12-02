@@ -19,8 +19,17 @@ _wda_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LANG="${LANG:-C.utf8}"
 export LC_ALL="${LC_ALL:-C.utf8}"
 
-if [ -x "$HOME/jdk/bin/java" ]; then
-    export JAVA_HOME="${JAVA_HOME:-$HOME/jdk}"
+# JDK 优先级（2026-12-02 工具链升级到 JDK 25）：工作区内的 `.toolchain/jdk25` 最优先
+# （沙箱写不进共享的 ~/jdk，装在工作区里自给自足），其次才是 ~/jdk。显式给了 JAVA_HOME 就原样用。
+_wda_jdk() {
+    local c
+    for c in "$_wda_root/.toolchain/jdk25" "$HOME/jdk"; do
+        [ -x "$c/bin/java" ] && { printf '%s\n' "$c"; return 0; }
+    done
+    return 1
+}
+if _J="$(_wda_jdk)"; then
+    export JAVA_HOME="${JAVA_HOME:-$_J}"
     case ":$PATH:" in
         *":$JAVA_HOME/bin:"*) ;;
         *) export PATH="$JAVA_HOME/bin:$PATH" ;;

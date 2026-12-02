@@ -46,7 +46,8 @@ die()  { printf '✗ %s\n' "$*" >&2; exit 1; }
 # （原来这里 17–21、release 17–22，同一事实两处写）。取值依据见那个文件。
 # 2026-11-12 补：Trae 沙箱预装 JDK 25、没有 zulu 20
 # （WorkBuddy 才有），原逻辑在这里直接 die。改成先找现成的范围内 JDK——JAVA_HOME →
-# zulu 20 → mise 预装的版本——一个都没有才用 mise 装 Temurin 21。
+# 工作区 `.toolchain/jdk25` → ~/jdk → zulu 20 → mise 预装的版本——一个都没有才用 mise 装 Temurin 21。
+# 2026-12-02（工具链升级）：项目目标 JDK 25，优先工作区内置的 .toolchain/jdk25（沙箱写不进 ~/jdk）。
 # 版本判定要 `env -u JAVA_TOOL_OPTIONS`：下面注入的代理参数会把 `java -version`
 # 的输出行弄脏，导致版本号被读成一句英文（2026-11-12 实测踩过）。
 . "$(dirname "$0")/jdk-range.sh"
@@ -71,6 +72,8 @@ find_java() {
 
 JAVA_FOUND=$(find_java \
     "${JAVA_HOME:-}" \
+    "$(cd "$(dirname "$0")/.." && pwd)/.toolchain/jdk25" \
+    "$HOME/jdk" \
     /root/.sdkman/candidates/java/20.fx-zulu \
     /root/.local/share/mise/installs/java/*/ ) || true
 

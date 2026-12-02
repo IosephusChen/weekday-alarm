@@ -48,6 +48,9 @@ __pycache__/
 # screenshots/ 是正式截图，不在此列。
 docs/预览-*
 
+# 本地工具链（JDK 等，动辄几百 MB，只在当前机器用；来源与复现见 docs/恢复说明.md）
+.toolchain/
+
 # 平台上传暂存目录，不入库
 .uploads/
 

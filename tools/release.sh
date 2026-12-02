@@ -50,7 +50,7 @@ else
 fi
 if (( CUR < JDK_MIN || CUR > JDK_MAX )); then
     echo "-- JDK 闸门 --"
-    echo "  当前 JDK $CUR，Gradle 8.14.3 支持 17~24（闸门取 $JDK_MIN~$JDK_MAX），找一个能用的"
+    echo "  当前 JDK $CUR，Gradle 9.9.3 支持 17~27（闸门取 $JDK_MIN~$JDK_MAX），找一个能用的"
     for d in /root/.local/share/mise/installs/java/*/ /root/.sdkman/candidates/java/*/; do
         v=$(java_major "${d%/}" 2>/dev/null || true)
         if [[ "$v" =~ ^[0-9]+$ ]] && (( v >= JDK_MIN && v <= JDK_MAX )); then

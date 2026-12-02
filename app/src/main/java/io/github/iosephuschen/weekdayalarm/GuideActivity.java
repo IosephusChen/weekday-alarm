@@ -1727,9 +1727,4 @@ public class GuideActivity extends AppCompatActivity {
      * <p>只看权限模式不写：那是设置页或补课卡进来查开关的，不代表他走完了引导。
      */
     /** 2026-12-02：改走 OnBackPressedDispatcher（targetSdk 36 起 onBackPressed 不再被系统调用）。 */
-    @SuppressLint("MissingSuperCall") // 有意不调 super：交给 dispatcher 的回调处理
-    @Override
-    public void onBackPressed() {
-        getOnBackPressedDispatcher().onBackPressed();
-    }
 }

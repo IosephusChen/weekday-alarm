@@ -75,11 +75,6 @@ public class WeekScheduleActivity extends AppCompatActivity {
      *
      * <p>2026-12-02：改走 OnBackPressedDispatcher（targetSdk 36 起 onBackPressed 不再被系统调用）。
      */
-    @SuppressLint("MissingSuperCall") // 有意不调 super：交给 dispatcher 的回调处理
-    @Override
-    public void onBackPressed() {
-        getOnBackPressedDispatcher().onBackPressed();
-    }
 
     /**
      * 包级可见：单测用来直接驱动卡片。

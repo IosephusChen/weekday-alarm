@@ -131,7 +131,7 @@ public class WeekScheduleActivityTest {
     public void backWithUnsavedChangesIsIntercepted() {
         WeekScheduleActivity a = openDoubleRest();
         tap(a, R.id.card_plan_single);
-        a.onBackPressed();
+        a.getOnBackPressedDispatcher().onBackPressed();
         assertFalse("有改动时不该直接退出", a.isFinishing());
     }
 
@@ -151,7 +151,7 @@ public class WeekScheduleActivityTest {
     public void dialog_unsavedKeepsPositiveSafe() {
         WeekScheduleActivity a = openDoubleRest();
         tap(a, R.id.card_plan_single);
-        a.onBackPressed();
+        a.getOnBackPressedDispatcher().onBackPressed();
         ShadowLooper.idleMainLooper();
 
         AlertDialog d = (AlertDialog) ShadowDialog.getLatestDialog();
@@ -166,7 +166,7 @@ public class WeekScheduleActivityTest {
     @Test
     public void backWithoutChangesFinishes() {
         WeekScheduleActivity a = openDoubleRest();
-        a.onBackPressed();
+        a.getOnBackPressedDispatcher().onBackPressed();
         assertTrue(a.isFinishing());
     }
 

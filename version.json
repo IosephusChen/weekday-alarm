@@ -4,8 +4,8 @@
   "published": "2026-12-02",
   "title": "适配 Android 16",
   "notes": [
-    "targetSdk 升到 36，适配 Android 16",
-    "全面屏适配：内容不被状态栏/导航栏遮挡",
+    "targetSdk 升到 36，适配 Android 16 系统",
+    "全面屏适配：内容铺到底，不被状态栏/导航栏遮挡",
     "返回键改用系统预测式返回，行为不变"
   ],
   "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.5/weekday-alarm-1.27.5.apk",

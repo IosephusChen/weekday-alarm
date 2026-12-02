@@ -1856,7 +1856,7 @@ public class GuideTest {
     @Test
     public void backAlsoMarksOnboard() {
         GuideActivity a = fresh();
-        a.onBackPressed();
+        a.getOnBackPressedDispatcher().onBackPressed();
         ShadowLooper.idleMainLooper();
 
         assertTrue(a.isFinishing());
@@ -1868,7 +1868,7 @@ public class GuideTest {
     @Test
     public void backInPermissionsOnly_doesNotMarkOnboard() {
         GuideActivity a = launch(GuideActivity.permissionsIntent(ctx()));
-        a.onBackPressed();
+        a.getOnBackPressedDispatcher().onBackPressed();
         ShadowLooper.idleMainLooper();
 
         assertTrue(a.isFinishing());

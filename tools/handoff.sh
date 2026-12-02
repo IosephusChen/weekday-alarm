@@ -109,16 +109,24 @@ fi
 # 2026-11-14：线上版本不再靠手写文档。有 token 或 gh 登录态时查一次 releases/latest，
 # 与 build.gradle 不一致就点名；查不到只报未知，不挡其余输出（文档曾连续两版没跟上）。
 release_tag=""
-if [ "$GH_OK" -eq 1 ] && command -v gh >/dev/null 2>&1; then
+if [ "$GH_OK" -eq 1 ]; then
     tok="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
     if [ -z "$tok" ] && [ -f /root/.github_token ]; then
-        tok=$(cat /root/.github_token 2>/dev/null || true)
+        tok=$(tr -d '\r\n' < /root/.github_token 2>/dev/null || true)
     fi
     if [ -z "$tok" ] && [ -f "$HOME/.github_token" ]; then
-        tok=$(cat "$HOME/.github_token" 2>/dev/null || true)
+        tok=$(tr -d '\r\n' < "$HOME/.github_token" 2>/dev/null || true)
     fi
-    release_tag=$(GH_TOKEN="$tok" timeout 8 gh api repos/IosephusChen/weekday-alarm/releases/latest \
-        --jq .tag_name 2>/dev/null || true)
+    if command -v gh >/dev/null 2>&1; then
+        release_tag=$(GH_TOKEN="$tok" timeout 8 gh api repos/IosephusChen/weekday-alarm/releases/latest \
+            --jq .tag_name 2>/dev/null || true)
+    elif [ -n "$tok" ] && command -v curl >/dev/null 2>&1; then
+        # 2026-12-02：这台机器没装 gh，token 与 curl 都在——直接打 API，别再报「未知」。
+        release_tag=$(timeout 8 curl -fsS \
+            -H "Authorization: Bearer $tok" -H 'Accept: application/vnd.github+json' \
+            https://api.github.com/repos/IosephusChen/weekday-alarm/releases/latest 2>/dev/null \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))' 2>/dev/null || true)
+    fi
 fi
 # gh 在 401 / 网络异常时可能把错误 JSON 打到 stdout，只认 vX.Y.Z 这种真 tag。
 case "$release_tag" in

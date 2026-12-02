@@ -56,8 +56,14 @@ if [ "$local_sha" != "$remote_sha" ]; then
 fi
 echo "一致。"
 
-if [ -z "${GITHUB_TOKEN:-}" ] && [ -f "${GITHUB_TOKEN_FILE:-/root/.github_token}" ]; then
-    GITHUB_TOKEN=$(tr -d '\r\n' < "${GITHUB_TOKEN_FILE:-/root/.github_token}")
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+    # 2026-12-02：凭据只有两样、都在 $HOME（AGENTS 第三节）。原来只认 /root，本机永远读不到。
+    for f in "${GITHUB_TOKEN_FILE:-}" /root/.github_token "$HOME/.github_token"; do
+        if [ -n "$f" ] && [ -f "$f" ]; then
+            GITHUB_TOKEN=$(tr -d '\r\n' < "$f")
+            break
+        fi
+    done
 fi
 if [ -z "${GITHUB_TOKEN:-}" ] && [ -f "$TOKEN_SH" ]; then
     . "$TOKEN_SH" github >/dev/null 2>&1
@@ -77,6 +83,27 @@ if [ -n "${GITHUB_TOKEN:-}" ] && command -v gh >/dev/null 2>&1; then
                 echo "      注意：这条不是 $local_sha 的——本次 CI 可能还没创建，稍后再跑一次本脚本。"
                 ;;
         esac
+    else
+        echo "CI    查不到（网络或 token），稍后手动看" >&2
+    fi
+elif [ -n "${GITHUB_TOKEN:-}" ] && command -v curl >/dev/null 2>&1; then
+    # 2026-12-02：本机没装 gh，token 与 curl 都在——直接打 check-runs。
+    # 按提交 SHA 查，所以每一条都属于本次提交，不需要再比对。
+    line=$(timeout 25 curl -fsS \
+        -H "Authorization: Bearer $GITHUB_TOKEN" \
+        -H 'Accept: application/vnd.github+json' \
+        "https://api.github.com/repos/IosephusChen/weekday-alarm/commits/$local_sha/check-runs" 2>/dev/null \
+        | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    sys.exit(0)
+for r in d.get("check_runs") or []:
+    print("%s %s/%s" % (r.get("name"), r.get("status"), r.get("conclusion") or "-"))
+' 2>/dev/null)
+    if [ -n "$line" ]; then
+        while IFS= read -r l; do echo "CI    $l"; done <<< "$line"
     else
         echo "CI    查不到（网络或 token），稍后手动看" >&2
     fi

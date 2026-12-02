@@ -19,8 +19,9 @@ _wda_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export LANG="${LANG:-C.utf8}"
 export LC_ALL="${LC_ALL:-C.utf8}"
 
-# JDK 优先级（2026-12-02 工具链升级到 JDK 25）：工作区内的 `.toolchain/jdk25` 最优先
-# （沙箱写不进共享的 ~/jdk，装在工作区里自给自足），其次才是 ~/jdk。显式给了 JAVA_HOME 就原样用。
+# JDK 优先级（2026-12-03 起共享）：$HOME/toolchain/jdk/25（所有 agent 共用）最优先；
+# 回退项目内 .toolchain/jdk25、再回退旧的 ~/jdk（2026-12-03 已删，留作老环境兜底）。
+# 显式给了 JAVA_HOME 就原样用。
 _wda_jdk() {
     local c
     # 2026-12-03：优先共享工具链（$HOME/toolchain/jdk/25，所有 agent 共用、DSH 卸载不带走），

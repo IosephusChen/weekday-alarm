@@ -72,8 +72,8 @@ find_java() {
 
 JAVA_FOUND=$(find_java \
     "${JAVA_HOME:-}" \
+    "$HOME/toolchain/jdk/25" \
     "$(cd "$(dirname "$0")/.." && pwd)/.toolchain/jdk25" \
-    "$HOME/jdk" \
     /root/.sdkman/candidates/java/20.fx-zulu \
     /root/.local/share/mise/installs/java/*/ ) || true
 

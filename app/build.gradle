@@ -151,4 +151,10 @@ tasks.withType(Test).configureEach {
     if (wdaRoboHome) {
         systemProperty 'user.home', wdaRoboHome
     }
+
+    // 2026-12-02：Robolectric 自己下载 android-all（不经 Gradle 仓库），默认打 repo1.maven.org。
+    // GitHub runner 的共享出口被 Maven Central 限流（HTTP 429，一天连红三次），改走项目已经在用的
+    // 腾讯镜像（settings.gradle 的主仓库）。本地有缓存，不受影响。
+    systemProperty 'robolectric.dependency.repo.url',
+            'https://mirrors.cloud.tencent.com/nexus/repository/maven-public'
 }

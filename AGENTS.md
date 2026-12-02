@@ -109,7 +109,7 @@
 
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / `local.properties`，只补缺的），之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽、`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`。细节查 `docs/流程规范.md`「多端协作细则」。
+新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / `local.properties`，只补缺的），之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽（版本 / 引用 / 节假日，＝出包闸门三件）、`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main、`privacy` 隐私扫描、`changelog` 日志一致性、`holiday` 节假日预警、`measure <图…>` 量截图留白、`setup` 搭环境。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`。细节查 `docs/流程规范.md`「多端协作细则」。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

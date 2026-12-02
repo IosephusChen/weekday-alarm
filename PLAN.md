@@ -20,48 +20,27 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.4（已批准）
+## 当前方案 · 常用脚本收进 wda CLI（待确认）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-11-17 00:54（再出包须重写方案并重新确认）
-> 目标版本：332（patch 版）
-> 批准：2026-11-17 用户原话「出包」
-
-### 本版内容（自 v1.27.3 以来，均已在 main）
-
-1. **恢复「关掉再打开回到原时刻」**：关闭态进来点「其他时间」，滚轮停在上次时刻，不再固定回 22:00。
-   修的是 v1.71.8 起只写不读的静默失效，11-16 清死代码时发现、11-17 按用户要求恢复。
-2. **文档纠错**：`docs/轮班制节假日显示.md` 头「已暂缓」改「已实施」、3 处注释悬空、待办指向链。
-3. **工具**：`tools/push_via_api.py` 删掉重复的 `create_tree` 定义（行为不变）。
-
-### 出包结果
-
-2,439,335 字节 / MD5 `1327c5774b06cd8eeb172885c4de45ea`（比 v1.27.3 少 382 字节），Release #447327163，
-tag `v1.27.4`；全量 **1349 条 / 0 失败 / 3 跳过**、lint 0 error；NAS 已传、匿名下载 MD5 一致。
-**验机未做**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮应停在 21:47。
-
-### 不做什么
-
-- 不动 `dayType` 与闹钟行为，不改响铃链路、排程、UI 布局与主题。
-- 不动 README 截图（仍等真机图）。
-- 不碰交接条「下一步」里的 5 项真机验收，等用户统一处理。
-
-## 当前方案 · tidy 瘦身（已批准）
-
-> 状态：**已实施 · 不占版本**（2026-12-02，文档与工具，未出包）
+> 状态：**已实施 · 不占版本**（2026-12-02，仅 `tools/wda` 与 AGENTS 一句，未出包）
 > 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「按建议改」
+> 批准：2026-12-02 用户原话「按你说的改」
 
-### 改什么
-1. **AGENTS.md 314→120 行**：留规则条目本身与 §一~§八 编号（外部按号引用，不动号），把故事 / 反例 / 推导挪进新建 `docs/协作细节.md`（同编号对应）。
-2. **新建 `docs/协作细节.md`**：收留被压掉的背景与长教训。
-3. **删 `tools/load-access.sh`**：全仓无调用点的死脚本（只有 `set-access.sh:5#入口断了` 历史注释提一句）。
-4. **归档两节到 `docs/方案存档.md`**：CI 腾讯镜像、构建缓存自愈（D）——顺带把 PLAN 从 20272 压回 17420 字节，腾出 20 KB 钩子空间。
+**现象（2026-12-02）**：`tools/wda` 已是统一入口，但日常还有几件常用事要记原始脚本名、各带各的参数：隐私扫描、日志两份一致性、量截图留白、节假日预警、新会话搭环境。另发现一处真缺陷——`wda check` 只跑 `check_version`+`check_refs`，**比出包闸门少了 `check_holiday_horizon`**，12 月起日常 check 会漏报节假日欠账。
 
-### 不做什么
-- 不动任何 App 代码 / 测试 / 版本号 / 出包链路；不改 `.githooks/pre-commit`（已达标）。
-- **不删 `docs/版本号重排-对照表.md`**（原建议删，复查后收回：`项目状态.md:52#版本号重排` 索引列为可查的活检索表，另 6 处引用横跨三份档案，删则收益近乎零）。
-- 不动交接条「下一步」的 5 项真机验收；不拆已入库 grandfathered 超标文件。
+**改什么（只动 `tools/wda` 一个文件，其余全是转发）**：
+1. `check` 补一条 `check_holiday_horizon.py`，与 `release.sh` 闸门三件对齐。
+2. 新增子命令（每个都 exec 原有脚本，不复制逻辑）：`privacy`→`check_privacy.py`、`changelog`→`sync_changelog.py`、`measure <图…>`→`measure_lay.py`、`holiday`→`check_holiday_horizon.py`、`setup`→`setup-env.sh`。
+3. 更新脚本头部用法块与 `usage()` 表（加这 5 个 + 说明）。
+
+**不做什么**：
+- 不搬 / 不改任何背后脚本的逻辑（规矩：wda 只准备环境 + 转发，一行逻辑都不许复制）。
+- 不新增 MCP / 插件 / 第三方依赖；不动 release/ship/push 流程本身；不升版本、不出包。
+- 不改 `AGENTS.md`「常用命令」那段之外的文档（那段本就列 wda 子命令，跟着补一句）。
+
+**怎么验**：`bash tools/wda help` 列全 13 个命令；逐个 `wda privacy/changelog/holiday` 跑通（check_version/check_refs 已绿）；`wda measure` 拿一张现成截图量出 dp；`bash -n tools/wda` 语法过；`wda status` 仍正常。
+
+**结果（2026-12-02）**：`bash -n tools/wda` 过；`wda help` 列全 13 条；`wda check` 三件全绿（version/refs/holiday）；`wda privacy` 通过；`wda changelog` 一致（329 条）；`wda holiday` ok（2027 够）；`wda measure docs/screenshots/install-icp-warning.jpg` 退出 0、量出 gap 0dp（其余截图「内容底/按钮顶」识别为 ?，是这两项在该图不存在，非转发问题）；`wda status` 正常。**注**：`measure_lay.py` 依赖 PIL+numpy，本沙箱默认无、需 `pip install pillow numpy`（本次验证用临时 `--target /tmp/pilmod`，未写进仓库依赖）。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

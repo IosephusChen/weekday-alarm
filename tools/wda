@@ -84,7 +84,23 @@ case "$cmd" in
     privacy)  exec python3 tools/check_privacy.py "$@" ;;
     changelog) exec python3 tools/sync_changelog.py "$@" ;;
     holiday)  exec python3 tools/check_holiday_horizon.py "$@" ;;
-    measure)  exec python3 tools/measure_lay.py "$@" ;;
+    measure)
+        # measure_lay.py 依赖 PIL + numpy，沙箱默认没有。缺时别让它抛 traceback，
+        # 直接给安装命令（--break-system-packages 是 Debian/Ubuntu 的 PEP 668 要求）。
+        if ! python3 -c 'import PIL, numpy' 2>/dev/null; then
+            echo "✗ wda measure 需要 Python 的 PIL 和 numpy，当前环境缺：" >&2
+            python3 -c 'import PIL' 2>/dev/null || echo "  缺 Pillow（PIL）" >&2
+            python3 -c 'import numpy' 2>/dev/null || echo "  缺 numpy" >&2
+            echo >&2
+            echo "装一下再跑：" >&2
+            echo "  python3 -m pip install --break-system-packages pillow numpy" >&2
+            echo "装不了（无 pip / 无权限）时改用 --target：" >&2
+            echo "  python3 -m pip install --break-system-packages --target /tmp/pilmod pillow numpy" >&2
+            echo "  PYTHONPATH=/tmp/pilmod bash tools/wda measure <图…>" >&2
+            exit 1
+        fi
+        exec python3 tools/measure_lay.py "$@"
+        ;;
     setup)    exec bash tools/setup-env.sh "$@" ;;
     help|-h|--help) usage ;;
     *)

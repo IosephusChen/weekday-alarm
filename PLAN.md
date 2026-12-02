@@ -40,7 +40,7 @@
 
 **怎么验**：`bash tools/wda help` 列全 13 个命令；逐个 `wda privacy/changelog/holiday` 跑通（check_version/check_refs 已绿）；`wda measure` 拿一张现成截图量出 dp；`bash -n tools/wda` 语法过；`wda status` 仍正常。
 
-**结果（2026-12-02）**：`bash -n tools/wda` 过；`wda help` 列全 13 条；`wda check` 三件全绿（version/refs/holiday）；`wda privacy` 通过；`wda changelog` 一致（329 条）；`wda holiday` ok（2027 够）；`wda measure docs/screenshots/install-icp-warning.jpg` 退出 0、量出 gap 0dp（其余截图「内容底/按钮顶」识别为 ?，是这两项在该图不存在，非转发问题）；`wda status` 正常。**注**：`measure_lay.py` 依赖 PIL+numpy，本沙箱默认无、需 `pip install pillow numpy`（本次验证用临时 `--target /tmp/pilmod`，未写进仓库依赖）。
+**结果（2026-12-02）**：`bash -n tools/wda` 过；`wda help` 列全 13 条；`wda check` 三件全绿（version/refs/holiday）；`wda privacy` 通过；`wda changelog` 一致（329 条）；`wda holiday` ok（2027 够）；`wda measure docs/screenshots/install-icp-warning.jpg` 退出 0、量出 gap 0dp（其余截图「内容底/按钮顶」识别为 ?，是这两项在该图不存在，非转发问题）；`wda status` 正常。**注**：`measure_lay.py` 依赖 PIL+numpy，本沙箱默认无、需 `pip install pillow numpy`（本次验证用临时 `--target /tmp/pilmod`，未写进仓库依赖）；**同日补**：`wda measure` 缺依赖时不再抛 traceback，先探测 `import PIL, numpy`，缺则打印安装命令（含 `--break-system-packages` 与 `--target` 两种）并 exit 1。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

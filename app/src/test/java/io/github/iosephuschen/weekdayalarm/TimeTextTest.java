@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -18,6 +19,7 @@ import java.time.LocalTime;
  * （PreNoticeReceiver 的「提前多久」靠它决定兜底值，不能抛）。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class TimeTextTest {
 
     @Test

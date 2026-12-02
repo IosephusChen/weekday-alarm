@@ -15,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +35,7 @@ import java.util.regex.Pattern;
  * 必须是 ASCII（中文名在 URL 里被百分号编码后，部分浏览器会存成乱码文件）。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class UpdateCheckerTest {
 
     // ================= 解析 =================

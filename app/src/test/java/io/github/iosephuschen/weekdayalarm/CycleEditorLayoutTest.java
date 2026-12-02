@@ -14,6 +14,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /**
  * 循环编辑器那几张布局的 inflate 守卫（v1.1.1）。
@@ -27,6 +28,7 @@ import org.robolectric.RobolectricTestRunner;
  * 而界面上没有任何提示告诉他这件事。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class CycleEditorLayoutTest {
 
     private Context c;

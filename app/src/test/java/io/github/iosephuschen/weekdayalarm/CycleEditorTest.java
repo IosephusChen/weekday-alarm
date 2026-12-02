@@ -12,6 +12,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 import java.time.LocalDate;
 
@@ -26,6 +27,7 @@ import java.time.LocalDate;
  * 从来没把入口写进 Prefs，读出来永远是 WEEK，于是轮班也拿到「跟节假日」。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class CycleEditorTest {
 
     private Context c;

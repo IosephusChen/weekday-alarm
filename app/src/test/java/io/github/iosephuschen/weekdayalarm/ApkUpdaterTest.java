@@ -5,6 +5,7 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import org.robolectric.RuntimeEnvironment;
 
 import java.util.Arrays;
@@ -19,6 +20,7 @@ import java.util.List;
  * 混在一起的用例在真出问题时说不清是哪一条拦住的。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class ApkUpdaterTest {
 
     private static final String SELF = "io.github.iosephuschen.weekdayalarm";

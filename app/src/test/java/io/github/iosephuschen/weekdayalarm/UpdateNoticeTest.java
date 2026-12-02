@@ -14,6 +14,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import org.robolectric.android.controller.ActivityController;
 
 /**
@@ -25,6 +26,7 @@ import org.robolectric.android.controller.ActivityController;
  * <p>所以这几条测的是「什么时候该出现、关掉之后还会不会冒出来」，不是样式。
  */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)  // 2026-12-02：显式钉 SDK 34，不随 targetSdk 升级去拉 Android 15 构件
 public class UpdateNoticeTest {
 
     private Context ctx() {

@@ -9,11 +9,12 @@
      （它是进度不是动作）、导入从顶栏移到第 1 页正文（它不是「跳过」那一类出口）、
      响铃细节折叠（第一次打开的人不该先做五次选择）。
      不引任何图片资源，图标复用 res/drawable/ic_guide_*。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    android:id="@+id/guide_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <!-- 顶栏（v1.15.0 回到旧版形态）：只剩右上角一个出口。

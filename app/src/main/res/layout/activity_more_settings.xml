@@ -5,11 +5,12 @@
        ring —— 响铃（时长 / 渐响 / 震动 / 稍后提醒 / 按键）
        all  —— 排班与显示、睡前提醒、检查与帮助、备份与恢复
      两段共用布局是有意的：结构相同，只有内容不同，没必要维护两份几乎一样的 XML。 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    android:id="@+id/more_settings_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"

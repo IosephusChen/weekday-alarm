@@ -106,6 +106,7 @@ public class SettingsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(layoutRes());
+        EdgeToEdge.apply(this, R.id.settings_root);
 
         bind(R.id.btn_back, v -> finish());
 

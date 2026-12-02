@@ -54,6 +54,7 @@ public class AboutActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_about);
+        EdgeToEdge.apply(this, R.id.about_root);
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 

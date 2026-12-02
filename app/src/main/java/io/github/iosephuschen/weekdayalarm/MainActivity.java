@@ -76,6 +76,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        EdgeToEdge.apply(this, R.id.main_root);
 
         tvTodayDate = findViewById(R.id.tv_today_date);
         tvTodayLunar = findViewById(R.id.tv_today_lunar);

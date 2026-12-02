@@ -230,9 +230,22 @@ public class GuideActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         sAlive = true;
         setContentView(R.layout.activity_guide);
+        EdgeToEdge.apply(this, R.id.guide_root);
 
         permissionsOnly = getIntent().getBooleanExtra(EXTRA_PERMISSIONS_ONLY, false);
         catchUp = permissionsOnly && getIntent().getBooleanExtra(EXTRA_CATCH_UP, false);
+
+        // 预测式返回：返回键 = 主动关掉，写标记后自己 finish（只看权限模式不写）
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!permissionsOnly) {
+                    Prefs.setOnboardDone(GuideActivity.this, true);
+                    Prefs.setGuidePage(GuideActivity.this, 0);
+                }
+                finish();
+            }
+        });
 
         flipper = findViewById(R.id.flipper);
         dots = findViewById(R.id.dots);
@@ -1713,13 +1726,10 @@ public class GuideActivity extends AppCompatActivity {
      *
      * <p>只看权限模式不写：那是设置页或补课卡进来查开关的，不代表他走完了引导。
      */
-    @SuppressLint("MissingSuperCall") // 返回键 = 主动关掉，写标记后自己 finish
+    /** 2026-12-02：改走 OnBackPressedDispatcher（targetSdk 36 起 onBackPressed 不再被系统调用）。 */
+    @SuppressLint("MissingSuperCall") // 有意不调 super：交给 dispatcher 的回调处理
     @Override
     public void onBackPressed() {
-        if (!permissionsOnly) {
-            Prefs.setOnboardDone(this, true);
-            Prefs.setGuidePage(this, 0);
-        }
-        finish();
+        getOnBackPressedDispatcher().onBackPressed();
     }
 }

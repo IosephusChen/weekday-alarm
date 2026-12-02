@@ -16,11 +16,12 @@
 
      点卡片只改草稿（v1.10.0 的规矩不变），底部「保存」才写盘并重排；
      有未保存的改动时返回会拦一下。 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    android:id="@+id/week_schedule_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <ScrollView

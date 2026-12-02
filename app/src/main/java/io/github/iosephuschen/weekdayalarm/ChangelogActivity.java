@@ -29,6 +29,7 @@ public class ChangelogActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_changelog);
+        EdgeToEdge.apply(this, R.id.sv_changelog);
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 

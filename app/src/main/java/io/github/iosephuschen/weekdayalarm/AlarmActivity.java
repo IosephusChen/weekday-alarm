@@ -82,6 +82,16 @@ public class AlarmActivity extends AppCompatActivity {
         setContentView(R.layout.activity_alarm);
         insetForSystemBars();
         applyIntent();
+
+        // 预测式返回：响铃页不允许直接返回关闭，必须显式选择停止 / 小睡
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Toast.makeText(AlarmActivity.this, "请滑到底停止，或点「"
+                        + Math.max(1, Prefs.getSnoozeMinutes(AlarmActivity.this)) + " 分钟后再响」",
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override
@@ -353,13 +363,11 @@ public class AlarmActivity extends AppCompatActivity {
         return super.onKeyDown(keyCode, event);
     }
 
-    @SuppressLint("MissingSuperCall") // 响铃页不允许直接返回关闭，必须显式停止 / 小睡
+    /** 2026-12-02：改走 OnBackPressedDispatcher（targetSdk 36 起 onBackPressed 不再被系统调用）。 */
+    @SuppressLint("MissingSuperCall") // 有意不调 super：交给 dispatcher 的回调处理
     @Override
     public void onBackPressed() {
-        // 不允许直接返回关闭，必须显式选择停止 / 小睡；间隔按用户设置显示（可自定义）
-        Toast.makeText(this, "请滑到底停止，或点「"
-                + Math.max(1, Prefs.getSnoozeMinutes(this)) + " 分钟后再响」",
-                Toast.LENGTH_SHORT).show();
+        getOnBackPressedDispatcher().onBackPressed();
     }
 
     @Override

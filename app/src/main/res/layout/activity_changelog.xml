@@ -6,8 +6,7 @@
     android:id="@+id/sv_changelog"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"

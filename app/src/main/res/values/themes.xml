@@ -12,6 +12,10 @@
         <item name="colorPrimary">@color/indigo</item>
         <item name="colorPrimaryVariant">@color/indigo_dark</item>
         <item name="colorOnPrimary">@color/white</item>
+        <!-- 2026-12-02 真边到边：窗口底色给 @color/bg，状态栏/导航栏后面的区域
+             透出它，与页面底色连成一片，不会露出 Material3 默认的白底/黑底。
+             日/夜各一份 @color/bg（values 与 values-night），自动跟着变。 -->
+        <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>

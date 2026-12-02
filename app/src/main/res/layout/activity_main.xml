@@ -4,11 +4,12 @@
      ② 闹钟区：闹钟列表 + 添加（主功能，紧接今日卡）
      ③ 日历区：排班日历 + 图例 + 请假 / 加班标记（核对与临时调整）
      ④ 设置与使用说明：整页独立（SettingsActivity），设置项全部平铺在一级 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    android:id="@+id/main_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"

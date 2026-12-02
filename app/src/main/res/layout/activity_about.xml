@@ -11,11 +11,12 @@
      单看没问题，连着上下页看是一次轻微的下沉。现在改成 SettingsTitle 15sp /
      54dp / 14dp，和 activity_settings、activity_more_settings 完全一致。
      文案全在 strings.xml（about_*），这份只管搭壳。 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    android:id="@+id/about_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"

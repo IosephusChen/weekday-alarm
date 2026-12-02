@@ -38,6 +38,7 @@ public class HelpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_help);
+        EdgeToEdge.apply(this, R.id.help_scroll);
 
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
 

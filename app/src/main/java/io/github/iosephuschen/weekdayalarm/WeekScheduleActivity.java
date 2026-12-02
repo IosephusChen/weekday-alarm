@@ -36,7 +36,15 @@ public class WeekScheduleActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 预测式返回：返回键也走 tryFinish（有未保存改动先问一句）
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                tryFinish();
+            }
+        });
         setContentView(R.layout.activity_week_schedule);
+        EdgeToEdge.apply(this, R.id.week_schedule_root);
         if (getSupportActionBar() != null) getSupportActionBar().hide();
 
         btnSave = findViewById(R.id.btn_save);
@@ -65,12 +73,12 @@ public class WeekScheduleActivity extends AppCompatActivity {
     /**
      * 返回键也走 {@link #tryFinish()}：有未保存的改动要先问一句。
      *
-     * <p>因此不能调 {@code super.onBackPressed()}——它直接 finish，问不成了。
+     * <p>2026-12-02：改走 OnBackPressedDispatcher（targetSdk 36 起 onBackPressed 不再被系统调用）。
      */
-    @SuppressLint("MissingSuperCall")
+    @SuppressLint("MissingSuperCall") // 有意不调 super：交给 dispatcher 的回调处理
     @Override
     public void onBackPressed() {
-        tryFinish();
+        getOnBackPressedDispatcher().onBackPressed();
     }
 
     /**

@@ -11,11 +11,12 @@
      两头（响之前怎么办 / 响了没起怎么办），原来隔着一个页面。
      版式沿用原有语言（居中顶栏、行间 1dp 分隔线、左标题右值），
      大标题 / 去分割线等视觉改动留给 A11，不和结构改动混在一起。 -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    android:id="@+id/settings_root"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:fitsSystemWindows="true">
+    android:background="@color/bg">
 
     <LinearLayout
         android:layout_width="match_parent"

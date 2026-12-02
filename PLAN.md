@@ -20,17 +20,6 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 真边到边 + 预测式返回（已实施）
-
-> 状态：**已实施 · 不占版本**（2026-12-02 `c0a049e`，CI 两 job 绿，未出包）
-> 目标版本：332（不升版本）
-> 批准：2026-12-02 用户原话「按彻底的做」
-
-- **真边到边**：新增 `EdgeToEdge.apply` + 8 屏接线去 `fitsSystemWindows`；`values-v35` 去 opt-out；Base 加 `windowBackground=@color/bg`；night/v35 主题都继承 Base（修夜间+35 丢 opt-out 隐患）。
-- **预测式返回**：3 处 onBackPressed 改 `OnBackPressedDispatcher`，manifest `enableOnBackInvokedCallback=true`。
-- 验：全量 1354/0/3（+4 EdgeToEdgeTest）、lint 0；CI 两 job 绿。详在 `docs/方案存档.md`。
-- **待用户真机**：10 屏逐屏看版式（响铃页渐变 / 列表首尾 / 底部按钮 / 3 键导航）。**升 36 只差改 targetSdk 一行 + 真机复验**（opt-out 已去、预测式返回已改）。
-
 ## 当前方案 · 发 v1.27.5（targetSdk 36）
 
 > 状态：**已批准**

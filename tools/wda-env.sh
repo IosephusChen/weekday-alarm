@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# 构建环境，唯一出处（2026-12-02）。
+# 构建环境，唯一出处（2026-12-02；2026-12-03 改为复用共享 toolchain-env.sh）。
 #
-# 为什么要有它：DSH 是 workspace-write 档，`~/.gradle`、`~/.m2`、`~/.android` 都在工作区外，
-# 写不进去 —— Gradle 一起手就死在 `gradle-*.zip.lck (Permission denied)`，Robolectric 报
-# `Couldn't create lock file`。所以把这两处缓存放进工作区（`.gradle/` 已被 .gitignore 覆盖），
-# 缺了就从 `~/.gradle` / `~/.m2` 复制一次种子（实测 465M + 635M ≈ 12 秒，只在首次或删掉后发生）。
+# 分层：
+#   1. 共享层：$HOME/toolchain/toolchain-env.sh —— JDK/Android SDK/Gradle 缓存/Robolectric
+#      都指向 $HOME/toolchain，所有项目/所有 agent 共用一套（放在家目录，DSH 卸载不带走）。
+#   2. 本项目层（本文件）：只做共享层不做的事——找不到共享缓存时，从旧位置复制种子到
+#      工作区 `.gradle/`（旧沙箱写不进 $HOME 时的兜底），并支持 WDA_* 覆盖做反向验证。
 #
 # 用法（source，不要执行）：
-#   . tools/wda-env.sh      # LANG / JAVA_HOME / SDK，纯变量，无 IO
-#   wda_build_env           # 再准备两个缓存（可能需要复制种子）
+#   . tools/wda-env.sh      # LANG / JAVA_HOME / SDK / GRADLE_USER_HOME，纯变量，无 IO
+#   wda_build_env           # 再准备缓存（共享区没有时才复制种子）
 #
 # 覆盖：显式给了 WDA_GRADLE_HOME / WDA_ROBO_HOME 就原样用、不自愈（反向验证靠这个）；
 #       WDA_SEED=0 只算路径不复制。
@@ -16,44 +17,28 @@
 
 _wda_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# ---- 共享层：所有项目共用的工具链位置（单一出处，见 $HOME/toolchain/toolchain-env.sh）----
+# 找不到这个文件（别的机器没建共享区）时不报错，下面各段会自然回退到项目内。
+if [ -r "$HOME/toolchain/toolchain-env.sh" ]; then
+    . "$HOME/toolchain/toolchain-env.sh"
+fi
+
 export LANG="${LANG:-C.utf8}"
 export LC_ALL="${LC_ALL:-C.utf8}"
 
-# JDK 优先级（2026-12-03 起共享）：$HOME/toolchain/jdk/25（所有 agent 共用）最优先；
-# 回退项目内 .toolchain/jdk25、再回退旧的 ~/jdk（2026-12-03 已删，留作老环境兜底）。
-# 显式给了 JAVA_HOME 就原样用。
-_wda_jdk() {
-    local c
-    # 2026-12-03：优先共享工具链（$HOME/toolchain/jdk/25，所有 agent 共用、DSH 卸载不带走），
-    # 回退项目内 .toolchain/jdk25、再回退旧的 ~/jdk。
-    for c in "$HOME/toolchain/jdk/25" "$_wda_root/.toolchain/jdk25" "$HOME/jdk"; do
-        [ -x "$c/bin/java" ] && { printf '%s\n' "$c"; return 0; }
+# ---- JDK / SDK：共享层没给（或本机没建共享区）时，回退项目内 .toolchain，再回退默认 ----
+if [ -z "${JAVA_HOME:-}" ]; then
+    for c in "$_wda_root/.toolchain/jdk25"; do
+        [ -x "$c/bin/java" ] && { export JAVA_HOME="$c"; break; }
     done
-    return 1
-}
-if _J="$(_wda_jdk)"; then
-    export JAVA_HOME="${JAVA_HOME:-$_J}"
     case ":$PATH:" in
-        *":$JAVA_HOME/bin:"*) ;;
-        *) export PATH="$JAVA_HOME/bin:$PATH" ;;
+        *":${JAVA_HOME:-/nonexistent}/bin:"*) ;;
+        *) [ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH" ;;
     esac
 fi
-# 2026-12-03：共享 Android SDK（$HOME/toolchain/android-sdk，合并了 android-36 与 android-37.2），
-# 回退旧的 ~/android-sdk。
-_wda_sdk() {
-    local c
-    for c in "$HOME/toolchain/android-sdk" "$HOME/android-sdk"; do
-        [ -d "$c/platforms" ] && { printf '%s\n' "$c"; return 0; }
-    done
-    return 1
-}
-if _S="$(_wda_sdk)"; then
-    export ANDROID_HOME="${ANDROID_HOME:-$_S}"
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/android-sdk/platforms" ]; then
+    export ANDROID_HOME="$HOME/android-sdk"
     export ANDROID_SDK_ROOT="$ANDROID_HOME"
-    case ":$PATH:" in
-        *":$ANDROID_HOME/platform-tools:"*) ;;
-        *) export PATH="$ANDROID_HOME/platform-tools:$PATH" ;;
-    esac
 fi
 
 # 调用方显式设了 GRADLE_USER_HOME 也算「用户指定」，不覆盖
@@ -61,8 +46,7 @@ if [ -n "${GRADLE_USER_HOME:-}" ] && [ -z "${WDA_GRADLE_HOME:-}" ]; then
     WDA_GRADLE_HOME="$GRADLE_USER_HOME"
 fi
 
-# 复制失败就停：环境没搭好要报真错，不许静默继续（weld-account 的教训，
-# 它那边复制失败会退回原目录，让 Gradle 自己报；我们这里直接说清是哪一步）
+# 复制失败就停：环境没搭好要报真错，不许静默继续（weld-account 的教训）
 _wda_need() {
     cp -a "$1" "$2" && return 0
     echo "✗ 复制失败：$1 → $2" >&2
@@ -70,11 +54,7 @@ _wda_need() {
 }
 
 _wda_gradle_home() {
-    # 2026-12-03：优先共享构建缓存（$HOME/toolchain/gradle-home，两项目共用、省重复依赖），
-    # 回退项目内 .gradle/user-home（旧沙箱写不进 $HOME 时的兜底）。
-    local dflt="$_wda_root/.gradle/user-home"
-    [ -d "$HOME/toolchain/gradle-home" ] && dflt="$HOME/toolchain/gradle-home"
-    local want="${WDA_GRADLE_HOME:-$dflt}"
+    local want="${WDA_GRADLE_HOME:-$_wda_root/.gradle/user-home}"
     [ -n "${WDA_GRADLE_HOME:-}" ] && { printf '%s\n' "$want"; return 0; }
     [ -d "$want/wrapper" ] && { printf '%s\n' "$want"; return 0; }
     [ "${WDA_SEED:-1}" = "0" ] && { printf '%s\n' "$want"; return 0; }
@@ -86,9 +66,7 @@ _wda_gradle_home() {
 }
 
 _wda_robo_home() {
-    local dflt="$_wda_root/.gradle/robo-home"
-    [ -d "$HOME/toolchain/robo-home" ] && dflt="$HOME/toolchain/robo-home"
-    local want="${WDA_ROBO_HOME:-$dflt}"
+    local want="${WDA_ROBO_HOME:-$_wda_root/.gradle/robo-home}"
     [ -n "${WDA_ROBO_HOME:-}" ] && { printf '%s\n' "$want"; return 0; }
     [ -d "$want/.m2/repository/org/robolectric" ] && { printf '%s\n' "$want"; return 0; }
     [ "${WDA_SEED:-1}" = "0" ] && { printf '%s\n' "$want"; return 0; }

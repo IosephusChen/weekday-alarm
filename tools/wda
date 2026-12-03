@@ -76,6 +76,23 @@ case "$cmd" in
         if [ $# -gt 0 ]; then
             exec bash tools/test.sh "$@"
         fi
+        # 2026-12-03：跑全量前看内存与 daemon 数。共享 GRADLE_USER_HOME 下
+        # 内存不足会让全量**假失败**（EOFException / 0 条结果，看着像代码坏了）。
+        # 默认只提醒不拦截；脚本不在就跳过，不让闸门本身挡住构建。
+        #
+        # 三条都不能省（2026-12-03 weekday 会话反馈 + 本机实测）：
+        # ① 用 `if` 而不是 `[ -f ] && ...`：文件不在时明确跳过、不吃 `&&` 的语义。
+        #    （实测两种写法在文件缺失时都能活——`&&` 左项失败在 set -e 豁免范围内——
+        #    但豁免是隐式的，`if` 读起来才是「条件成立才做」。）
+        # ② 用 `--brief` 而不是 `| grep -E "ok|⚠|✗"`：grep 是 `&&` 列表的**最后一条**，
+        #    不在豁免范围内 —— 无匹配返 1 → pipefail → set -e 直接杀掉全流程
+        #    （实测 exit 1，连 gradlew 都不执行）。`--brief` 把措辞判断收进脚本内部。
+        # ③ 末尾 `|| true` 兜住整条管道：mem-gate 崩掉时 pipefail 让管道返非 0，
+        #    没有它就 exit 3（实测），闸门坏了不许挡住全量。
+        if [ -f "$HOME/toolchain/bin/mem-gate.py" ]; then
+            python3 "$HOME/toolchain/bin/mem-gate.py" --brief 2>/dev/null \
+                | sed 's/^/  /' || true
+        fi
         echo "== 全量单测 =="
         exec ./gradlew testDebugUnitTest --console=plain
         ;;

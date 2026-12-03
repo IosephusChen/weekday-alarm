@@ -35,9 +35,12 @@ else
     while IFS= read -r f; do
         [[ -n "$f" ]] && FILES+=("$f")
     done < <(
-        { git diff --name-only
-          git diff --name-only --cached
-          git ls-files --others --exclude-standard
+        # 2026-12-03：git 默认 core.quotePath=true 会把中文文件名转义成 "docs/\346..."，
+        # 导致纯文档判据（$DOCS_RE）匹配不上、被误判成「不在已知源码目录」而回退全量。
+        # 三处取文件名列表都要显式关掉转义，缺一条仍会漏。
+        { git -c core.quotePath=false diff --name-only
+          git -c core.quotePath=false diff --name-only --cached
+          git -c core.quotePath=false ls-files --others --exclude-standard
         } | sort -u
     )
 fi

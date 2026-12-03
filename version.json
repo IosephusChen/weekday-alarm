@@ -5,7 +5,7 @@
   "title": "适配 Android 17",
   "notes": [
     "targetSdk 升到 37，适配 Android 17 系统",
-    "编译平台升到 37.2",
+    "编译平台升到 37.2，构建工具更稳",
     "界面与行为不变"
   ],
   "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.6/weekday-alarm-1.27.6.apk",

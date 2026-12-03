@@ -74,6 +74,12 @@ jobs:
       - name: Check built-in holiday horizon
         run: python3 tools/check_holiday_horizon.py
 
+      # 2026-12-03：Robolectric 测试方法漏写 @Config 会跟随 targetSdk 去拉新系统构件
+      # （API37 是 248MB），本地有缓存看不出来、CI 干净环境直接 SocketException——
+      # v1.27.6 连红三次就是它。这条必须在 test job 之前拦住，别等跑完三分钟才失败。
+      - name: Check Robolectric @Config coverage
+        run: python3 tools/check_test_config.py
+
   # 2026-11-07：test 与 release 合并成一个 job。
   # 原来两个 job 各自 checkout、装 JDK、装 Android SDK、冷启 Gradle，一次发版
   # 光这些启动就白等两分钟，而它们要做的事在同一个 workspace 里就能接上。

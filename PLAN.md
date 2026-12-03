@@ -49,6 +49,7 @@
 
 **2026-12-03 与 weld 共用 `GRADLE_USER_HOME` → 不能同时构建（用户已确认，2026-12-03 记入 docs/恢复说明.md 第十节）**：`$HOME/toolchain/gradle-home` 两项目共用；`./gradlew --stop` 按 Gradle 版本生效、不分项目，会停掉两边所有 daemon；一个 daemon 同时只跑一个构建。并发会互相打断（`stop command received` / `EOFException`）。**要并发必须给其中一个项目单独的 `GRADLE_USER_HOME`**。判据是内存：可用 <1G 开始互相干扰，4.9G+ 并发也能过。跑全量前 `--stop` 时先确认 weld 没在构建。
 
+**2026-12-03 CI 连红三次：测试漏写 `@Config`（已修，判据换成会自己红的那条）**：targetSdk 升 37 后 `SystemSurfaceNightTest.systemSurfaceFiles_useNightlessTokens`（唯一没写 `@Config` 的方法）跟随 targetSdk 去现拉 API37 构件（248MB），CI 拉不到 → `SocketException`，整类沙箱起不来；**本地永远绿**（缓存里已有 17）。修：该法加 `@Config(sdk = 34)`。**旧判据 `grep -q @Config $f` 只查文件级，一个文件有一处就过**，所以潜伏了一整版——换成 `tools/check_test_config.py`（逐方法，带 `--self-test`），接在 `wda check` / `release.sh` / CI 三处。全过程与三态反向验证见 `docs/方案存档.md`。
 
 - **2026-11-13 `release.sh` 闸门误命中（已破例修掉）**：A 把 PLAN 里的真实状态行搬走后，闸门仍报「ok 已批准」，
   因为旧写法 `grep -qF '状态：**已批准**'` 匹配的是交接条里那句说明文字。不修就等于这轮瘦身顺手把出包闸门废了，

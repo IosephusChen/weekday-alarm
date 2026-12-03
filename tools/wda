@@ -42,7 +42,7 @@ usage() {
 用法：bash tools/wda <命令> [参数…]
 
   status          看状态：HEAD / 远端差 / 版本 / 密钥 / 上次测试基线
-  check           版本 / 引用 / 节假日自洽（check_version + check_refs + check_holiday_horizon，＝出包闸门三件）
+  check           版本 / 引用 / 节假日 / 测试 @Config 自洽（出包闸门那四项）
   test [文件…]    单测：带文件走定向，不带跑全量
   keys            取签名密钥并核指纹（默认从 ~/keys 取）
   release [参数…] 出包：批准闸门 + 全量测试 + lint + assembleRelease
@@ -70,6 +70,7 @@ case "$cmd" in
         python3 tools/check_version.py
         python3 tools/check_refs.py
         python3 tools/check_holiday_horizon.py
+        python3 tools/check_test_config.py
         ;;
     test)
         wda_build_env

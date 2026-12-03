@@ -123,6 +123,17 @@ if ! python3 tools/check_holiday_horizon.py; then
     exit 1
 fi
 
+# 2026-12-03：Robolectric 测试方法漏写 @Config 会让整类沙箱起不来——跟随 targetSdk
+# 去现拉新系统构件（API37 是 248MB），本地有缓存看不出来，CI 干净环境直接
+# SocketException，v1.27.6 就这么连红三次。原判据只查「文件里有没有 @Config」，
+# 一个文件里有一个就过，所以这条潜伏了整整一版。现在挡在出包这一步。
+echo "-- Robolectric 测试的 @Config --"
+if ! python3 tools/check_test_config.py; then
+    echo
+    echo "上面这些测试方法没钉 @Config，先补齐再出包（理由见 docs/恢复说明.md）。"
+    exit 1
+fi
+
 echo "-- version.json --"
 # 版本清单（v0.89.0）：仓库根目录的 version.json 是「检查更新」唯一的数据源。
 # 手写它必然会在某次发版时忘改——忘了的后果是「提示有新版本，下载到旧包」，

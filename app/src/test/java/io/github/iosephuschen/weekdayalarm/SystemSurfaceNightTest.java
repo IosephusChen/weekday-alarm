@@ -98,8 +98,16 @@ public class SystemSurfaceNightTest {
                 body.contains("#4F46E5") && body.contains("#7C3AED"));
     }
 
-    /** 两类系统 surface 的配置文件都必须引用无夜间版的固定 token。 */
+    /**
+     * 两类系统 surface 的配置文件都必须引用无夜间版的固定 token。
+     *
+     * <p>{@code @Config} 必须写：不写就跟随 targetSdk，v1.27.6 升到 37 后 Robolectric 会在
+     * 干净环境（CI）去现拉 {@code android-all-instrumented:17-…}（248MB），拉不到正是
+     * {@code SocketException: Connection reset}——本地有缓存看不出来，CI 连红三次
+     * （2026-12-03，与 {@code docs/恢复说明.md} 第十一节记的是同一个坑）。
+     */
     @Test
+    @Config(sdk = 34)
     public void systemSurfaceFiles_useNightlessTokens() {
         for (String path : ICON_XMLS) {
             String xml = read(iconFile(path));

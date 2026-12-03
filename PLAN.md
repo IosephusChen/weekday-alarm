@@ -20,41 +20,27 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 升 SDK 到 37 + 清 env/ 灾备包（已批准）
+## 当前方案 · 发 v1.27.6（targetSdk 37 / compileSdk 37.2 / build-tools 37）
 
 > 状态：**已批准**
-> 目标版本：333（不占版本：纯清单/文档，不改 versionCode）
-> 批准：2026-12-03 用户原话（任务书）「升 SDK 到 37、清掉灾备包」
+> 目标版本：334
+> 批准：2026-12-03 用户原话「出包」（＝按本方案发 v1.27.6 / 334）
 
-**第一部分：compileSdk/targetSdk 36 → 37**
-- `app/build.gradle`：`compileSdk 36` → 37、`targetSdk 36` → 37（先只用 37，不加 minor；真需要再 `compileSdkMinor 2`）。
-- 依据：共享 SDK 已有 platforms/android-37.2 + build-tools/37.0.0；weld 同机同 AGP 9.5.3/Gradle 9.9.3/JDK 25 用 37 已全量绿。不动 AGP/Gradle/JDK。
+**本版内容（从 v1.27.5 / 333 之后累积，均已在 main、全量绿）**：
+1. **targetSdk 36 → 37**（API 37 = Android 17）。37 的两个硬障碍上一版已清（真边到边、预测式返回）；37 的增量行为变更对本 App 无影响（已 grep + lint 核实，无新告警）。
+2. **compileSdk 锁 37.2 + build-tools 37.0.0**（`compileSdkMinor 2`），与同机 weld 对齐；实测产物 `platforms/android-37.2` + `build-tools/37.0.0`。
+3. 清理类（不影响 App）：env/ 灾备包 185M→44K、共享 SDK 删多余平台 902M→475M。**不进 App 包体**，但同批改动一起发。
 
-**第二部分：清 env/ 灾备包（185M → 44K，用户 2026-12-03 明确「不需要了」）**
-- 删：`jdk-zulu20-linux-x64-min.tar.gz`(166M) + `.sha256`、`wd-source-20261114.bundle`(9.1M)、
-  `wd-handover-20261123.bundle`(9.5M) + `.sha256`、`wd-tools-20261113.tar.gz`(104K)。
-- 留：`START-HERE.md`、`移交给NAS-Agent.md`（给人看的）。
-- **删除清单（env/ 被 gitignore，删了不留痕，故记在此）**：
-  - jdk-zulu20-linux-x64-min.tar.gz  sha256 `8f94fd37…134404`
-  - jdk-zulu20-linux-x64-min.sha256  sha256 `b592a2fc…2c7c5`
-  - wd-source-20261114.bundle       sha256 `74c7ef1d…6eda`
-  - wd-handover-20261123.bundle     sha256 `d212dd5e…7561`
-  - wd-handover-20261123.sha256     sha256 `25ebbe96…e2cd7`
-  - wd-tools-20261113.tar.gz        sha256 `b6e2a968…0b4e`
-  - 完整 `ls -la` + sha256 存 `/tmp/wd-env-before-delete.txt`（临时，重启即失；本行是其摘要）。
-- 修死指令：`env/START-HERE.md`（表格 2 行 + §4 JDK 段 + §5 离线包建仓段）、
-  `docs/移交给NAS-Agent.md`（开头 init 段 + §10 + §7.3 表格）——全部改成「JDK 用共享 toolchain/jdk/25、
-  建仓走 gh-proxy 网络 clone」，不再教解压已删 tar / fetch 已删 bundle。
+**改哪些文件**：`app/build.gradle`(versionCode 334 / versionName 1.27.6)、`Changelog.java` 首条、
+`docs/更新日志.md` 首条、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`、`version.json`、`README.md`。
+**不动** app/build.gradle 的 compileSdk/targetSdk（已 37/37.2，只是版本号 332→333 那两行改 333→334）。
 
-**不做什么**：不动 AGP/Gradle/JDK；不用 @SuppressLint/lint baseline 掩盖新告警；不动 keys/ 与 apk/；不出包。
+**不做什么**：
+- 不改任何业务逻辑 / UI / 测试；不动 AGP/Gradle/JDK。
+- 不顺手改别的版本条目或文档。
 
-**怎么验**：`wda check` 三关 → `wda test` 全量 0 失败。
-
-**结果（2026-12-03）**：先 `compileSdk 37`/`targetSdk 37`（37.0，未加 minor）全量 1354/0/3 通过；随后用户要求锁到 **37.2**（与 weld 对齐）+ build-tools **37.0.0**：
-- `app/build.gradle` 加 `compileSdkMinor 2` + `buildToolsVersion "37.0.0"`；实测产物用 `platforms/android-37.2` + `build-tools/37.0.0`。
-- 全量 **1354/0/3**、lint **0 error**、无新告警。
-- 借此可删无人用的 `platforms/android-37.0`(153M) 与 `android-36`(135M)，SDK 只留 37.2 一份。
-env/ 清理 185M→44K。
+**怎么验 / 出包**：`wda check` → 全量 1354/0/3 → `bash tools/wda release`（闸门 + lint + assembleRelease）→ `bash tools/wda ship -m "release: v1.27.6 targetSdk 37"` → 推 main 看 CI 两 job 绿。
+**真机（需你手机 · 你是 Android 17）**：装 v1.27.6 逐屏看边到边 + 返回键行为（37 的真实行为）+ 睡前提醒等既有项。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

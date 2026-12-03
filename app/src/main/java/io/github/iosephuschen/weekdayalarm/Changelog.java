@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(334, "1.27.6", "2026/12/03", "适配 Android 17",
+                    "targetSdk 升到 37，适配 Android 17 系统",
+                    "编译平台升到 37.2，构建工具更稳",
+                    "界面与行为不变"),
             new Entry(333, "1.27.5", "2026/12/02", "适配 Android 16",
                     "targetSdk 升到 36，适配 Android 16 系统",
                     "全面屏适配：内容铺到底，不被状态栏/导航栏遮挡",

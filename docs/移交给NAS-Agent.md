@@ -251,7 +251,7 @@ cd "$REPO"
 bash tools/setup-env.sh --sdk-dir="$HOME/android-sdk"
 ```
 
-它只补缺的：JDK 检查 → git 身份 → `local.properties` → SDK 组件（`platforms;android-36`、`build-tools;36.0.0`、`platform-tools`）→ 一次性跑单测。
+它只补缺的：JDK 检查 → git 身份 → `local.properties` → SDK 组件（`platforms;android-37.2`、`build-tools;37.0.0`、`platform-tools`）→ 一次性跑单测。
 
 - **`--sdk-dir` 在非 root 下是必须的**，不传就默认写 `/opt/android-sdk`，直接失败。root 也建议带上，别污染系统盘。
 - SDK 走腾讯镜像（`mirrors.cloud.tencent.com`），约 445 MB；**首次单测还要下依赖，6–10 分钟**，别中途杀进程。

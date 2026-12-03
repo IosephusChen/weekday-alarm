@@ -166,11 +166,11 @@ fi
 
 # ---- 4. Android SDK 组件 ---------------------------------------------------
 need_install=0
-[[ -d "$SDK/platforms/android-36" ]]   || need_install=1
-[[ -d "$SDK/build-tools/36.0.0" ]]     || need_install=1
+[[ -d "$SDK/platforms/android-37.2" ]] || need_install=1
+[[ -d "$SDK/build-tools/37.0.0" ]]   || need_install=1
 
 if [[ $need_install -eq 0 ]]; then
-    ok "Android SDK 齐了（$SDK：platforms/android-36、build-tools/36.0.0）"
+    ok "Android SDK 齐了（$SDK：platforms/android-37.2、build-tools/37.0.0）"
 else
     info "缺 SDK 组件，开始装到 $SDK（约 445 MB）"
     mkdir -p "$SDK"
@@ -212,15 +212,15 @@ else
     # 之后，同一批组件实测 9.5 秒装完（310MB）。这是它的测试钩子、不是公开参数，
     # 万一某版不认，下面还有一次官方源兜底，不会把环境装死。
     SDK_MIRROR="https://mirrors.cloud.tencent.com/AndroidSDK/"
-    info "安装 platform-tools / platform-36 / build-tools 36.0.0（优先腾讯镜像）"
+    info "安装 platform-tools / platform-37.2 / build-tools 37.0.0（优先腾讯镜像）"
     if ! env "SDK_TEST_BASE_URL=$SDK_MIRROR" "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             --sdk_root="$SDK" ${SDKM_PROXY[@]+"${SDKM_PROXY[@]}"} \
-            "platform-tools" "platforms;android-36" "build-tools;36.0.0" >/dev/null; then
+            "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" >/dev/null; then
         info "镜像源没装成，回退官方源再试一次"
         "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" ${SDKM_PROXY[@]+"${SDKM_PROXY[@]}"} \
-            "platform-tools" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+            "platform-tools" "platforms;android-37.2" "build-tools;37.0.0" >/dev/null
     fi
-    [[ -d "$SDK/platforms/android-36" && -d "$SDK/build-tools/36.0.0" ]] \
+    [[ -d "$SDK/platforms/android-37.2" && -d "$SDK/build-tools/37.0.0" ]] \
         || die "装完仍缺组件，手动看：$SDK/cmdline-tools/latest/bin/sdkmanager --list"
     ok "Android SDK 齐了（$SDK）"
 fi

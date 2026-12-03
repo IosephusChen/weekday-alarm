@@ -20,26 +20,35 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.5（targetSdk 36）
+## 当前方案 · 升 SDK 到 37 + 清 env/ 灾备包（已批准）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-12-02 22:21（再出包须重写方案并重新确认）
-> 目标版本：333
-> 批准：2026-12-02 用户原话「B」（＝升 36 并出包 v1.27.5）
+> 状态：**已批准**
+> 目标版本：333（不占版本：纯清单/文档，不改 versionCode）
+> 批准：2026-12-03 用户原话（任务书）「升 SDK 到 37、清掉灾备包」
 
-**本版内容**：
-1. **targetSdk 35 → 36**。上轮已清掉 36 的两个硬障碍（edge-to-edge opt-out 已去、预测式返回已改）；36 的其余增量（elegantTextHeight / scheduleAtFixedRate / 大屏自适应）对本 App 均无影响（已 grep 核实）。
-2. `README.md:256` 过时的「Android SDK 34」注释改 36。
-3. 五处版本号同步 333 / 1.27.5：`app/build.gradle`、`Changelog.java` 首条、`docs/更新日志.md` 首条、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`，外加 `version.json`、`README.md`。
+**第一部分：compileSdk/targetSdk 36 → 37**
+- `app/build.gradle`：`compileSdk 36` → 37、`targetSdk 36` → 37（先只用 37，不加 minor；真需要再 `compileSdkMinor 2`）。
+- 依据：共享 SDK 已有 platforms/android-37.2 + build-tools/37.0.0；weld 同机同 AGP 9.5.3/Gradle 9.9.3/JDK 25 用 37 已全量绿。不动 AGP/Gradle/JDK。
 
-**改哪些文件**：`app/build.gradle`(targetSdk+versionCode/Name)、`Changelog.java`、`docs/更新日志.md`、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`、`version.json`、`README.md`、`values-v35/themes.xml`(仅注释)。
+**第二部分：清 env/ 灾备包（185M → 44K，用户 2026-12-03 明确「不需要了」）**
+- 删：`jdk-zulu20-linux-x64-min.tar.gz`(166M) + `.sha256`、`wd-source-20261114.bundle`(9.1M)、
+  `wd-handover-20261123.bundle`(9.5M) + `.sha256`、`wd-tools-20261113.tar.gz`(104K)。
+- 留：`START-HERE.md`、`移交给NAS-Agent.md`（给人看的）。
+- **删除清单（env/ 被 gitignore，删了不留痕，故记在此）**：
+  - jdk-zulu20-linux-x64-min.tar.gz  sha256 `8f94fd37…134404`
+  - jdk-zulu20-linux-x64-min.sha256  sha256 `b592a2fc…2c7c5`
+  - wd-source-20261114.bundle       sha256 `74c7ef1d…6eda`
+  - wd-handover-20261123.bundle     sha256 `d212dd5e…7561`
+  - wd-handover-20261123.sha256     sha256 `25ebbe96…e2cd7`
+  - wd-tools-20261113.tar.gz        sha256 `b6e2a968…0b4e`
+  - 完整 `ls -la` + sha256 存 `/tmp/wd-env-before-delete.txt`（临时，重启即失；本行是其摘要）。
+- 修死指令：`env/START-HERE.md`（表格 2 行 + §4 JDK 段 + §5 离线包建仓段）、
+  `docs/移交给NAS-Agent.md`（开头 init 段 + §10 + §7.3 表格）——全部改成「JDK 用共享 toolchain/jdk/25、
+  建仓走 gh-proxy 网络 clone」，不再教解压已删 tar / fetch 已删 bundle。
 
-**不做什么**：
-- 不动 compileSdk / minSdk；不动任何 UI / 业务逻辑；不做大屏适配。
-- 不顺手改别的版本条目或文档。
+**不做什么**：不动 AGP/Gradle/JDK；不用 @SuppressLint/lint baseline 掩盖新告警；不动 keys/ 与 apk/；不出包。
 
-**怎么验 / 出包**：`wda check` → 全量 1354/0/3 → `bash tools/wda release`（闸门过、lint 0、assembleRelease）→ `bash tools/wda ship -m "release: v1.27.5 targetSdk 36"`（tag + Release + 传包）→ 推 main 看 CI 两 job 绿。
-**真机（需你手机）**：装 v1.27.5 复验 10 屏边到边（36 应与 35 一致）+ 返回键行为。真机通过后我再把「已出包」状态落实。
+**怎么验**：`wda check` 三关 → `wda test` 全量 0 失败。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

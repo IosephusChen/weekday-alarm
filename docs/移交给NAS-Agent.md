@@ -213,16 +213,13 @@ nproc         # 核数，影响 Gradle 并行
 
 **非 root 时 `apt-get` 用不了，而且就算能用也别装进系统路径**（§0.5 ②）。统一装到 `$HOME/jdk`。
 
-**工作区 `env/` 里放的精简 JDK 20 已过时（工具链已升 JDK 25 / Gradle 9.9.3 / AGP 9.5.3）**，新机器按 `tools/setup-env.sh` 现装 JDK（17–25 范围，目标 25）：
+**JDK 用共享的 `$HOME/toolchain/jdk/25`（2026-12-03 起，所有项目共用一套；`env/` 里那份精简 JDK 20 已删）。** 不必下载、不必解压任何 tar：
 
 ```bash
-mkdir -p "$HOME/jdk"
-tar -xzf "$REPO/env/jdk-zulu20-linux-x64-min.tar.gz" -C "$HOME/jdk" --strip-components=1
-export JAVA_HOME="$HOME/jdk"
-"$JAVA_HOME/bin/java" -version     # 要 20.x
+export JAVA_HOME="$HOME/toolchain/jdk/25"
+"$JAVA_HOME/bin/java" -version     # 要 25.x
+# 换机器没有共享区时：bash tools/setup-env.sh 会自动找/装 17–25 的 JDK
 ```
-
-> 精简包去掉了 `jmods` / `demo` / `man`，跑 Gradle 与单测足够；要用 `jlink` 再下完整版。
 > **仅 x86_64**：`uname -m` 是 `aarch64` 就别用，按 §0.5 停下来问用户。
 
 没有离线包时（或要别的版本）：
@@ -385,7 +382,7 @@ bash tools/test.sh                     # 不带参数：按工作区改动推导
 | --- | --- |
 | jsDelivr 上 `version.json` 还是旧版 | `@main` 缓存 `max-age=604800`（7 天），purge 对 `@main` 无效（v1.2.0 试过）。App 双源取高、`@vX.Y.Z` 又是新 URL，一条滞后不影响判定。**别等、别 purge** |
 | `check_holiday_horizon.py` 变红 | 只在「内置层缺明年」时红：11/15 起 WARN、12 月起 FAIL。2027 数据已内置，**2027-12 才轮到 2028**。届时按脚本打出的 HOWTO 改四处，数据从 `holiday-cn` 转、别手敲 |
-| 灾备 `wd-source-*.bundle` 是旧的 | 那是设计如此：**只在用户说「刷了吧」时才刷新**。别自作主张覆盖 |
+| 灾备 `wd-source-*.bundle` | **2026-12-03 已删**（远端 88 tag 在 GitHub、HEAD 与 origin 一致，不再需要本地灾备包）。别再找、别重建 |
 
 ---
 
@@ -451,30 +448,25 @@ bash tools/ship.sh --from=6                       # 断在第 6 步就从那儿�
 
 ---
 
-## 10. 离线包与初始化仓库
+## 10. 初始化仓库（2026-12-03 起：不再有离线 bundle）
 
-`env/` 下有 `wd-handover-20261123.bundle`（含全部 87 个 tag）与同名 `.sha256`。
-
-> 包名里的日期只是标记，生成时机器时钟可能与用户侧差几天，**别拿包名和提交时间对账**；
-> 基准看 `git log -1`——bundle 里的 HEAD 就是打包那一刻的远端 main。
+> **2026-12-03 起 `env/` 不再提供离线 bundle**（`wd-source-20261114` / `wd-handover-20261123` 已删：
+> 灾备意义已无——远端 88 个 tag 都在 GitHub，本地 HEAD 与 origin/main 一致）。建仓库直接走网络镜像。
 
 **工作区非空，别 `git clone` 进去。** 首次建立仓库：
 
 ```bash
 cd "$REPO"
-( cd env && sha256sum -c wd-handover-20261123.sha256 )   # 先验完整性
-
 git init
-git fetch env/wd-handover-20261123.bundle \
-  'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
-git checkout -f -B main bundle/main
 git remote add origin https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git
-git branch -u origin/main
+git fetch origin main
+git checkout -f -B main origin/main
+ls AGENTS.md && git log -1 --format='%h %s'
 ```
 
 - `checkout -f` 只覆盖仓库里有的同名文件，`keys/`、`env/`、`apk/` 原样保留。
 - `origin` 已存在时把 `add` 换成 `set-url`。
-- 网络通的话也可以直接 `git init` + `git remote add` + `git fetch origin main` + `git checkout -f -B main origin/main`，不用 bundle。
+- `gh-proxy.com` 挂了就换 `https://github.com/IosephusChen/weekday-alarm.git` 再试。
 
 ---
 
@@ -557,14 +549,13 @@ ls -l "$HOME/keys"     # 应有 6 项：.jks / keystore.properties / github-toke
 你是这个仓库的唯一写者，接手 Android 项目「打工人闹钟」（Java，GitHub: IosephusChen/weekday-alarm）。
 我在这台飞牛 NAS 的应用中心装了 FPK 版 DSH，你就在里面运行，工作区就是当前这个文件夹。
 
-第一步不要改代码，先把仓库建起来。工作区现在只有 START-HERE.md、keys/、env/、apk/，
-AGENTS.md 与 docs/ 都在源码里，不初始化就读不到：
+第一步不要改代码，先把仓库建起来。工作区现在只有 START-HERE.md、keys/、apk/（env/ 的离线包已于
+2026-12-03 删除），AGENTS.md 与 docs/ 都在源码里，不初始化就读不到：
 
 git init
-( cd env && sha256sum -c wd-handover-20261123.sha256 )
-git fetch env/wd-handover-20261123.bundle 'refs/heads/*:refs/remotes/bundle/*' 'refs/tags/*:refs/tags/*'
-git checkout -f -B main bundle/main
 git remote add origin https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git
+git fetch origin main
+git checkout -f -B main origin/main
 ls AGENTS.md            # 能看到就对了
 
 然后看三样：

@@ -225,63 +225,26 @@ else
     ok "Android SDK 齐了（$SDK）"
 fi
 
-# ---- 5. 凭据 ---------------------------------------------------------------
-# 2026-11-11：NAS_USER / NAS_PASS 由 ~/.codebuddy/settings.json 的 env 字段注入时，
-# 这里自动落盘 + 探活，新会话连「要一次账号」都省了。没配就安静跳过，不算错。
-# </dev/null 是必须的：set-access.sh 在非 tty 下会先读 stdin，不给它一个空的就卡住。
-# 2026-11-12：没有环境变量但文件已在时不再提示「去要账号」；两者都没有才明确指路，
-# 且不 exit 1——单测不需要凭据，不能因为没配就整轮跑不完。
-if [[ -n "${NAS_USER:-}" && -n "${NAS_PASS:-}" ]]; then
-    if bash tools/set-access.sh </dev/null >/dev/null 2>&1; then
-        ok "NAS 凭据已自动落盘并探活"
-    else
-        info "NAS 凭据自动落盘没成功——手动跑 bash tools/set-access.sh 看原因"
-    fi
-elif [[ -r /root/.nas_credentials ]]; then
-    ok "NAS 凭据沿用现有的（/root/.nas_credentials）"
-else
-    info "缺 NAS 凭据——向用户要一次账号后跑：bash tools/set-access.sh --user=U --pass=P"
-    info "（不影响单测；只影响取签名密钥、取 GitHub token、送包）"
-fi
+# ---- 5. 凭据（2026-12-03：NAS 已退场，本地模式）-------------------------
+# NAS / WebDAV 退场后 tools/nas.sh、set-access.sh 已删。凭据只看本地 $HOME：
+# 签名密钥在 ~/keys（出包时 fetch-keys.sh 取）、token 在 ~/.github_token。
+# 这里不再做任何 NAS 落盘 / 探活，也不再要求用户给账号。
+CRED_STATE="本地模式（无 NAS；token 在 ~/.github_token、密钥在 ~/keys）"
 
-if [[ -r /root/.nas_credentials ]]; then
-    CRED_STATE="在位（/root/.nas_credentials）"
-else
-    CRED_STATE="缺 · bash tools/set-access.sh --user=U --pass=P"
-fi
-
-# 2026-11-13：NAS 地址不再写死在 tools/nas.sh 里（仓库公开，不该挂出门牌）。
-# 缺了它，上面凭据在位也取不到东西，所以在这里一并落盘 / 单独提示。
-if [[ -n "${NAS_BASE:-}" && ! -f /root/.nas_url ]]; then
-    ( umask 077; printf '%s' "$NAS_BASE" > /root/.nas_url ) && chmod 600 /root/.nas_url \
-        && ok "NAS 地址已落盘（来自 NAS_BASE）"
-elif [[ -f /root/.nas_url ]]; then
-    ok "NAS 地址沿用现有的（/root/.nas_url）"
-else
-    info "缺 NAS 地址——bash tools/set-access.sh --base=<完整 URL>（或导出 NAS_BASE）"
-fi
-
-# ---- 5.5 GitHub PAT 自愈 ---------------------------------------------------
-# 2026-11-12：token 以前只写在交接条里，沙箱一清空就卡在 push 401。凭据在位时
-# 顺手从 NAS 取回；取不到只报告，不算环境失败——单测不需要 token。不打印内容。
-TOKEN_STATE="缺 · 没有 NAS 凭据"
-if [[ -s /root/.github_token ]]; then
-    chmod 600 /root/.github_token 2>/dev/null || true
-    TOKEN_STATE="在位（/root/.github_token，600）"
+# ---- 5.5 GitHub PAT（本地模式）---------------------------------------------
+# token 在 ~/.github_token（600）或 $HOME/.github_token 即可；不在就提示从 ~/keys 复制。
+TOKEN_STATE="缺 · cp ~/keys/github-token.txt \$HOME/.github_token && chmod 600"
+if [[ -s "$HOME/.github_token" ]]; then
+    chmod 600 "$HOME/.github_token" 2>/dev/null || true
+    TOKEN_STATE="在位（$HOME/.github_token，600）"
     ok "GitHub token 已在位"
-elif [[ -r /root/.nas_credentials ]]; then
-    if bash tools/nas.sh get keys/github-token.txt /root/.github_token >/dev/null 2>&1 \
-        && [[ -s /root/.github_token ]]; then
-        chmod 600 /root/.github_token
-        TOKEN_STATE="已从 NAS 恢复（/root/.github_token，600）"
-        ok "GitHub token 已从 NAS 恢复"
-    else
-        rm -f /root/.github_token
-        TOKEN_STATE="缺 · NAS 上没有 keys/github-token.txt 或取不到"
-        info "GitHub token 没取到——推代码前手工：bash tools/nas.sh get keys/github-token.txt /root/.github_token"
-    fi
+elif [[ -s /root/.github_token ]]; then
+    TOKEN_STATE="在位（/root/.github_token，600）"
+    ok "GitHub token 已在位（/root）"
+elif [[ -r "$HOME/keys/github-token.txt" ]]; then
+    info "GitHub token 没放好——可 cp ~/keys/github-token.txt \$HOME/.github_token && chmod 600"
 else
-    info "GitHub token 没取到——先落 NAS 凭据，再 bash tools/nas.sh get keys/github-token.txt /root/.github_token"
+    info "GitHub token 缺——放 $HOME/.github_token（600），或先放 ~/keys/github-token.txt"
 fi
 
 # ---- 6. 自检 ---------------------------------------------------------------

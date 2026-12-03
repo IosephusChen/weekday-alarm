@@ -13,6 +13,7 @@
 #   bash tools/wda release [参数…]   出包
 #   bash tools/wda ship -m "…"       七步发版
 #   bash tools/wda push              推 main
+#   bash tools/wda postpush          推送后核对远端 SHA + 最近 CI
 #   bash tools/wda privacy           推送前隐私扫描（只读）
 #   bash tools/wda changelog         日志两份版本 / 顺序是否一致（只读）
 #   bash tools/wda holiday           节假日内置数据预警（只读）
@@ -47,6 +48,7 @@ usage() {
   release [参数…] 出包：批准闸门 + 全量测试 + lint + assembleRelease
   ship [参数…]    七步发版，例如 -m "release: vX 一句话"
   push            推 main（推送前自动隐私扫描）
+  postpush        推送后核对远端 SHA + 打印最近一条 CI（tools/post-push.sh）
   privacy         推送前隐私扫描（只读，不推送）
   changelog       日志两份的版本 / versionCode / 顺序是否一致（只读）
   holiday         节假日内置数据预警（只读，缺明年数据就红）
@@ -54,7 +56,7 @@ usage() {
   setup           新会话搭环境：补 JDK / SDK / git 身份 / local.properties（只补缺的）
   help            这张表
 
-环境由本脚本准备好：JAVA_HOME=~/jdk、LANG=C.utf8、GITHUB_TOKEN=~/.github_token。
+环境由本脚本准备好：JAVA_HOME=$HOME/toolchain/jdk/25（共享工具链，见 tools/toolchain-env.sh）、LANG=C.utf8、GITHUB_TOKEN=~/.github_token。
 每个子命令背后都是原来的脚本，本文件不复制它们的逻辑。
 EOF
 }
@@ -81,6 +83,7 @@ case "$cmd" in
     release)  wda_build_env; exec bash tools/release.sh "$@" ;;
     ship)     exec bash tools/ship.sh "$@" ;;
     push)     exec bash tools/push.sh "$@" ;;
+    postpush) exec bash tools/post-push.sh "$@" ;;
     privacy)  exec python3 tools/check_privacy.py "$@" ;;
     changelog) exec python3 tools/sync_changelog.py "$@" ;;
     holiday)  exec python3 tools/check_holiday_horizon.py "$@" ;;

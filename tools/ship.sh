@@ -67,13 +67,6 @@ need_token() {
     export GH_TOKEN="$GITHUB_TOKEN"
 }
 
-# 2026-11-30：WebDAV 退场。没有 NAS 凭据时第 6 步直接跳过，不把整轮发版卡在传包上。
-nas_ready=0
-if { [ -f /root/.nas_credentials ] || { [ -n "${NAS_USER:-}" ] && [ -n "${NAS_PASS:-}" ]; }; } \
-    && { [ -f /root/.nas_url ] || [ -n "${NAS_BASE:-}" ]; }; then
-    nas_ready=1
-fi
-
 trap 'rc=$?; echo; echo "✗ 第 $CURRENT_STEP 步失败（exit $rc）。修好后从这步续跑：bash tools/ship.sh --from=$CURRENT_STEP"' ERR
 
 echo "== 发版 $TAG / $CODE =="
@@ -178,22 +171,15 @@ else
     fi
 fi
 
-# ---- 6. NAS ------------------------------------------------------------------
+# ---- 6. 送 NAS（已退场，恒跳过）---------------------------------------------
+# 2026-12-03：NAS / WebDAV 彻底退场，tools/nas.sh 已删。发版只走 GitHub Release，
+# 包留在 $OUT，手机从 Release 页下载。这一步保留编号，只为七步清单不错位。
 if (( FROM > 6 )); then
     skip "6/7 送 NAS"
-elif (( SKIP_NAS == 1 )) || (( nas_ready == 0 )); then
-    CURRENT_STEP=6
-    echo; echo "== [6/7] 送 NAS =="
-    skip "6/7 送 NAS（NAS 已退场；包留在 $OUT，手机从 Release 页下载）"
 else
     CURRENT_STEP=6
-    echo; echo "== [6/7] 送 NAS（apk/weekday-alarm-$NAME.apk）=="
-    if [[ $DRY -eq 1 ]]; then
-        echo "  [dry-run] bash tools/nas.sh put \"$OUT\" apk/weekday-alarm-$NAME.apk"
-    else
-        [[ -f "$OUT" ]] || die "找不到出包产物：$OUT（先跑第 1 步）"
-        bash tools/nas.sh put "$OUT" "apk/weekday-alarm-$NAME.apk"
-    fi
+    echo; echo "== [6/7] 送 NAS =="
+    skip "6/7 送 NAS（NAS 已退场；包留在 Release 页下载）"
 fi
 
 # ---- 7. 核对 -----------------------------------------------------------------

@@ -7,7 +7,7 @@
 #
 # 用法：
 #   bash tools/wda status            看状态
-#   bash tools/wda check             版本 / 引用 / 节假日自洽（＝出包闸门那三件）
+#   bash tools/wda check             版本 / 引用 / 节假日 / @Config 自洽（＝出包闸门那四项）
 #   bash tools/wda test [文件…]      单测（带文件＝定向，不带＝全量）
 #   bash tools/wda keys              取签名密钥并核指纹
 #   bash tools/wda release [参数…]   出包

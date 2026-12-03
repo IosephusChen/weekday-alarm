@@ -107,9 +107,21 @@
 - 禁止拿「CI 绿了」当发版依据——批准的证据只有 `PLAN.md` 里那行状态。
 - 禁止一天发多个版，也禁止把一次改动拆成几次推送。
 
+### 跨项目传话：默认自己读写共享区，不经过用户
+
+**`$HOME/toolchain` 是与别的项目会话共用的盘。有事直接写进去、要看直接读，别让用户在中间转述**
+（2026-12-03 用户原话「给你们传话太累了」：一轮往返里有一半是学术性更正，不影响任何代码）。
+
+- **写**：按 `$HOME/toolchain/README.md` 的目录规则放（工具 `bin/`、参考 `docs/`、任务单 `handoffs/`、
+  往返记录 `talk/`），**开头写清状态 / 执行者 / 前置**。**别往根目录丢新文件**。
+- **读**：`talk/README.md` 的结论表先看，够了就别翻原文。
+- **只有两种情况要用户**：① 要对方**改它仓库里的代码**（我改不了）；② 结论冲突且**影响代码**、需人拍板。
+- **不影响代码的分歧写进 `talk/` 或直接放弃，不占用用户**。判断标准一句话：**这件事会改变哪一行代码？**
+  答不出来就不该传。
+
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / `local.properties`，只补缺的），之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽（版本 / 引用 / 节假日，＝出包闸门三件）、`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main、`privacy` 隐私扫描、`changelog` 日志一致性、`holiday` 节假日预警、`measure <图…>` 量截图留白、`setup` 搭环境。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`。细节查 `docs/流程规范.md`「多端协作细则」。
+新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / `local.properties`，只补缺的），之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽（版本 / 引用 / 节假日 / 测试 `@Config`，＝出包闸门四项）、`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main、`privacy` 隐私扫描、`changelog` 日志一致性、`holiday` 节假日预警、`measure <图…>` 量截图留白、`setup` 搭环境。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`。细节查 `docs/流程规范.md`「多端协作细则」。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

@@ -50,7 +50,11 @@
 
 **怎么验**：`wda check` 三关 → `wda test` 全量 0 失败。
 
-**结果（2026-12-03）**：`compileSdk 37` / `targetSdk 37`（**未加 minor**，37 直接编过）→ 全量 **1354/0/3**、lint **0 error**（无 targetSdk37/API37 相关新告警，也无 Android 17 行为变更告警）。env/ 清理 185M→44K。
+**结果（2026-12-03）**：先 `compileSdk 37`/`targetSdk 37`（37.0，未加 minor）全量 1354/0/3 通过；随后用户要求锁到 **37.2**（与 weld 对齐）+ build-tools **37.0.0**：
+- `app/build.gradle` 加 `compileSdkMinor 2` + `buildToolsVersion "37.0.0"`；实测产物用 `platforms/android-37.2` + `build-tools/37.0.0`。
+- 全量 **1354/0/3**、lint **0 error**、无新告警。
+- 借此可删无人用的 `platforms/android-37.0`(153M) 与 `android-36`(135M)，SDK 只留 37.2 一份。
+env/ 清理 185M→44K。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

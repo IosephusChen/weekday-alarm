@@ -5,6 +5,10 @@ plugins {
 android {
     namespace 'io.github.iosephuschen.weekdayalarm'
     compileSdk 37
+    // 2026-12-03：锁到 37.2（与 weld 对齐），并把 build-tools 升到 37.0.0。
+    // Groovy DSL：compileSdkMinor 是 CommonExtension 的属性（setCompileSdkMinor），直接赋值。
+    compileSdkMinor 2
+    buildToolsVersion "37.0.0"
 
     defaultConfig {
         applicationId "io.github.iosephuschen.weekdayalarm"

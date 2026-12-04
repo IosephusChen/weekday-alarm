@@ -25,7 +25,42 @@
          2026-11-14：支持但没授权时在开关左边写「未授权」——HyperOS 3 上开关打不开，
          只给一个关着的开关，分不清是没授权还是坏了。 -->
     <string name="settings_power_off_unsupported">这款机型不支持</string>
-    <string name="settings_power_off_ungranted">未授权</string>
+    <!-- v1.27.7：原来是「未授权」。改口径的理由——这条权限在系统里是 ungrouped
+         （vendor 的 manifest 没写 permissionGroup），运行时授权框里不出现它，
+         点开关不会弹框也不会授予。「未授权」会让人以为点一下就能授，反复点。
+         新说法直接点明「需要额外一步」，与点行后弹出的三条路说明对上。 -->
+    <string name="settings_power_off_ungranted">需授权</string>
+    <!-- v1.27.7：三条授权路的弹框。标题与按钮文案集中在这里，弹框正文由
+         SettingsActivity.showPowerGrantGuide 按探测结果拼（哪条可用会变）。 -->
+    <string name="power_grant_title">怎么授权</string>
+    <string name="power_grant_do">立即授权</string>
+    <string name="power_grant_copy">复制命令</string>
+    <string name="power_grant_copied">命令已复制</string>
+    <string name="power_grant_ok">已授权，关机闹钟可以开了</string>
+    <string name="power_grant_failed">授权没成功</string>
+
+    <!-- v1.27.7：实验功能页（设置 → 更多 → 实验功能）。只有关机闹钟一件事。
+         为什么叫「实验功能」见 LabActivity 类注释——它自带「看机型、不保证」的意思。 -->
+    <string name="lab_title">实验功能</string>
+    <string name="lab_entry_title">实验功能</string>
+    <string name="lab_section_power_off">关机闹钟</string>
+    <string name="lab_row_support">这台设备</string>
+    <string name="lab_support_yes">支持</string>
+    <string name="lab_support_no">不支持</string>
+    <string name="lab_row_grant">授权</string>
+    <string name="lab_grant_yes">已授权</string>
+    <string name="lab_grant_no">需授权</string>
+    <string name="lab_row_mode">授权方式</string>
+    <string name="lab_mode_current">当前可用：%1$s</string>
+    <string name="lab_mode_granted">已授权</string>
+    <string name="lab_row_switch">关机后也响</string>
+    <string name="lab_row_armed">已交给系统</string>
+    <string name="lab_armed_yes">%1$s</string>
+    <string name="lab_armed_no">还没有</string>
+    <string name="lab_tip">关机闹钟由系统里那颗关机闹钟应用执行，本应用只负责把下一次响铃的时间交给它。没授权时关机会不响。</string>
+    <string name="lab_btn_grant">授权</string>
+    <string name="lab_btn_copy">复制命令</string>
+    <string name="lab_already_granted">已经授权过了</string>
     <!-- v1.24.1：关机后第三方 App 不会响——进程没了就没有代码在跑。
          v1.26.0：上面那一行能开之后，这句改成说清「开了会怎样、没开会怎样」，
          仍然不承诺结果：那颗 vendor 应用自己也要看机型与 ROM 有没有裁掉。
@@ -146,7 +181,10 @@
          2026-11-14：v1.26.0 起支持的机型能打开关机闹钟，旧说法（第三方无法实现）
          已与界面对不上，改成说清「支持 / 不支持 / 没授权」三种情况。
          不写「重启后不补响」——那是更冷门的分支，写进来只会让这一条变长。 -->
-    <string name="help_s2_b5">手机彻底关机后，普通闹钟不会响。支持的机型可在设置 → 响铃里打开「关机闹钟」，由系统在关机状态下把手机叫醒；不支持的机型不会响；点了开关却没有出现授权提示，说明这台机型或系统版本没有开放这个权限</string>
+    <!-- v1.27.7：改成三种授权路的口径。旧文案说「点了开关没出现授权提示就是系统没开放」，
+         2026-12-05 实测证明那句话不准确——系统不是「没开放」，是这条权限没有权限组，
+         运行时授权框里根本不出现它；用 Shizuku / ROOT / adb 都能授上。 -->
+    <string name="help_s2_b5">手机彻底关机后，普通闹钟不会响。支持的机型可在设置 → 响铃里打开「关机闹钟」，由系统在关机状态下把手机叫醒。这条权限不会弹授权框（系统里没给它分组），要在设置 → 更多 → 实验功能里用 Shizuku、ROOT 或 adb 命令授权一次；不支持的机型不会响</string>
     <string name="help_s2_b6">不想被打扰又要闹钟：开启飞行模式与勿扰，闹钟仍会响，整夜耗电极少</string>
 
     <string name="help_s3_title">临时请假 / 加班</string>

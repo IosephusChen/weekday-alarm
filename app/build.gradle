@@ -14,8 +14,8 @@ android {
         applicationId "io.github.iosephuschen.weekdayalarm"
         minSdk 26
         targetSdk 37
-        versionCode 334
-        versionName "1.27.6"
+        versionCode 335
+        versionName "1.27.7"
         // 2026-11-14：只保留中文资源。App 自身文案只有中文，AndroidX / Material 带进来的
         // 几十种语言用不到；裁掉后 resources.arsc 从 1.08 MB 降到 0.65 MB（实测）。
         resourceConfigurations += ["zh"]
@@ -122,6 +122,10 @@ dependencies {
     // 版本全部在 gradle/libs.versions.toml，这里只引用别名。
     implementation libs.appcompat
     implementation libs.material
+    // v1.27.7：关机闹钟授权三模式之一。只在「有 Shizuku 且已授权」时用来调 pm grant，
+    // 没有 Shizuku 的设备上这两个包只是几十 KB 的死代码（R8 会按引用裁掉大部分）。
+    implementation libs.shizuku.api
+    implementation libs.shizuku.provider
 
     // 单元测试（JVM）：org.json 用独立实现，因为 Android 内置的 org.json 在 JVM 测试里是抛异常的 stub
     testImplementation libs.junit

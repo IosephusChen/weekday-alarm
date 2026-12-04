@@ -63,7 +63,7 @@
 
 ## 下载与安装
 
-**v1.27.6（2026-12-03）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.6/weekday-alarm-1.27.6.apk)
+**v1.27.7（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.7/weekday-alarm-1.27.7.apk)
 · [上一版 v1.27.3](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.3/weekday-alarm-1.27.3.apk)
 · [上一版 v1.27.2](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.2/weekday-alarm-1.27.2.apk)
 · [Releases 页](https://github.com/IosephusChen/weekday-alarm/releases)
@@ -102,7 +102,7 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 | `SCHEDULE_EXACT_ALARM` | 精确闹钟（Android 12–13） |
 | `USE_EXACT_ALARM` | 精确闹钟（Android 13+，闹钟类应用安装时授予） |
 | `REQUEST_INSTALL_PACKAGES` | 站内更新时拉起系统安装器（v1.24.0）。只用来装本应用自己的新版本，装前核对包名、版本号与签名；每次安装都要你亲手点确认，不会静默安装 |
-| `org.codeaurora.permission.POWER_OFF_ALARM` | 关机闹钟（v1.26.0）。把「下一次响铃」交给系统的关机闹钟组件，由它写进 RTC，关机后也能把手机叫醒。只在带这个组件的机型上出现，其余机型系统会忽略它 |
+| `org.codeaurora.permission.POWER_OFF_ALARM` | 关机闹钟（v1.26.0）。把「下一次响铃」交给系统的关机闹钟组件，由它写进 RTC，关机后也能把手机叫醒。只在带这个组件的机型上出现，其余机型系统会忽略它。**这条权限在系统里没有权限分组，不会弹授权框**（v1.27.7）：需在设置 → 更多 → 实验功能里用 Shizuku、ROOT 或 adb 命令授权一次 |
 
 ## 隐私与免责
 

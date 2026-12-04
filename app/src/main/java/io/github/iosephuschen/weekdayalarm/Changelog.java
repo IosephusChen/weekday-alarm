@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(335, "1.27.7", "2026/12/05", "关机闹钟能授权了",
+                    "关机闹钟支持 Shizuku、ROOT、adb 三种授权方式",
+                    "新增「实验功能」页，在设置 → 更多里",
+                    "点了没反应的问题：现在会说明原因并给出路"),
             new Entry(334, "1.27.6", "2026/12/03", "适配 Android 17",
                     "targetSdk 升到 37，适配 Android 17 系统",
                     "编译平台升到 37.2，构建工具更稳",

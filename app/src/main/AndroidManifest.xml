@@ -143,6 +143,14 @@
             android:label="关于"
             android:parentActivityName=".MainActivity" />
 
+        <!-- 实验功能（v1.27.7）：设置 → 更多 → 实验功能。
+             目前只有关机闹钟一件事。单独成页的理由见 LabActivity 类注释。 -->
+        <activity
+            android:name=".LabActivity"
+            android:exported="false"
+            android:label="实验功能"
+            android:parentActivityName=".SettingsActivity" />
+
         <service
             android:name=".AlarmService"
             android:exported="false"

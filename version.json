@@ -1,13 +1,13 @@
 {
-  "versionCode": 334,
-  "versionName": "1.27.6",
-  "published": "2026-12-03",
-  "title": "适配 Android 17",
+  "versionCode": 335,
+  "versionName": "1.27.7",
+  "published": "2026-12-05",
+  "title": "关机闹钟能授权了",
   "notes": [
-    "targetSdk 升到 37，适配 Android 17 系统",
-    "编译平台升到 37.2，构建工具更稳",
-    "界面与行为不变"
+    "关机闹钟支持 Shizuku、ROOT、adb 三种授权方式",
+    "新增「实验功能」页，在设置 → 更多里",
+    "点了没反应的问题：现在会说明原因并给出路"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.6/weekday-alarm-1.27.6.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.6"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.7/weekday-alarm-1.27.7.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.7"
 }

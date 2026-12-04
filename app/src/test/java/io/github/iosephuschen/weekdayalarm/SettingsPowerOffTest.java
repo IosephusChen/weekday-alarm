@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.view.View;
 import android.widget.TextView;
 
@@ -24,6 +25,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
@@ -209,6 +211,58 @@ public class SettingsPowerOffTest {
         assertFalse("显示是关的，偏好就不能留着开",
                 Prefs.powerOffEnabled(app));
         assertFalse(((SwitchCompat) a.findViewById(R.id.switch_power_off)).isChecked());
+    }
+
+    /**
+     * v1.27.7：没授权时点那一行，必须弹出说明框，不能像以前那样静默。
+     *
+     * <p>为什么这条重要：这条权限在系统里是 ungrouped（vendor 的 manifest 没写
+     * permissionGroup），{@code requestPermissions} 弹不出框、静默返回。
+     * 旧代码在回调里只写 {@code if (granted) {...}}，未授权分支什么都不做——
+     * 用户连点十次，界面上一个字都不会变。这条测试就是钉住「必须说话」。
+     *
+     * <p>反向验证：把 {@code onRequestPermissionsResult} 末尾的
+     * {@code showPowerGrantGuide()} 删掉，这条会红。
+     */
+    @Test
+    public void unGrantedClick_showsGuideDialog() {
+        installVendor();
+        SettingsActivity a = open();
+
+        // 真机路径：点那一行。vendor 应用在、但权限没有分组，
+        // canRequestAtRuntime() 返回 false → 直接走 showPowerGrantGuide()
+        a.findViewById(R.id.row_power_off).performClick();
+        ShadowLooper.idleMainLooper();
+
+        // 用 ShadowDialog 而不是 ShadowAlertDialog：RoundedDialog 建的是
+        // androidx.appcompat.app.AlertDialog，它只继承 android.app.Dialog，
+        // ShadowAlertDialog 那套记录不到它。
+        assertFalse("未授权时点行必须给出说明框，不能静默",
+                ShadowDialog.getShownDialogs().isEmpty());
+        assertTrue("说明框要真的显示出来",
+                ShadowDialog.getLatestDialog().isShowing());
+    }
+
+    /**
+     * v1.27.7：已授权时点那一行不弹说明框——它该直接切开关。
+     *
+     * <p>反向验证：把 {@code onRequestPermissionsResult} 里的 granted 提前 return
+     * 去掉，这条会红（授权成功也会走到 showPowerGrantGuide）。
+     */
+    @Test
+    public void grantedClick_doesNotShowGuideDialog() {
+        installVendor();
+        grantPermission();
+        SettingsActivity a = open();
+        // 清掉 setUp / open 期间可能留下的对话框记录，只看这次点击产生的结果
+        ShadowDialog.reset();
+
+        a.findViewById(R.id.row_power_off).performClick();
+        ShadowLooper.idleMainLooper();
+
+        assertTrue("已授权时点行只该切开关，不该弹说明",
+                ShadowDialog.getShownDialogs().isEmpty());
+        assertTrue("开关应当被打开", Prefs.powerOffEnabled(app));
     }
 
     /** 只挑发给 vendor 的广播——系统里还有别的。 */

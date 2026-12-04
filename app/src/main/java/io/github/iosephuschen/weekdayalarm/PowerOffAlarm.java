@@ -117,4 +117,50 @@ final class PowerOffAlarm {
         // 保留时刻，后续每次重排都会再发一次 CANCEL（幂等），直到新的 SET 覆盖它。
         c.sendBroadcast(build(ACTION_CANCEL, armed));
     }
+
+    /**
+     * 授权命令的唯一出处（v1.27.7）。
+     *
+     * <p>为什么只在这里拼：弹框、实验功能页、帮助页三处都要给用户看这条命令。
+     * 各写一份的话，改包名或改权限名时必然漏掉一两处，而漏掉的那处会让用户
+     * 复制出一条不生效的命令——比不给更糟。
+     *
+     * <p>为什么是 pm grant 而不是别的：2026-12-05 实测，这条权限在系统里是
+     * {@code ungrouped}，运行时授权框里不出现它，{@code requestPermissions()} 静默失败。
+     * 而 {@code pm grant} 能直接授予（{@code granted=true}），且覆盖升级不丢。
+     */
+    static String adbCommand(Context c) {
+        return "adb shell pm grant " + c.getPackageName() + " " + PERMISSION;
+    }
+
+    /**
+     * 授权是否还能靠系统弹框拿到（v1.27.7）。
+     *
+     * <p>目前所有已知的小米 / 澎湃机型都返回 false——vendor 的 manifest 没写 permissionGroup，
+     * 系统就把这条权限当 ungrouped 处理，授权框里没有它。留这个方法而不是直接写死 false，
+     * 是因为将来 ROM 若补上 group，这里会自动变 true，界面不用改。
+     */
+    static boolean canRequestAtRuntime(Context c) {
+        // 有组才可能弹框；没有组时 requestPermissions 会静默返回。
+        // 这里不猜 ROM，只按系统给出的分组信息判断。
+        return !"ungrouped".equalsIgnoreCase(permissionGroup(c));
+    }
+
+    /**
+     * 这条权限在系统里属于哪个组，没有组时返回 {@code "ungrouped"}。
+     *
+     * <p>判据来源：{@code PackageManager.getPermissionInfo} 的 {@code group} 字段。
+     * 2026-12-05 在 HyperOS 3.0 上实测该字段为 null，与 {@code pm list permissions -g -d}
+     * 把它列在 {@code ungrouped:} 段下一致。
+     */
+    static String permissionGroup(Context c) {
+        try {
+            android.content.pm.PermissionInfo info =
+                    c.getPackageManager().getPermissionInfo(PERMISSION, 0);
+            String g = info == null ? null : info.group;
+            return (g == null || g.isEmpty()) ? "ungrouped" : g;
+        } catch (Throwable t) {
+            return "ungrouped";
+        }
+    }
 }

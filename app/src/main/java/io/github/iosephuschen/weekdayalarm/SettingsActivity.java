@@ -189,6 +189,8 @@ public class SettingsActivity extends AppCompatActivity {
         bind(R.id.row_changelog, v -> startActivity(new Intent(this, ChangelogActivity.class)));
         // v0.87.1：关于——版本、源码、许可、免责、隐私、崩溃日志导出
         bind(R.id.row_about, v -> startActivity(new Intent(this, AboutActivity.class)));
+        // v1.27.7：实验功能（目前只有关机闹钟）。入口在「更多设置」页，与「关于」同一组。
+        bind(R.id.row_lab, v -> startActivity(new Intent(this, LabActivity.class)));
         bind(R.id.row_pin_widget, v -> showPinWidgetDialog());
         // v0.73.4：「本月班表显示闹钟」开关已删——v0.70.1 起闹钟并进标题行不再挤
         // 周次，开关的存在理由没了，用户反馈「没必要」。现在恒定显示，与 4×2 同口径。
@@ -314,11 +316,22 @@ public class SettingsActivity extends AppCompatActivity {
      *
      * <p>关掉时 {@code applySettingsNow()} 会重排一遍，{@code PowerOffAlarm.sync} 在
      * 未开启分支里把已经交给 vendor 的那条 CANCEL 掉——不是只停止下发。
+     *
+     * <p><b>v1.27.7 改的是未授权分支</b>：原来直接 {@code requestPermissions} 然后 return，
+     * 而这条权限在系统里是 {@code ungrouped}（vendor 的 manifest 没写 permissionGroup），
+     * 授权框里根本不出现它，系统静默返回——用户看到的就是「点了没反应」，还不知道为什么。
+     * 现在：先按系统分组判断能不能真弹框；弹不出来就走 {@link #showPowerGrantGuide}，
+     * 把三条路（Shizuku / ROOT / ADB）摊开说清楚，并直接执行当前可用的那条。
      */
     private void enablePowerOffAlarm() {
         if (!PowerOffAlarm.supported(this)) return;
         if (!PowerOffAlarm.granted(this)) {
-            requestPermissions(new String[]{PowerOffAlarm.PERMISSION}, REQ_POWER_OFF);
+            // 有权限组才可能弹框；没有组时弹了也是白弹，直接给三条路
+            if (PowerOffAlarm.canRequestAtRuntime(this)) {
+                requestPermissions(new String[]{PowerOffAlarm.PERMISSION}, REQ_POWER_OFF);
+            } else {
+                showPowerGrantGuide();
+            }
             return;
         }
         Prefs.setPowerOffEnabled(this, !PowerOffAlarm.enabled(this));
@@ -330,12 +343,102 @@ public class SettingsActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode != REQ_POWER_OFF) return;
-        // 授权成功：置为开启并把「下一次响铃」交给 RTC；拒绝就只刷新，不反复弹。
+        // 授权成功：置为开启并把「下一次响铃」交给 RTC
         if (PowerOffAlarm.granted(this)) {
             Prefs.setPowerOffEnabled(this, true);
             applySettingsNow();
+            refreshPowerOffValue();
+            return;
         }
+        // v1.27.7：拒绝 / 静默返回时不能再什么都不做。弹框只是「问过」，没拿到就是没拿到，
+        // 得告诉用户还有别的路，否则他只会反复点同一个开关。
         refreshPowerOffValue();
+        showPowerGrantGuide();
+    }
+
+    /**
+     * 三条授权路（v1.27.7）。
+     *
+     * <p>内容分两层：先说「为什么手机上授不了」，再列三条路并标出当前哪条能走。
+     * 当前可用的那条直接给按钮点一下执行；不可用的写明原因，不让人白点。
+     *
+     * <p>ADB 那条永远是兜底——它不依赖设备上装了什么，只要求用户有台电脑。
+     */
+    private void showPowerGrantGuide() {
+        PowerGrant.Probe[] probes = PowerGrant.probeAll(this);
+        PowerGrant.Mode best = PowerGrant.preferred(this);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("这条权限由系统里那颗关机闹钟应用定义，但它没有登记权限分组，"
+                + "所以系统不会为它弹出授权框——这就是点了开关没反应的原因。\n\n");
+
+        for (PowerGrant.Probe p : probes) {
+            sb.append("· ").append(modeName(p.mode));
+            if (p.available) {
+                sb.append("：可用");
+                if (p.mode == best) sb.append("（推荐）");
+            } else {
+                sb.append("：").append(p.reason);
+            }
+            sb.append('\n');
+        }
+
+        if (best == PowerGrant.Mode.ADB) {
+            sb.append("\n在电脑上执行这条命令：\n").append(PowerOffAlarm.adbCommand(this));
+        } else {
+            sb.append("\n点下面的按钮，用「").append(modeName(best)).append("」授权。");
+        }
+
+        RoundedDialog.Builder b = new RoundedDialog.Builder(this);
+        b.setView(DialogKit.messageView(this,
+                getString(R.string.power_grant_title), sb.toString().trim()));
+        b.setPositiveButton(best == PowerGrant.Mode.ADB
+                        ? getString(R.string.power_grant_copy)
+                        : getString(R.string.power_grant_do),
+                (d, w) -> {
+                    if (best == PowerGrant.Mode.ADB) {
+                        copyPowerGrantCommand();
+                    } else {
+                        runPowerGrant(best);
+                    }
+                });
+        b.setNegativeButton(getString(R.string.button_not_now), null);
+        b.show();
+    }
+
+    /** 把授权命令放进剪贴板。用户要把它粘到电脑的终端里，手机上复制只是为了中转。 */
+    private void copyPowerGrantCommand() {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                "pm grant", PowerOffAlarm.adbCommand(this)));
+        Toast.makeText(this, R.string.power_grant_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    /** 用指定模式真去授权，结果回来后刷新界面。 */
+    private void runPowerGrant(PowerGrant.Mode mode) {
+        PowerGrant.grant(this, mode, (ok, detail) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (ok) {
+                Prefs.setPowerOffEnabled(this, true);
+                applySettingsNow();
+                Toast.makeText(this, R.string.power_grant_ok, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, detail == null
+                        ? getString(R.string.power_grant_failed) : detail,
+                        Toast.LENGTH_LONG).show();
+            }
+            refreshPowerOffValue();
+        });
+    }
+
+    private String modeName(PowerGrant.Mode m) {
+        switch (m) {
+            case SHIZUKU: return "Shizuku";
+            case ROOT: return "ROOT";
+            default: return "ADB";
+        }
     }
 
     private void refreshAll() {

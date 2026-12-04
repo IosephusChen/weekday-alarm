@@ -13,35 +13,56 @@
 - 2027 节假日那笔已由 v1.23.22 还清；`check_holiday_horizon.py` 会在 12 月起把 CI、`release.sh`、`handoff.sh` 一起变红，红的时候直接列「怎么办」四处。2028 年安排预计 2027-11 公布，届时照那四处做。
 - **清单**：41 条正文在 `docs/待裁决清单.md`，**状态列只在那份文件改**。已做 24 条、部分已做 0 条、复核不成立 7 条、判定不改 10 条；剩 0 条待裁决，第二次清空。这行数字由 `tools/check_version.py` 校验，和清单对不上直接红。
 - **分发链路已换（2026-11-09）**：包在本地出（`tools/fetch-keys.sh` 取密钥 → `tools/release.sh` → `tools/nas.sh put`），CI 只剩单测 + lint，`release:` 提交只是发布边界的标记。改 `.github/workflows/` 需要 `Workflows` 权限，fine-grained 那把已勾上 Read and write，别再为这件事新建 classic。详见 `AGENTS.md` 第七节。**2026-11-29 起 WebDAV 将退场，上面这条链路的取密钥与传包两段会断，按欠账 ③ 处理。**
-- **历史已重写（11-13 ~ 11-14，共五次）**：全部 651 个提交的 SHA 都变了，邮箱归一、NAS 口令 / 账号 / 地址、调试密钥从历史移除；84 tag / Release 全保留，最终 tip `f878968`。**其他端拉取后要 `git fetch && git reset --hard origin/main`**。GitHub 侧的旧对象已于 2026-11-17 由 Support 清理（旧 SHA 现返 422，见「欠账」①）。五次的提交数 / tip / tag 清单与「rewrite 前先 `rev-list --count` 比对远端」那条教训，见 `docs/方案存档.md` 的「文档整理 · 2026-11-15」节。
-- **源码灾备 bundle**：NAS `env/wd-source-<日期>.bundle`，`git bundle create … --all`，**只保留最新一份**，封版或动历史前刷新；最新 `wd-source-20261114.bundle` 9,443,103 字节 / MD5 `15b56186a6627ff5fe94b419bf1b05e5`（84 tag + 734 提交，已取回核过 MD5 并 `git clone --mirror` 验过）。三个静默坏包坑与规避见 `docs/方案存档.md` 的「文档整理 · 2026-11-15」节，**只在你说了「刷了吧」才刷**。
+- **历史已重写（11-13 ~ 11-14，五次）**：651 个提交 SHA 全变，84 tag / Release 保留，tip `f878968`；其他端拉取后 `git fetch && git reset --hard origin/main`。清单与教训见 `docs/方案存档.md`「文档整理 · 2026-11-15」。
+- **源码灾备 bundle**：`env/wd-source-<日期>.bundle`，只留最新一份，**只在你说了「刷了吧」才刷**；坏包坑见 `docs/方案存档.md`「文档整理 · 2026-11-15」。
 - **别碰**：密钥安全（用户已明确不重视，见 AGENTS.md「密钥只有一把」，别主动提）。**美丑不许凭代码猜**——看不到屏幕就等截图，改出来的东西用户没要求过就是白改（v1.13.3 有过一次）。**「还没保存」弹窗跳帧**是用户 2026-11-07 明确放弃的，别再主动重提。**引导收尾提示的跨页那一半**——v1.23.29 起由 `Hint.next` + 设置页 `showPending` 解决了（提示条会跟着 `finish()` 一起没，所以必须交给目标页说），别再重提「用系统 Toast 兜一下」。**文案里别再出现「通知没开就不会响」，也别再写「闹钟照响」这种没前提的结论**——v1.23.15 修了前半句，v1.23.16 又修了后半句。一句只说一项开关管什么（自启动＝响不响，其余＝怎么响 / 准不准 / 怎么关）。**别再给新装用户预置闹钟**——v1.23.17 起「稍后设置」就是真的没设，任何「为了开箱不空」的兜底都算回退（v0.45.0 删过一次，这次连预置也删了）。**别再为「查权限」另建页面**——v1.23.18 起第 3 页就是权限页，复制一份清单出来，以后加权限要改两处。**那页上「系统读不到」的两行不许改成假勾**：自启动没有 API 可读，写成已开启就是骗人。**别再提「引导页加一页日历」**——2026-11-09 已按 A 方案落地（首页一次性提示）；`AGENTS.md` 第六节两条判据（默认值准不准 / 错了代价大不大）日历都不满足，加页等于把引导页改成功能导览。**引导页的「看过」标记不能再退回「只有点按钮才写」**——v1.23.25 起返回键也写 `onboard_done`（用户实测：「都回到首页了，再打开又弹一遍」）；漏掉的设置由补课卡和设置页「新手引导 · 重看」兜。**补课卡那行的判据不许换回 `onboard_done`**——它区分不了「关掉了引导」和「看过了权限清单」，v1.23.25 就是因为这个，真正点「稍后设置」的人反而看不到那行。**别再让「保存第一条闹钟」直接弹系统通知框**——v1.23.23 那样做过一版，被 v1.23.24 替掉：按「这一项决定什么」排，自启动（响不响）在通知（响了从哪儿关）之前，只在用户走完权限页、回来仍未开时才问（2026-11-10 用户原话）。**别用 `JAVA_TOOL_OPTIONS` 全局掰 `user.home`**——会把 Gradle 守护进程和 debug keystore 一起挪走，只给测试 JVM 传。
 - **11-15 ~ 11-17 的 8 笔（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）**：文档整理三轮、外部摘要三条复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处（`test.sh` 与 CI 都 source 它，别再写第二份）、隐私闸门入口由自动发现取代手工表且只看代码行（注释里提一句不算接了闸门）、死代码清理（删 `WeekGrid` 与 8 个 `Prefs` 死方法）、恢复 `get/setBedtimeLast` 真读真写（v1.27.4 已带，别再当死代码删）。
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.6（targetSdk 37 / compileSdk 37.2 / build-tools 37）
+## 当前方案 · 发 v1.27.7（关机闹钟三种授权模式）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-12-03 09:12（再出包须重写方案并重新确认）
-> 目标版本：334
-> 批准：2026-12-03 用户原话「出包」（＝按本方案发 v1.27.6 / 334）
+> 状态：**已批准**
+> 目标版本：335
+> 批准：2026-12-05 用户原话「改」
 
-**本版内容（从 v1.27.5 / 333 之后累积，均已在 main、全量绿）**：
-1. **targetSdk 36 → 37**（API 37 = Android 17）。37 的两个硬障碍上一版已清（真边到边、预测式返回）；37 的增量行为变更对本 App 无影响（已 grep + lint 核实，无新告警）。
-2. **compileSdk 锁 37.2 + build-tools 37.0.0**（`compileSdkMinor 2`），与同机 weld 对齐；实测产物 `platforms/android-37.2` + `build-tools/37.0.0`。
-3. 清理类（不影响 App）：env/ 灾备包 185M→44K、共享 SDK 删多余平台 902M→475M。**不进 App 包体**，但同批改动一起发。
+**为什么改**：2026-12-04 在 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）上实测：vendor 应用在、
+`POWER_OFF_ALARM` 仍是 `dangerous`、`pm grant` 能生效，但 `pm list permissions -g -d` 里它落在
+**`ungrouped:`** 段。运行时授权框按权限组渲染，没有组就不弹框、不授予、不报错，于是点那一行永远
+「没反应」。备用机与主力机（Android 17）一致 → 与 targetSdk 无关。
 
-**改哪些文件**：`app/build.gradle`(versionCode 334 / versionName 1.27.6)、`Changelog.java` 首条、
-`docs/更新日志.md` 首条、`docs/打工人闹钟-使用说明.md`、`docs/项目状态.md`、`version.json`、`README.md`。
-**不动** app/build.gradle 的 compileSdk/targetSdk（已 37/37.2，只是版本号 332→333 那两行改 333→334）。
+**链路已验证（2026-12-05 00:42，同一台机器）**：授权后 App 自己发 SET_ALARM，`dumpsys activity
+broadcasts` 记录 `caller=io.github…weekdayalarm uid=10308` → `DELIVERED … +2ms` →
+`com.qualcomm.qti.poweroffalarm.PowerOffAlarmBroadcastReceiver`，`reason: remote app`，无
+Permission Denial。**三种模式在机制上全部成立**，不再是推测。
+
+**本版内容**：
+1. **三种授权模式**（用户 2026-12-05 定）：ADB / ROOT / Shizuku，按可用性依次探测。
+   - **Shizuku**：装了且服务在跑 → 调 `IPackageManager.grantRuntimePermission`，App 内一键授权。
+   - **ROOT**：`su -c pm grant`（仅 root 设备，检测到 `su` 才显示）。
+   - **ADB**：兜底，显示完整命令 + 复制按钮，用户自己去电脑上跑。
+2. **新增「实验功能」页**（`LabActivity`）：设置 → 更多 → 实验功能 → 管理关机闹钟。
+   页内显示：机型支持、授权状态、当前可用模式、总开关、已交给 RTC 的时刻、授权入口。
+3. `settings_power_off_ungranted` 由「未授权」改成「需授权」；点行不再静默，弹框说明三条路。
+4. 命令只在 `PowerOffAlarm.adbCommand()` 拼一份，弹框 / 实验页 / 帮助页三处引用同一来源。
+5. 帮助页、使用说明、README 权限表同步成三种模式的口径。
+
+**改哪些文件**：新增 `LabActivity.java` + `activity_lab.xml` + `PowerGrant.java`（三模式入口）；
+`PowerOffAlarm.java`、`SettingsActivity.java`、`activity_more_settings.xml`、`AndroidManifest.xml`、
+`strings.xml`、`activity_help.xml`、`使用说明.md`、`README.md`、`SettingsPowerOffTest.java`、
+`app/build.gradle`(335 + Shizuku 依赖)、`libs.versions.toml`、`Changelog.java`、
+`docs/更新日志.md`、`docs/项目状态.md`、`version.json`。
+
+**依赖**：`dev.rikka.shizuku:api` + `provider`（13.1.5，实测 AAR 共约 31 KB，可忽略）。腾讯镜像已有。
 
 **不做什么**：
-- 不改任何业务逻辑 / UI / 测试；不动 AGP/Gradle/JDK。
-- 不顺手改别的版本条目或文档。
+- 不删关机闹钟；不 root 用户设备、不写 sysfs、不伪造「已开启」。
+- 不改 `supported()` / `granted()` 判据，不动 `sync()` 的广播逻辑与 CANCEL 语义。
+- 实验页不做成通用框架（不加开关表、不加第二个实验项）。
+- 不动 targetSdk / compileSdk、不碰排程与响铃链路、不改备份格式。
 
-**怎么验 / 出包**：`wda check` → 全量 1354/0/3 → `bash tools/wda release`（闸门 + lint + assembleRelease）→ `bash tools/wda ship -m "release: v1.27.6 targetSdk 37"` → 推 main 看 CI 两 job 绿。
-**真机（需你手机 · 你是 Android 17）**：装 v1.27.6 逐屏看边到边 + 返回键行为（37 的真实行为）+ 睡前提醒等既有项。
+**怎么验**：`wda check` → 全量 → `bash tools/wda release` → `ship` → 推 main 看 CI。
+**真机**：未授权时点行弹框说明三条路；实验页能看到当前可用模式；Shizuku 授权后开关能打开。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

@@ -366,14 +366,16 @@ public class SettingsActivity extends AppCompatActivity {
      */
     private void showPowerGrantGuide() {
         PowerGrant.Probe[] probes = PowerGrant.probeAll(this);
-        PowerGrant.Mode best = PowerGrant.preferred(this);
+        // 复用上面那份探测结果，不再调无参 preferred()——它会再 probeAll 一次，
+        // 而 probeRoot 会真跑 su -c id，有 root 的设备上等于弹两次授权框。
+        PowerGrant.Mode best = PowerGrant.preferred(probes);
 
         StringBuilder sb = new StringBuilder();
         sb.append("这条权限由系统里那颗关机闹钟应用定义，但它没有登记权限分组，"
                 + "所以系统不会为它弹出授权框——这就是点了开关没反应的原因。\n\n");
 
         for (PowerGrant.Probe p : probes) {
-            sb.append("· ").append(modeName(p.mode));
+            sb.append("· ").append(PowerGrant.name(p.mode));
             if (p.available) {
                 sb.append("：可用");
                 if (p.mode == best) sb.append("（推荐）");
@@ -386,7 +388,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (best == PowerGrant.Mode.ADB) {
             sb.append("\n在电脑上执行这条命令：\n").append(PowerOffAlarm.adbCommand(this));
         } else {
-            sb.append("\n点下面的按钮，用「").append(modeName(best)).append("」授权。");
+            sb.append("\n点下面的按钮，用「").append(PowerGrant.name(best)).append("」授权。");
         }
 
         RoundedDialog.Builder b = new RoundedDialog.Builder(this);
@@ -397,7 +399,7 @@ public class SettingsActivity extends AppCompatActivity {
                         : getString(R.string.power_grant_do),
                 (d, w) -> {
                     if (best == PowerGrant.Mode.ADB) {
-                        copyPowerGrantCommand();
+                        PowerOffAlarm.copyAdbCommand(this);
                     } else {
                         runPowerGrant(best);
                     }
@@ -406,15 +408,6 @@ public class SettingsActivity extends AppCompatActivity {
         b.show();
     }
 
-    /** 把授权命令放进剪贴板。用户要把它粘到电脑的终端里，手机上复制只是为了中转。 */
-    private void copyPowerGrantCommand() {
-        android.content.ClipboardManager cm =
-                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (cm == null) return;
-        cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                "pm grant", PowerOffAlarm.adbCommand(this)));
-        Toast.makeText(this, R.string.power_grant_copied, Toast.LENGTH_SHORT).show();
-    }
 
     /** 用指定模式真去授权，结果回来后刷新界面。 */
     private void runPowerGrant(PowerGrant.Mode mode) {
@@ -433,13 +426,6 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
-    private String modeName(PowerGrant.Mode m) {
-        switch (m) {
-            case SHIZUKU: return "Shizuku";
-            case ROOT: return "ROOT";
-            default: return "ADB";
-        }
-    }
 
     private void refreshAll() {
         // v0.60.0：主页与二级页共用这份刷新，控件不在当前布局里就跳过

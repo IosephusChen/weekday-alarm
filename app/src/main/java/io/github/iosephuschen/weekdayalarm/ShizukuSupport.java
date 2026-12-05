@@ -66,9 +66,48 @@ final class ShizukuSupport {
         try {
             Shizuku.addBinderReceivedListenerSticky(() -> binderReady = true);
             Shizuku.addBinderDeadListener(() -> binderReady = false);
+            // 用户在 Shizuku 的框里点「允许 / 拒绝」后，结果从这里回来。
+            // 不注册的话 requestPermission() 发出去就没了下文——界面停在「未授权」，
+            // 用户以为没生效，只能再点一次（2026-12-05 自查发现的）。
+            Shizuku.addRequestPermissionResultListener((code, grantResult) -> {
+                if (code != REQUEST_CODE) return;
+                if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                    // 授权拿到了，通知界面可以继续走「真授权」那一步
+                    notifyPermissionGranted();
+                }
+            });
         } catch (Throwable ignored) {
-            // 没装 Shizuku 时 addBinderReceivedListenerSticky 不抛，但保险起见
+            // 没装 Shizuku 时这些注册不抛，但保险起见
         }
+    }
+
+    /** 授权结果回调。界面注册它来接着走下一步，不用让用户再点一次。 */
+    interface OnGranted {
+        void onGranted();
+    }
+
+    private static volatile OnGranted pending;
+
+    /** 界面在点「授权」前注册，拿到结果后自动清掉（只回调一次）。 */
+    static void awaitPermission(OnGranted cb) {
+        pending = cb;
+    }
+
+    /**
+     * 界面销毁时清掉挂起的回调（v1.27.7）。
+     *
+     * <p>不清的话：用户点「授权」→ 直接退出 App → 下次进来 Shizuku 才返回结果，
+     * 那个回调指向的是已经销毁的 Activity，轻则白跑一次授权，重则 NPE。
+     * static 字段的生命周期比 Activity 长，必须手动断。
+     */
+    static void clearPending() {
+        pending = null;
+    }
+
+    private static void notifyPermissionGranted() {
+        OnGranted cb = pending;
+        pending = null;
+        if (cb != null) cb.onGranted();
     }
 
     /**

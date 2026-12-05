@@ -134,6 +134,23 @@ final class PowerOffAlarm {
     }
 
     /**
+     * 把授权命令放进剪贴板，并提示一句（v1.27.7）。
+     *
+     * <p>为什么收在这里：设置页的说明框和实验功能页都要复制同一条命令，
+     * 两处各写一遍的话，改文案时必然漏一处。命令本身的唯一出处是
+     * {@link #adbCommand}，复制动作也一并收过来。
+     */
+    static void copyAdbCommand(android.app.Activity a) {
+        android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) a.getSystemService(
+                        android.content.Context.CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("pm grant", adbCommand(a)));
+        android.widget.Toast.makeText(a, R.string.power_grant_copied,
+                android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /**
      * 授权是否还能靠系统弹框拿到（v1.27.7）。
      *
      * <p>目前所有已知的小米 / 澎湃机型都返回 false——vendor 的 manifest 没写 permissionGroup，

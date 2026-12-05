@@ -88,7 +88,19 @@ final class PowerGrant {
 
     /** 当前最该用的那条路：第一个可用的。全都不可用时返回 ADB（它永远可用）。 */
     static Mode preferred(Context c) {
-        for (Probe p : probeAll(c)) {
+        return preferred(probeAll(c));
+    }
+
+    /**
+     * 从已有的探测结果里挑第一条可用的（v1.27.7）。
+     *
+     * <p>为什么单独留一个重载：{@link #probeRoot} 会真跑一次 {@code su -c id}，
+     * 在有 root 的设备上那可能弹一次授权框。调用方如果先 {@code probeAll} 拿结果、
+     * 再调无参 {@code preferred}，就等于探测两遍、弹两次框。
+     * 2026-12-05 自查发现 SettingsActivity 正是这么写的。
+     */
+    static Mode preferred(Probe[] probes) {
+        for (Probe p : probes) {
             if (p.available) return p.mode;
         }
         return Mode.ADB;
@@ -112,17 +124,55 @@ final class PowerGrant {
     }
 
     /**
-     * root 探测：{@code su -c id} 能不能跑通。
+     * root 探测（v1.27.7 重写）：<b>不执行 su</b>，只判断有没有 su 可执行文件。
      *
-     * <p>不能只看 {@code /system/bin/su} 在不在——很多机器上它存在但被策略拦住，
-     * 或者需要用户在弹窗里点允许。真跑一次拿 uid 才作数。
+     * <p><b>为什么改成不执行</b>：原来的写法是 {@code su -c id} 真跑一次。
+     * 但这一步发生在「进页面 / 点授权」时，而 su 首次执行会弹授权框——
+     * 用户在探测阶段看到的那个框，他还没意识到是干什么的，很容易不点或点慢，
+     * 3 秒超时一到就被判「没有 root」，ROOT 这条路在本次进程里彻底消失。
+     *
+     * <p>现在的判据：{@code which su} 能不能找到。找不到 = 肯定没有；
+     * 找到了 = 可能有，真正执行时再让 su 自己弹框——那时候用户已经明确点了「授权」，
+     * 他知道自己在干什么，而且 {@link #GRANT_TIMEOUT_MS} 给了他 20 秒。
+     *
+     * <p>代价：没有 root 但装了 su 的机器（如某些第三方 su 残留）会显示「ROOT 可用」，
+     * 点下去才失败。这比「有 root 却永远显示不可用」好——后者用户完全没救。
      */
+    /**
+     * root 探测结果的缓存（v1.27.7）。
+     *
+     * <p>为什么缓存：{@code which su} 虽然不弹框，但每次进页面都要 fork 一个 sh，
+     * 而 {@code probeAll} 在设置页弹框和实验页刷新时都会调。缓存省掉这些 fork。
+     *
+     * <p>为什么可以缓存：root 能力在一个进程生命周期里不会变。用户中途去装 Magisk
+     * 的情况极少，真发生了重启 App 就重探。
+     */
+    private static volatile Probe rootCache;
+
     static Probe probeRoot() {
-        String out = exec("su", "-c", "id");
-        if (out != null && out.contains("uid=0")) {
-            return new Probe(Mode.ROOT, true, null);
+        Probe cached = rootCache;
+        if (cached != null) return cached;
+        // which su 不弹授权框、不阻塞，可以在探测阶段放心跑
+        String out = exec("/system/bin/sh", "-c", "which su 2>/dev/null || echo none");
+        Probe p = (out != null && !out.trim().isEmpty() && !out.contains("none"))
+                ? new Probe(Mode.ROOT, true, null)
+                : new Probe(Mode.ROOT, false, "设备没有 root");
+        rootCache = p;
+        return p;
+    }
+
+    /**
+     * 模式的中文名（v1.27.7）。
+     *
+     * <p>为什么收在这里：设置页的说明框和实验功能页都要显示这三个名字，
+     * 各写一份的话改一处漏一处，用户会看到同一个模式两个叫法。
+     */
+    static String name(Mode m) {
+        switch (m) {
+            case SHIZUKU: return "Shizuku";
+            case ROOT: return "ROOT";
+            default: return "ADB";
         }
-        return new Probe(Mode.ROOT, false, "设备没有 root");
     }
 
     /** ADB 永远可用：它不需要设备上有任何东西，只需要用户有台电脑。 */
@@ -144,11 +194,12 @@ final class PowerGrant {
         String perm = PowerOffAlarm.PERMISSION;
         switch (mode) {
             case SHIZUKU:
-                // Shizuku 自己的授权（API_V23）必须先拿到，否则后面 transactRemote 会被拒。
-                // 没授权时弹它自己的框；用户点完允许，再回来点一次授权即可。
+                // Shizuku 自己的授权（API_V23）必须先拿到，否则 newProcess 会被拒。
+                // 没授权时弹它自己的框，并在拿到结果后自动接着走——用户只需点一次。
                 if (!ShizukuSupport.hasPermission()) {
+                    ShizukuSupport.awaitPermission(() -> grant(c, Mode.SHIZUKU, cb));
                     ShizukuSupport.requestPermission();
-                    cb.onResult(false, "已向 Shizuku 申请授权，允许后再点一次「授权」");
+                    cb.onResult(false, "已在 Shizuku 里申请授权，允许后会自动继续");
                     return;
                 }
                 runAsync(cb, () -> {
@@ -159,7 +210,10 @@ final class PowerGrant {
                 break;
             case ROOT:
                 runAsync(cb, () -> {
-                    String out = exec("su", "-c", "pm grant " + pkg + " " + perm);
+                    // 用 GRANT_TIMEOUT_MS 而不是探测那个 3 秒：用户点了按钮在等结果，
+                    // su 首次会弹授权框，3 秒不够他点完。
+                    String out = execWithTimeout(GRANT_TIMEOUT_MS,
+                            "su", "-c", "pm grant " + pkg + " " + perm);
                     return new String[]{checkGranted(c), out};
                 });
                 break;
@@ -229,22 +283,64 @@ final class PowerGrant {
 
     // ================= 工具 =================
 
-    /** 跑一条命令并取标准输出（含 stderr，方便看报错）。失败返回 null。 */
+    /**
+     * 探测超时（v1.27.7）：只用于 {@code su -c id} 这种「问一下有没有 root」的场景。
+     *
+     * <p>为什么短：探测发生在进页面时，用户没打算等。3 秒还没回来说明 su 在等授权，
+     * 这时候判「没有 root」比让界面卡着好——用户真授权了，下次进来就对了（缓存会被清，见下）。
+     */
+    private static final long PROBE_TIMEOUT_MS = 3000;
+
+    /**
+     * 执行超时（v1.27.7）：用于真正执行 {@code pm grant} 的场景。
+     *
+     * <p>为什么比探测长得多：这一步用户是<b>明确点了「授权」按钮</b>的，
+     * 他在等结果，不是路过。而 {@code su} 首次执行会弹授权框，
+     * 用户看清、点「允许」通常要 5–10 秒。3 秒的探测超时在这里会误杀——
+     * 用户刚点完允许，我们这边已经放弃了。
+     *
+     * <p>20 秒是留够的：即使手慢也点完了；真卡死也不至于让界面转圈半分钟。
+     */
+    private static final long GRANT_TIMEOUT_MS = 20000;
+
+    /** 跑一条命令并取标准输出（含 stderr）。用探测超时（短）。失败返回 null。 */
     static String exec(String... cmd) {
+        return execWithTimeout(PROBE_TIMEOUT_MS, cmd);
+    }
+
+    /** 跑一条命令，指定超时。超时或失败返回 null。 */
+    static String execWithTimeout(long timeoutMs, String... cmd) {
         Process p = null;
         try {
             p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+            final Process proc = p;
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(
-                    new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = r.readLine()) != null) {
-                    if (sb.length() > 0) sb.append('\n');
-                    sb.append(line);
+            // 读放在子线程，主线程只等超时——读和 waitFor 都在主线程的话，
+            // 命令不输出又不停住时，readLine 会一直阻塞，超时判据根本轮不到执行。
+            Thread reader = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(
+                        new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        synchronized (sb) {
+                            if (sb.length() > 0) sb.append('\n');
+                            sb.append(line);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // 进程被 destroy 时读会抛，正常情况
                 }
+            }, "power-grant-exec");
+            reader.setDaemon(true);
+            reader.start();
+
+            if (!p.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                return null; // 超时：当这条命令不可用
             }
-            p.waitFor();
-            return sb.toString().trim();
+            reader.join(200);
+            synchronized (sb) {
+                return sb.toString().trim();
+            }
         } catch (Throwable t) {
             return null;
         } finally {

@@ -1,7 +1,5 @@
 package io.github.iosephuschen.weekdayalarm;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -53,7 +51,7 @@ public class LabActivity extends AppCompatActivity {
         }
 
         findViewById(R.id.btn_lab_grant).setOnClickListener(v -> doGrant());
-        findViewById(R.id.btn_lab_copy).setOnClickListener(v -> copyCommand());
+        findViewById(R.id.btn_lab_copy).setOnClickListener(v -> PowerOffAlarm.copyAdbCommand(this));
 
         refresh();
     }
@@ -108,7 +106,7 @@ public class LabActivity extends AppCompatActivity {
             // 只显示「当前可用：ADB」看不出卡在哪一段。诊断时这一行比翻 logcat 快。
             String detail = best == PowerGrant.Mode.SHIZUKU
                     ? "（服务已连接）" : "（" + shizukuDiagnosis() + "）";
-            tvMode.setText(getString(R.string.lab_mode_current, modeName(best)) + detail);
+            tvMode.setText(getString(R.string.lab_mode_current, PowerGrant.name(best)) + detail);
         }
     }
 
@@ -135,10 +133,14 @@ public class LabActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.lab_already_granted, Toast.LENGTH_SHORT).show();
             return;
         }
-        PowerGrant.Mode mode = PowerGrant.preferred(this);
+        // 这里只探一次，结果直接传给 grant()——否则 preferred() 会跑一次 su -c id、
+        // grant(ROOT) 再跑一次 su -c pm grant，用户要点两次授权框。
+        // 用 preferred(Mode[]) 重载而不是无参版本，就是为了拿到这份探测结果。
+        PowerGrant.Probe[] probes = PowerGrant.probeAll(this);
+        PowerGrant.Mode mode = PowerGrant.preferred(probes);
         if (mode == PowerGrant.Mode.ADB) {
             // ADB 得用户自己去电脑上跑，这里只能把命令送到剪贴板
-            copyCommand();
+            PowerOffAlarm.copyAdbCommand(this);
             return;
         }
         PowerGrant.grant(this, mode, (ok, detail) -> {
@@ -156,11 +158,13 @@ public class LabActivity extends AppCompatActivity {
         });
     }
 
-    private void copyCommand() {
-        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        if (cm == null) return;
-        cm.setPrimaryClip(ClipData.newPlainText("pm grant", PowerOffAlarm.adbCommand(this)));
-        Toast.makeText(this, R.string.power_grant_copied, Toast.LENGTH_SHORT).show();
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // 用户在 Shizuku 的框里还没点，就先退出了：把挂起的回调断掉，
+        // 否则它指向已销毁的 Activity（ShizukuSupport 里那个字段是 static）。
+        ShizukuSupport.clearPending();
     }
 
     /** Shizuku 卡在哪一段：没装 / 服务没连上 / 没授权。三段分开说，别混成一句。 */
@@ -171,11 +175,4 @@ public class LabActivity extends AppCompatActivity {
         return "Shizuku 可用";
     }
 
-    private String modeName(PowerGrant.Mode m) {
-        switch (m) {
-            case SHIZUKU: return "Shizuku";
-            case ROOT: return "ROOT";
-            default: return "ADB";
-        }
-    }
 }

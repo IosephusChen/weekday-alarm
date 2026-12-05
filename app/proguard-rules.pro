@@ -25,3 +25,10 @@
 -keepclassmembers class * implements android.os.Parcelable {
     public static final ** CREATOR;
 }
+
+# Shizuku（v1.27.7）：ShizukuSupport.grantRuntimePermission 用反射调
+# Shizuku.newProcess，按方法名找。R8 会把方法重命名，名字一变反射就找不到，
+# 而这条路径只在 release 包里才失效——debug 不混淆，测不出来。
+# 2026-12-05 自查发现。整个 Shizuku 类都要保，它的内部字段也是反射访问的。
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }

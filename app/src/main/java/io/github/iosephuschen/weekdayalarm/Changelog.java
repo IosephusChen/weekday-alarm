@@ -55,6 +55,8 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(340, "1.27.12", "2026/12/05", "关机闹钟改名",
+                    "修：最近任务里还叫「实验功能」，现在跟页面标题一致"),
             new Entry(339, "1.27.11", "2026/12/05", "检查更新与文案",
                     "修：查到新版本后关掉弹框，那一行停在「检查中…」",
                     "关机闹钟页说明改写：关机期间不响的条件说全",

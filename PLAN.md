@@ -19,30 +19,28 @@
 
 ## 当前方案 · 发 v1.27.12（关机闹钟 label + 工具侧假绿修复）
 
-> 状态：**待确认**
+> 状态：**已出包 · 批准已作废**
+> 出包：2026-12-05 14:45（再出包须重写方案并重新确认）
 > 目标版本：340（patch 版）
-> 批准：—
+> 批准：用户 2026-12-05 原话「可以」
 
-**改什么**（代码 2 处 + 工具 6 处，全部已落代码、已提交、全量绿）：
+**改什么**（用户可见 1 处 + 工具侧 6 处，全部已落代码、已提交、全量绿）：
 
-① **用户可见 bug**：`AndroidManifest.xml` 里 `LabActivity` 的 label 还是「实验功能」，
+① **用户可见 bug（本版唯一）**：`AndroidManifest.xml` 里 `LabActivity` 的 label 还是「实验功能」，
    而页面标题 v1.27.9 就改成「关机闹钟」了。页面本身看不出来，但**最近任务、系统返回栈、
    崩溃日志用的都是 label**——那里显示旧名。已改成 `@string/lab_title`，与标题同出处
    （守门 `SettingsLayoutTest.labActivity_labelUsesSameStringAsTitle`）。
 
-② `AboutActivity.checkUpdate`：查到新版本后关掉弹框，那一行停在「检查中…」。
-   已把 `refreshUpdateLabel()` 提到 `AVAILABLE` 分支前
-   （守门 `AboutActivityTest.checkUpdate_available_clearsCheckingLabelAfterDialogDismissed`）。
-
-③ 关机闹钟页两处文案：`lab_tip` 去掉没前提的「闹钟照响」；`LabActivity.showGrantGuide`
-   补「先开 USB 调试」与「授一次就够、覆盖升级不丢」
-   （守门 `SettingsPowerOffTest` 两条）。
-
-④ **工具侧假绿修复（不占版本内容，但随本版一起发）**：全量单测在 Gradle 判 UP-TO-DATE 时
+② **工具侧假绿修复（不占版本内容，但随本版一起发）**：全量单测在 Gradle 判 UP-TO-DATE 时
    一条不跑却报绿，根因是 `app/build.gradle` 只声明 `inputs.dir(docs)`，测试还读
    `AGENTS.md`/`PLAN.md`/`version.json`/`android.yml`/`tools/*`。已补声明，五处入口
    （`wda test`/`test.sh`/`release.sh`/`setup-env.sh`/CI）统一改
    `cleanTestDebugUnitTest testDebugUnitTest`。新增守门 2 条，反向验证六条全过。
+
+> **更正（2026-12-05 14:35，出包前自查）**：本方案初稿把「检查更新标签停在『检查中…』」
+> 与「关机闹钟页两处文案」也列进了 340。**这是错的**——那三条已在 **v1.27.11 / 339**
+> （11:43 出包，Release #469994822）发出去，`Changelog.java` 的 Entry(339) 里就有。
+> 340 的用户可见改动只有 label 一条。方案与 `Changelog.java` 均已改正。
 
 **不做什么**：
 - 不动授权逻辑与广播、不动 ROOT 未验路径、不改任何布局。

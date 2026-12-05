@@ -1,13 +1,11 @@
 {
-  "versionCode": 339,
-  "versionName": "1.27.11",
+  "versionCode": 340,
+  "versionName": "1.27.12",
   "published": "2026-12-05",
-  "title": "检查更新与文案",
+  "title": "关机闹钟改名",
   "notes": [
-    "修：查到新版本后关掉弹框，那一行停在「检查中…」",
-    "关机闹钟页说明改写：关机期间不响的条件说全",
-    "授权说明补上「先开 USB 调试」与「授一次就够」"
+    "修：最近任务里还叫「实验功能」，现在跟页面标题一致"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.11/weekday-alarm-1.27.11.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.11"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.12/weekday-alarm-1.27.12.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.12"
 }

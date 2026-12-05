@@ -160,14 +160,17 @@ if [[ $FULL -eq 1 ]]; then
     echo "  原因：$FULL_WHY"
     [[ ${#TESTS[@]} -gt 0 ]] && echo "  已放弃的定向结果：${#TESTS[@]} 个类"
     echo "  跑全部 $TOTAL_CLASSES 个测试类"
-    ./gradlew testDebugUnitTest --console=plain
+    # 2026-12-05：强制真跑。UP-TO-DATE 时一条都不跑，结果还是绿的——那是假绿。
+    # cleanTestDebugUnitTest 只清测试结果、不重编源码，代价只有几秒。
+    ./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain
 else
     echo "-- 定向测试 --"
     echo "  改动 ${#FILES[@]} 个文件，映射到 ${#TESTS[@]} / $TOTAL_CLASSES 个测试类"
     echo "  没跑 $((TOTAL_CLASSES - ${#TESTS[@]})) 个类：它们正文没有引用本次改动的类，资源与布局未改动"
     args=()
     for t in "${TESTS[@]}"; do args+=(--tests "$t"); done
-    ./gradlew testDebugUnitTest "${args[@]}" --console=plain
+    # 同上：定向也要真跑，否则「定向通过」可能只是任务没动。
+    ./gradlew cleanTestDebugUnitTest testDebugUnitTest "${args[@]}" --console=plain
 fi
 
 # 2026-11-15：与 release.sh / handoff.sh 共用 tools/test_summary.py 一份实现。

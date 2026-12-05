@@ -94,8 +94,12 @@ case "$cmd" in
             python3 "$HOME/toolchain/bin/mem-gate.py" --brief 2>/dev/null \
                 | sed 's/^/  /' || true
         fi
-        echo "== 全量单测 =="
-        exec ./gradlew testDebugUnitTest --console=plain
+        # 2026-12-05：`wda test` 不带参数是全量的唯一入口，原来直接 `testDebugUnitTest`。
+        # 实测当天先跑出「3 秒 / 29 个任务全 UP-TO-DATE」——那是假绿，一条测试都没跑。
+        # 全量必须强制真跑，`cleanTestDebugUnitTest` 只清测试结果、不重编源码，
+        # 比 `--rerun-tasks`（29 个任务全重来，3m16s）省一半：实测 3m00s vs 3m16s。
+        echo "== 全量单测（强制重跑，不吃 UP-TO-DATE）=="
+        exec ./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain
         ;;
     keys)     exec bash tools/fetch-keys.sh "$@" ;;
     release)  wda_build_env; exec bash tools/release.sh "$@" ;;

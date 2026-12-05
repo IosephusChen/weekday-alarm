@@ -168,14 +168,19 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6
 
+      # 2026-12-05：两处都加了 cleanTestDebugUnitTest。CI 虽然是干净容器，但
+      # gradle/actions/setup-gradle 会恢复上一次同 key 的构建缓存；Test 任务本身
+      # 已用 outputs.cacheIf { false } 挡掉结果缓存，可 UP-TO-DATE 判定仍在——
+      # 本地实测过「改 AGENTS.md 后 3 秒全绿、一条没跑」，CI 同一个仓库同一套判据，
+      # 不能赌它不会发生。强制真跑的代价是几秒（只清测试结果，不重编源码）。
       - name: Unit tests
         if: ${{ steps.scope.outputs.docs_only != 'true' }}
-        run: ./gradlew testDebugUnitTest --console=plain --stacktrace
+        run: ./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain --stacktrace
 
       # 文档提交只跑这一条：它读 docs/ 下的更新日志与使用说明，是唯一会被文档影响的测试。
       - name: Docs consistency only
         if: ${{ steps.scope.outputs.docs_only == 'true' }}
-        run: ./gradlew testDebugUnitTest --tests "*DocsConsistencyTest*" --console=plain --stacktrace
+        run: ./gradlew cleanTestDebugUnitTest testDebugUnitTest --tests "*DocsConsistencyTest*" --console=plain --stacktrace
 
       # 只扫 debug。release 变体与 debug 的源码、资源完全一样，差的只有 R8 与
       # BuildConfig 常量，lint 的 fatal 结论不会因此不同；而 release 那一遍要多建

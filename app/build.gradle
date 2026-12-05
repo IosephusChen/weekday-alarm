@@ -139,8 +139,38 @@ dependencies {
 // DocsConsistencyTest 会去读 docs/ 下的更新日志与使用说明，但 Gradle 默认只把
 // 源码/资源当输入——改完文档再跑测试会被判「UP-TO-DATE」直接跳过，检查等于没做。
 // 声明之后，任何文档改动都会让 testDebugUnitTest 重跑。
+//
+// 2026-12-05：只声明 docs/ 不够，同一个坑还有一半没堵上。实测：改 AGENTS.md 一个字节，
+// testDebugUnitTest 仍是 UP-TO-DATE（2 秒、29 个任务全跳过），而 DocsConsistencyTest
+// 恰好断言了 AGENTS.md 里有 tools/setup-env.sh —— 一条没跑却报绿。
+// 这类文件 Gradle 看不见：测试用 new File(root(), …) 直接读仓库里的文本，
+// 不经过任何 source set，所以既不触发重编也不触发重跑。
+// 下面把 DocsConsistencyTest / UpdateCheckerTest 实际读过的东西逐条列全。
+// 新增「测试直接读仓库文件」的用例时，必须同时把那个文件加到这里——
+// 否则那条测试会在文件改动后被 UP-TO-DATE 静默跳过。
 tasks.withType(Test).configureEach {
+    // docs/ 整个目录（更新日志、使用说明、项目状态、恢复说明…）
     inputs.dir(rootProject.file("docs"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
+    // tools/ 整个目录：handoff.sh / test.sh / test_summary.py / wda / docs-only-re.sh
+    // / check_privacy.py 都被 DocsConsistencyTest 逐字读过并断言内容。
+    // 直接声明整个目录，省得每次加脚本都要回来改一遍。
+    inputs.dir(rootProject.file("tools"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
+    // 根目录几份被测试读的文本：开工文档、交接条、更新数据源
+    inputs.file(rootProject.file("AGENTS.md"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
+    inputs.file(rootProject.file("PLAN.md"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
+    inputs.file(rootProject.file("version.json"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
+    // CI 配置：docsOnlyRegex_staysInSyncBetweenTestShAndCi 直接读它比对判据
+    inputs.file(rootProject.file(".github/workflows/android.yml"))
             .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
             .optional()
     // 2026-11-07：不参与构建缓存。Test 默认是 cacheable 的，而 CI 的缓存里存着

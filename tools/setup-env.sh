@@ -311,7 +311,9 @@ info "跑 testDebugUnitTest（首次要拉依赖，慢在这一步）"
 # Robolectric 全量时 SIGSEGV（Node::uncast，退出码 134），XML 都写不全，
 # 看起来像「一堆测试红了」，其实是 JVM 崩了。新会话没有那层记忆，只会当成代码坏了。
 # 处置沿用既有结论：不改 build.gradle、不改任何脚本，只在崩的时候用环境变量绕开。
-if ! ./gradlew testDebugUnitTest --console=plain; then
+# 2026-12-05：必须强制真跑。这是「新会话跑一次全量当基线」的入口，UP-TO-DATE 时
+# 一条都不跑却报绿，基线就是假的。cleanTestDebugUnitTest 只清结果、不重编源码。
+if ! ./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain; then
     echo
     echo "── 测试没通过。先分清是「代码坏了」还是「JVM 崩了」 ──"
     echo "上面若有 SIGSEGV / 'non-zero exit value 134'，或者 XML 里没写出失败用例，"

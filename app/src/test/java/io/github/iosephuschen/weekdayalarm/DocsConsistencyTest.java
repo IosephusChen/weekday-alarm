@@ -9,7 +9,10 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -480,6 +483,136 @@ public class DocsConsistencyTest {
                 branch.contains("--rerun-tasks"));
         assertTrue("纯文档分支不能直接 exit 0（那正是 2026-12-05 的 bug）",
                 !Pattern.compile("(?m)^\\s*exit 0\\s*$").matcher(branch).find());
+    }
+
+    /**
+     * 凡是「声称跑全量单测」的入口，都必须强制真跑，不许吃 UP-TO-DATE（2026-12-05）。
+     *
+     * <p><b>为什么补这条</b>：2026-12-05 实测 `bash tools/wda test` 不带参数，输出
+     * 「BUILD SUCCESSFUL in 3s / 29 个任务全 UP-TO-DATE」——一条测试都没跑，界面是绿的。
+     * 当时刚跑过一次全量，所以结果碰巧是对的；但同一个写法在「改完代码没重编」或
+     * 「改的只是测试读的文档」时就是纯粹的假绿。`test_summary.py` 读 XML 汇总，
+     * 拿到的还是上一轮的旧结果，于是「1366 条 0 失败」照旧成立。
+     *
+     * <p>四处入口同一类错：`tools/wda test`（全量唯一入口）、`tools/test.sh`（回退全量与
+     * 定向两处）、`tools/release.sh`（出包闸门）、`tools/setup-env.sh`（新会话基线）。
+     * 出包闸门那条最要命——闸门假绿等于没闸门。
+     *
+     * <p>判据：每处 `testDebugUnitTest` 调用所在的行，要么带 `--rerun-tasks`，
+     * 要么命令里同时有 `cleanTestDebugUnitTest`。两者都是「强制真跑」，前者重编全部、
+     * 后者只清测试结果，本项目取后者（实测 3m00s vs 3m16s）。
+     *
+     * <p>反向验证：把 tools/wda 里那行改回 `./gradlew testDebugUnitTest --console=plain`，
+     * 这条红并指名 tools/wda。
+     */
+    @Test
+    public void fullTestEntries_forceRerunInsteadOfUpToDate() throws Exception {
+        String[][] entries = {
+                {"tools/wda", "全量唯一入口"},
+                {"tools/test.sh", "定向 / 回退全量"},
+                {"tools/release.sh", "出包闸门"},
+                {"tools/setup-env.sh", "新会话基线"},
+                {".github/workflows/android.yml", "CI"},
+        };
+        for (String[] e : entries) {
+            String path = e[0];
+            String role = e[1];
+            String text = read(new File(root(), path));
+            String[] lines = text.split("\n", -1);
+            boolean sawAny = false;
+            for (String line : lines) {
+                if (!line.contains("testDebugUnitTest")) continue;
+                String t = line.trim();
+                if (t.startsWith("#")) continue;  // 注释里提到不算
+                // 只认真正的 gradle 调用：帮助文本 / 提示语里提到任务名不算。
+                // setup-env.sh 就有一条 `echo "    ./gradlew testDebugUnitTest"` 的用法提示，
+                // 不排掉它这条测试会永远红，而红的是提示语、不是调用。
+                if (t.startsWith("echo") || t.startsWith("info")
+                        || t.startsWith("warn") || t.startsWith("printf")) {
+                    continue;
+                }
+                if (!t.contains("./gradlew")) continue;
+                sawAny = true;
+                boolean forced = line.contains("--rerun-tasks")
+                        || line.contains("cleanTestDebugUnitTest");
+                assertTrue(path + "（" + role + "）的这条 testDebugUnitTest 没强制真跑，"
+                                + "UP-TO-DATE 时一条测试都不跑却报绿：\n    " + line.trim()
+                                + "\n  修法：改成 ./gradlew cleanTestDebugUnitTest testDebugUnitTest …"
+                                + "（或加 --rerun-tasks）",
+                        forced);
+            }
+            assertTrue(path + "（" + role + "）里一条 testDebugUnitTest 调用都找不到——"
+                            + "要么入口改名了，这条守门已经失效，要么脚本被改坏了",
+                    sawAny);
+        }
+    }
+
+    /**
+     * 测试直接读的仓库文件必须声明成 Test 的输入，否则改了它们任务照样 UP-TO-DATE（2026-12-05）。
+     *
+     * <p><b>为什么补这条</b>：2026-12-05 实测——往 `AGENTS.md` 追加一个换行，
+     * `./gradlew testDebugUnitTest` 输出 `UP-TO-DATE`、2 秒结束，而
+     * {@link #setupScript_exists_andDocsPointAtIt()} 恰好断言了 AGENTS.md 里有 `tools/setup-env.sh`。
+     * 也就是说那条断言根本没被复核，界面却报绿。
+     *
+     * <p>根因：这些文件是测试用 `new File(root(), …)` 在**运行时**直接读的，
+     * 不经过任何 source set，Gradle 的任务输入模型看不见它们。
+     * `app/build.gradle` 原来只声明了 `inputs.dir(docs)`，另外七八个文件漏在外面。
+     *
+     * <p>判据：`DocsConsistencyTest` 与 `UpdateCheckerTest` 里出现的每个
+     * {@code new File(root(), …)} 这类读仓库文件的写法，其目标文件都必须在 build.gradle 的 Test 输入声明里被覆盖
+     * （整目录声明 `inputs.dir` 也算覆盖）。
+     *
+     * <p>反向验证：从 build.gradle 删掉 `inputs.dir(rootProject.file("tools"))`，这条红并点名 tools/。
+     */
+    @Test
+    public void repoFilesReadByTests_areDeclaredAsTestInputs() throws Exception {
+        String gradle = read(buildGradle());
+
+        // 1) build.gradle 声明了哪些输入（整目录 + 单文件）
+        Set<String> declaredDirs = new HashSet<>();
+        Set<String> declaredFiles = new HashSet<>();
+        Matcher d = Pattern.compile("inputs\\.dir\\(rootProject\\.file\\(\"([^\"]+)\"\\)\\)")
+                .matcher(gradle);
+        while (d.find()) declaredDirs.add(d.group(1));
+        Matcher f = Pattern.compile("inputs\\.file\\(rootProject\\.file\\(\"([^\"]+)\"\\)\\)")
+                .matcher(gradle);
+        while (f.find()) declaredFiles.add(f.group(1));
+
+        assertTrue("app/build.gradle 里找不到任何 inputs.dir(rootProject.file(...))，"
+                + "文档/脚本改动将不再触发重跑", !declaredDirs.isEmpty());
+
+        // 2) 测试里读了哪些仓库文件
+        Set<String> readPaths = new TreeSet<>();
+        for (String name : new String[]{"DocsConsistencyTest.java", "UpdateCheckerTest.java"}) {
+            File tf = new File(root(), "app/src/test/java/io/github/iosephuschen/weekdayalarm/" + name);
+            Matcher m = Pattern.compile("new File\\(root\\(\\), \"([^\"]+)\"\\)").matcher(read(tf));
+            while (m.find()) readPaths.add(m.group(1));
+        }
+        assertTrue("没扫到任何 new File(root(), …) —— 测试可能改写法了，这条守门已失效",
+                !readPaths.isEmpty());
+
+        // 3) 逐个核对。
+        // 排除掉本来就在 Gradle 输入模型里的路径：构建脚本（改它 Gradle 自己会重配）、
+        // app/src/**（source set 的源码与资源，改了会重编）。它们不需要额外声明，
+        // 要求它们声明只会让这条测试永远红。
+        List<String> missing = new ArrayList<>();
+        for (String p : readPaths) {
+            if (p.equals("app/build.gradle") || p.equals("build.gradle")
+                    || p.equals("settings.gradle") || p.startsWith("app/src/")) {
+                continue;
+            }
+            boolean covered = declaredFiles.contains(p)
+                    || declaredDirs.contains(p)
+                    || declaredDirs.stream().anyMatch(dir -> p.startsWith(dir + "/"));
+            if (!covered) missing.add(p);
+        }
+        assertTrue("这些文件被测试直接读取，却没声明成 Test 的输入——改了它们，"
+                        + "testDebugUnitTest 仍是 UP-TO-DATE，测试一条不跑却报绿：\n  "
+                        + String.join("\n  ", missing)
+                        + "\n修法：在 app/build.gradle 的 tasks.withType(Test) 里加"
+                        + " inputs.file/inputs.dir（带 PathSensitivity.RELATIVE + optional）",
+                missing.isEmpty());
     }
 
     /**

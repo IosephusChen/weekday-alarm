@@ -167,7 +167,10 @@ print("  version.json → v%s / %d，%d 条更新说明" % (name, code, len(data
 PY
 
 echo "-- 全量测试 --"
-./gradlew testDebugUnitTest --console=plain -q
+# 2026-12-05：出包闸门这条必须强制真跑。原来不带 --rerun-tasks，任务 UP-TO-DATE 时
+# 一条测试都不跑，`test_summary.py` 读到的还是上一轮的 XML，照样报「N 条 0 失败」——
+# 闸门是假的。`cleanTestDebugUnitTest` 只清结果不重编，比 --rerun-tasks 省一半时间。
+./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain -q
 # 2026-11-15：三处 XML 汇总收敛到 tools/test_summary.py 一份实现，避免口径漂。
 python3 tools/test_summary.py
 

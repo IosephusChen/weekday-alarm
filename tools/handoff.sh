@@ -141,8 +141,11 @@ if timeout 12 git fetch --quiet "$REMOTE" main 2>/dev/null; then
     if [ -n "$counts" ]; then
         behind=$(echo "$counts" | awk '{print $1}')
         ahead=$(echo "$counts" | awk '{print $2}')
+        # 2026-12-05：这条取的是 gh-proxy 镜像（REMOTE 写死），镜像自己也要从
+        # github.com 同步，可能滞后。所以「已是最新」只代表镜像追上了，不代表
+        # GitHub 侧已核过——真要确认 GitHub，跑 bash tools/wda postpush（直查 API）。
         if [ "$behind" -eq 0 ]; then
-            row "远端" "领先 $ahead，落后 0（已是最新）"
+            row "远端" "领先 $ahead，落后 0（镜像已最新；GitHub 侧待 postpush 核）"
         else
             row "远端" "领先 $ahead，落后 $behind ← 先 pull --rebase"
         fi

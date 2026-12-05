@@ -333,6 +333,58 @@ public class DocsConsistencyTest {
     }
 
     /**
+     * 「推送成功」的最终判据必须是 GitHub 真实分支，不能拿 gh-proxy 镜像冒充（2026-12-05）。
+     *
+     * <p><b>为什么补这条</b>：`origin` 的 fetch 地址是 `gh-proxy.com` 只读镜像，
+     * 镜像自己也要从 github.com 同步，可能滞后几分钟。原来 `post-push.sh` 只比对
+     * `origin/main`，于是有两个盲区：① 镜像滞后时本地与镜像一致，看着像推成功了，
+     * 其实 GitHub 侧根本没核过；② 镜像与 GitHub 分叉时，镜像说「一致」也不算数。
+     *
+     * <p>用户 2026-12-05 问「两个仓库内容不同了」时，正是因为「本地 / origin /
+     * GitHub」三个 SHA 没有一处能同时说清。现在 post-push.sh 直查
+     * `api.github.com/repos/…/commits/<branch>`，把 GitHub 的真实 SHA 打出来。
+     *
+     * <p>判据：脚本里必须有直查 API 的调用，且它失败时必须明说「未核对」，
+     * 不能静默退回镜像结论。反向验证：把这段删掉、只留镜像比对，
+     * 这条红并指出「镜像说一致不等于 GitHub 一致」。
+     */
+    @Test
+    public void postPush_verifiesRealGitHubNotJustMirror() throws Exception {
+        String sh = read(new File(root(), "tools/post-push.sh"));
+
+        assertTrue("tools/post-push.sh 不再直查 api.github.com 的分支 SHA——"
+                        + "只比 origin/main（gh-proxy 镜像）会把「镜像追上了」误当成「GitHub 收到了」",
+                sh.contains("api.github.com/repos/") && sh.contains("/commits/"));
+
+        assertTrue("post-push.sh 直查 API 时没绕代理——本机代理的 TLS 隧道不稳，"
+                        + "不绕会稳定失败、然后每次都落到「未核对」",
+                sh.contains("--noproxy"));
+
+        assertTrue("post-push.sh 查不到 GitHub 时没有明说「未核对」，"
+                        + "会静默把镜像结果当成最终结论",
+                sh.contains("未核对"));
+
+        assertTrue("post-push.sh 不一致时没指出「镜像说一致也不算数」——"
+                        + "这句话是这条守门的价值所在，删了等于退回旧盲区",
+                sh.contains("镜像") && sh.contains("不算数"));
+
+        // handoff.sh：要盯「输出给用户的那一行」，不能只扫全文有没有「镜像」二字——
+        // 注释里提到镜像不算数（第一版判据就栽在这：删掉输出里的说明，注释仍在，
+        // 断言照样绿，等于没守）。这里找 `row "远端"` 那一行的实际文案。
+        String handoff = read(new File(root(), "tools/handoff.sh"));
+        // 用字符类避开 Java 字符串里的引号嵌套：匹配 row + 空格 + "远端" 开头那段文案
+        Matcher rowMirror = Pattern.compile(
+                "row [\"]远端[\"] [\"]领先 [$]ahead，落后 0[^\"]*[\"]")
+                .matcher(handoff);
+        assertTrue("handoff.sh 里找不到「远端 领先 N，落后 0」那一行的输出语句，"
+                + "脚本可能改写法了，这条守门已失效", rowMirror.find());
+        String rowText = rowMirror.group();
+        assertTrue("handoff.sh 的「远端」行只说「已是最新」，没提这是镜像、GitHub 侧还要核——"
+                        + "新会话会以为 GitHub 已经确认过。实际那行：" + rowText,
+                rowText.contains("镜像") && rowText.contains("postpush"));
+    }
+
+    /**
      * 推送与发布脚本必须优先读长期 PAT，不能只认 connector。
      *
      * <p>2026-11-08 发 v1.23.13 时被这个卡住：包已出好、六处文档同步完、测试全绿，

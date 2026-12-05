@@ -50,11 +50,56 @@ echo "本地  $local_sha"
 echo "远端  $remote_sha（origin/$BRANCH）"
 
 if [ "$local_sha" != "$remote_sha" ]; then
-    echo "不一致：远端还没收到这次提交。" >&2
+    echo "不一致：origin/$BRANCH（gh-proxy 镜像）还没收到这次提交。" >&2
     echo "先重跑 tools/push.sh；别手工 reset，也别改 remote。" >&2
     exit 1
 fi
-echo "一致。"
+echo "一致（镜像 origin/$BRANCH）。"
+
+# 2026-12-05：镜像一致不等于 GitHub 一致。
+# `origin` 的 fetch 地址是 gh-proxy.com 只读镜像，它自己也要从 github.com 同步，
+# 可能滞后几分钟。只比 origin/main 有两个盲区：
+#   ① 镜像滞后时，本地已经推成功、镜像也追上了，看起来「一致」——其实 GitHub 侧没核过；
+#   ② 镜像与 GitHub 分叉时（镜像缓存坏、或有人直接往 GitHub 推），镜像说一致也不算数。
+# 这里直查 GitHub 的真实分支 SHA，作为「推上去了没有」的最终判据。
+# 查不到（无 token / 网络不通）时明说「未核对」，不拿镜像结果冒充。
+TOKEN_SH="${TOKEN_SH:-/root/.codebuddy/skills/github-connector/scripts/get_token.sh}"
+if [ -z "${GITHUB_TOKEN:-}" ]; then
+    for f in "${GITHUB_TOKEN_FILE:-}" /root/.github_token "$HOME/.github_token"; do
+        if [ -n "$f" ] && [ -f "$f" ]; then
+            GITHUB_TOKEN=$(tr -d '\r\n' < "$f")
+            break
+        fi
+    done
+fi
+if [ -z "${GITHUB_TOKEN:-}" ] && [ -f "$TOKEN_SH" ]; then
+    . "$TOKEN_SH" github >/dev/null 2>&1
+fi
+
+REPO="${REPO:-IosephusChen/weekday-alarm}"
+if [ -n "${GITHUB_TOKEN:-}" ] && command -v curl >/dev/null 2>&1; then
+    # --noproxy '*' + trust_env：本机代理的 TLS 隧道不稳（见 push_via_api.py 同款注释）
+    api_sha=$(env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
+        timeout 25 curl -fsS --noproxy '*' \
+        -H "Authorization: Bearer $GITHUB_TOKEN" \
+        -H 'Accept: application/vnd.github+json' \
+        "https://api.github.com/repos/$REPO/commits/$BRANCH" 2>/dev/null \
+        | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sha","")[:7])' 2>/dev/null)
+    if [ -n "$api_sha" ]; then
+        echo "GitHub  $api_sha（api.github.com 真实 $BRANCH）"
+        if [ "$local_sha" != "$api_sha" ]; then
+            echo "不一致：GitHub 上的 $BRANCH 不是本地这个提交。" >&2
+            echo "镜像 origin/$BRANCH 说一致也不算数——以这里为准。" >&2
+            echo "先确认是不是别人往 GitHub 推过（git log），再决定 pull 还是重推。" >&2
+            exit 1
+        fi
+        echo "一致（GitHub 真实分支）。"
+    else
+        echo "GitHub  未核对：API 没返回（token 权限 / 网络 / 仓库名），镜像结果仅供参考" >&2
+    fi
+else
+    echo "GitHub  未核对：没有 token 或 curl，镜像结果仅供参考" >&2
+fi
 
 if [ -z "${GITHUB_TOKEN:-}" ]; then
     # 2026-12-02：凭据只有两样、都在 $HOME（AGENTS 第三节）。原来只认 /root，本机永远读不到。

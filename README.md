@@ -6,15 +6,25 @@
 
 ![CI](https://github.com/IosephusChen/weekday-alarm/actions/workflows/android.yml/badge.svg?branch=main)
 
-`Android 8.0+` · `MIT` · 约 2.4 MB · 全部数据留在本机
+`Android 8.0+` · `MIT` · 约 2.3 MB · 全部数据留在本机
 
-双休、单休（周日休 / 周六休）、大小周都支持。上二休二、上四休二、每周固定休周三这类轮班也行：按 N 天一轮，自己标哪天上班，最长 62 天。
+**[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)** · **[使用说明](docs/打工人闹钟-使用说明.md)** · **[更新日志](docs/更新日志.md)**
 
-轮班可以定义**班次**：白班 08:00–20:00，夜班 20:00–次日 08:00。闹钟挂在班次上，设「开始前 1 小时 30 分」，白班那天 06:30 响，夜班那天 18:30 响。
+---
 
-法定节假日和调休补班会自动算进去，不用再手动改。
+## 它解决什么问题
 
-**[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)**
+手机自带的闹钟只能按「星期几」重复。可我的休息日不跟着星期走——这周双休、下周单休，
+再加上每年国务院临时发的调休补班，一个都不能漏。
+
+大小周最容易算错：这周的周六要上班，下周的周六就休息。按星期几设，单休那周漏响，
+双休那周白响。我因为这个迟到过好几次。
+
+手动改闹钟还有个问题：改的时候记得，过两个月就忘了当初为什么这么设。所以我做了这个：
+**把排班规则设一次，之后的每一天它自己算。** 节假日和补班自动跟上，请假、加班标一下，
+那天就不响。
+
+它不收费、没有广告、没有账号，断网也照响——我只是需要一个不会算错的闹钟。
 
 ## 截图
 
@@ -63,13 +73,12 @@
 
 ## 下载与安装
 
-**v1.27.12（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.12/weekday-alarm-1.27.12.apk)
-· [上一版 v1.27.3](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.3/weekday-alarm-1.27.3.apk)
-· [上一版 v1.27.2](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.2/weekday-alarm-1.27.2.apk)
-· [Releases 页](https://github.com/IosephusChen/weekday-alarm/releases)
+**v1.27.12（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest) · 最新版
 
-每个版本都建了 tag 与 Release，APK 与 `mapping.txt`（崩溃栈反混淆用）一起放，历史版本都在 Releases 里。
-支持 Android 8.0 及以上（API 26），安装包约 2.4 MB。
+每个版本都建了 tag 与 Release，APK 与 `mapping.txt`（崩溃栈反混淆用）一起放，历史版本都在
+[Releases](https://github.com/IosephusChen/weekday-alarm/releases) 里。
+支持 Android 8.0 及以上（API 26），安装包约 2.3 MB。
+
 第一次用？[使用说明](docs/打工人闹钟-使用说明.md) 里有安装、逐步设置与常见问题。
 每版改了什么、为什么改，见 [更新日志](docs/更新日志.md)。
 
@@ -117,7 +126,8 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 - 从 [holiday-cn](https://github.com/NateScarlet/holiday-cn) 拉节假日数据
 - 从本仓库根的 `version.json` 拉版本号，「关于」页用它判断有没有新版
 
-两者都只带一个版本号作 UA 标识，不携带设备信息、位置或使用记录。检查更新 7 天一次，
+两者各有一个 CDN 主源（jsDelivr）与一个 raw 备源，同一份数据、失败时自动换一个。
+都只带一个版本号作 UA 标识，不携带设备信息、位置或使用记录。检查更新 7 天一次，
 失败就隔天再试，查到新版也不弹窗。
 
 闹钟、班表、请假加班记录和设置都只存在这台手机上，不上传也不同步。
@@ -125,28 +135,17 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 
 ## 关于
 
-手机自带的闹钟只能按「星期几」重复。可我的休息日不跟着星期走——这周双休、下周单休，
-再加上每年国务院临时发的调休补班，一个都不能漏。
-
-大小周最容易算错：这周的周六要上班，下周的周六就休息。按星期几设，单休那周漏响，
-双休那周白响。我因为这个迟到过好几次。
-
-手动改闹钟还有个问题：改的时候记得，过两个月就忘了当初为什么这么设。所以我做了这个：
-把排班规则设一次，之后的每一天它自己算。节假日和补班自动跟上，请假、加班标一下，
-那天就不响。
-
-它不收费、没有广告、没有账号，断网也照响——我只是需要一个不会算错的闹钟。
-
 作者：**追寻的风**（[IosephusChen](https://github.com/IosephusChen)）
 
-我不是程序员，没学过编程语言。这个 App 是我用 AI 辅助一行行做出来的：六百多次提交、
-二万七千多行 Java、一千三百多条自动化测试。工具是 [WorkBuddy](https://www.workbuddy.cn) 和
-[Trae](https://www.trae.ai)，主力模型 DeepSeek-V4.1 Flash。写在这里是因为它会改变你怎么读
-这个仓库：`docs/` 里那些逐条记着「为什么这么改」的日志、`AGENTS.md` 里「动代码前先拿许可」
-这类规矩，都是一个看不懂代码的人为了管住 AI 而立的。
+我不是程序员，没学过编程语言。这个 App 是我用 AI 辅助一行行做出来的：**878 次提交、
+96 个 Java 文件、约 2.86 万行主源码、1368 条自动化测试**。工具是
+[WorkBuddy](https://www.workbuddy.cn) 和 [Trae](https://www.trae.ai)，主力模型 DeepSeek-V4.1 Flash。
+
+写在这里是因为它会改变你怎么读这个仓库：`docs/` 里那些逐条记着「为什么这么改」的日志、
+`AGENTS.md` 里「动代码前先拿许可」这类规矩，都是一个看不懂代码的人为了管住 AI 而立的。
 
 正因为看不懂代码，每改一处都得先让测试跑一遍，红了就退回去重来——这些测试是我唯一能确认
-「没改坏」的办法。
+「没改坏」的办法。**1368 条测试、0 失败**，就是每次改动的底线。
 
 它开源，所以上面的每个数字你都能自己核：代码可以读，测试可以跑，网络请求只有两处
 （节假日数据、版本号），都在源码里写着。
@@ -156,13 +155,31 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 
 我自己每天用它起床，不会放着不管。
 
+## 项目状态
+
+**定位**：解决自己需求的工具，顺手开源给有同样问题的人。不做国际化（大小周、调休是
+中文职场的概念），不上应用商店（一个人维护，付不起备案和每次过审的注意力）。
+
+**关于 PR**：issue 欢迎，PR 也欢迎，但有三个前提——说清你在什么设备上验过、带上测试、
+一次只改一件事。重构、引入依赖、大范围格式化、加账号或云同步，这几类不用提。
+
+我不会逐行看代码——看不懂。我看的是「你有没有验过」和「CI 绿不绿」。
+
+**回应节奏**：一个人维护，issue 不定期看，通常一两周内会回。闹钟没响、响了关不掉、
+数据丢了这类会优先看；功能建议可能很久才回，或者直接说做不了——不是没看见。
+
+提 bug 请走模板，写清手机型号、系统版本，以及这条闹钟是怎么设的。我只有一台小米手机，
+拿不到你的设备，信息不全的话我判断不了。
+
+开发日志和版本记录在 [`docs/`](docs/)，写给下一个接手的人，也包括未来的自己。
+
 ## 自己构建
 
-环境：JDK 17–25（项目目标 JDK 25，Gradle 9.9.3 支持到 JDK 27）、Android SDK（`android-37.2` + build-tools `37.0.0`）。
+环境：**JDK 17–25**（项目用 25）、**Android SDK 37**（`compileSdk 37` + minor 2，build-tools `37.0.0`）。
 Gradle 9.9.3 由 wrapper 自动取，AGP 9.5.3 由 Gradle 从 Maven 拉，不用单独装。
 
 ```bash
-# 单元测试（一千三百多条，Robolectric + JUnit）
+# 单元测试（1368 条，Robolectric + JUnit）
 ./gradlew testDebugUnitTest
 
 # lint
@@ -205,25 +222,6 @@ Parcelable CREATOR），见 `proguard-rules.pro`。
 `keyAlias` / `keyPassword` 四项即可，不用改 `build.gradle`。
 **仓库里没有任何密钥文件。**
 
-## 项目状态
-
-**定位**：解决自己需求的工具，顺手开源给有同样问题的人。不做国际化（大小周、调休是
-中文职场的概念），不上应用商店（一个人维护，付不起备案和每次过审的注意力）。
-
-**关于 PR**：issue 欢迎，PR 也欢迎，但有三个前提——说清你在什么设备上验过、带上测试、
-一次只改一件事。重构、引入依赖、大范围格式化、加账号或云同步，这几类不用提。
-
-我不会逐行看代码——看不懂。我看的是「你有没有验过」和「CI 绿不绿」。
-
-**回应节奏**：一个人维护，issue 不定期看，通常一两周内会回。闹钟没响、响了关不掉、
-数据丢了这类会优先看；功能建议可能很久才回，或者直接说做不了——不是没看见。
-
-提 bug 请走模板，写清手机型号、系统版本，以及这条闹钟是怎么设的。我只有一台小米手机，
-拿不到你的设备，信息不全的话我判断不了。
-
-开发日志和版本记录在 [`docs/`](docs/)，写给下一个接手的人，也包括未来的自己。
-使用说明见 [`docs/打工人闹钟-使用说明.md`](docs/打工人闹钟-使用说明.md)。
-
 ## English
 
 **Weekday Alarm** is an Android alarm clock that knows your work schedule.
@@ -235,16 +233,20 @@ alternate weeks.
 
 This app computes actual workdays from three inputs:
 
-- your schedule pattern (5-day / 6-day / alternating 5–6)
+- your schedule pattern (5-day / 6-day / alternating 5–6, or a custom N-day rotation up to 62 days)
 - Chinese public holidays and make-up workdays (fetched online, bundled fallback for 2007–2027)
 - your own leave / overtime marks
 
 …and only rings on days you actually work. Bedtime reminder → pre-alarm notice → alarm →
 snooze, each configurable. Three home-screen widgets (next alarm, full month, compact month).
 
-**Facts**: single-module Java, runtime deps are only AndroidX/Material plus Shizuku API (MIT, for granting the power-off alarm permission via shell), no account, no ads,
-no analytics, all data stays on device, MIT licensed. Android 8.0+ (API 26).
-The only network calls are holiday data and one static version file for the update check.
+**Facts**: single-module Java, 96 source files / ~28.6k lines, 1368 unit tests. Runtime deps are
+only AndroidX / Material plus Shizuku API (MIT, for granting the power-off alarm permission via
+shell). No account, no ads, no analytics, all data stays on device, MIT licensed.
+Android 8.0+ (API 26), ~2.3 MB.
+
+The only network calls are holiday data and one static version file for the update check — each
+with a jsDelivr CDN primary and a raw.githubusercontent fallback.
 
 Built with AI assistance — [WorkBuddy](https://www.workbuddy.cn) and [Trae](https://www.trae.ai),
 driving DeepSeek-V4.1 Flash. The author doesn't read Java, so the test suite is how every change
@@ -254,8 +256,8 @@ gets checked.
 translate cleanly into English, and a half-translated UI reads worse than an honest one.
 
 ```bash
-./gradlew assembleRelease      # JDK 25, Android SDK 36
-./gradlew testDebugUnitTest    # ~1300 unit tests
+./gradlew assembleRelease      # JDK 25, Android SDK 37
+./gradlew testDebugUnitTest    # 1368 unit tests
 ```
 
 ## License

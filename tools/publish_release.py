@@ -70,8 +70,10 @@ def default_apk(version):
     解压到 /workspace/迁移包-xxx/ 下时那个路径就是空的。
     """
     top = git("rev-parse", "--show-toplevel")
-    parent = os.path.dirname(top) if top else "/workspace"
-    return os.path.join(parent, "打工人闹钟-v%s.apk" % version)
+    # 2026-12-05：与 release.sh / ship.sh 一致，包在仓库内 apk/。
+    # 仓库上一级在 NAS 上属主是 Iosephus、当前用户不可写，写不进去。
+    base = top or "."
+    return os.path.join(base, "apk", "打工人闹钟-v%s.apk" % version)
 
 
 def main():

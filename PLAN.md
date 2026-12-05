@@ -20,45 +20,33 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.7（关机闹钟三种授权模式）
+## 当前方案 · 发 v1.27.8（关机闹钟入口收拢）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-12-05 09:20（再出包须重写方案并重新确认）
-> 目标版本：335
-> 批准：2026-12-05 用户原话「改」
+> 状态：**待确认**
+> 目标版本：336
+> 批准：（待填）
 
-**为什么改**：2026-12-04 在 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）上实测：vendor 应用在、
-`POWER_OFF_ALARM` 仍是 `dangerous`、`pm grant` 能生效，但 `pm list permissions -g -d` 里它落在
-**`ungrouped:`** 段。运行时授权框按权限组渲染，没有组就不弹框、不授予、不报错，于是点那一行永远
-「没反应」。备用机与主力机（Android 17）一致 → 与 targetSdk 无关。
+**为什么改**：用户 2026-12-05 看图发现「关机闹钟两个入口？」——v1.27.7 新增实验功能页时
+把总开关也放了一份进去，而设置页「响铃」卡里那行本来就是个开关。同一件事两处都能改，
+状态可能不同步。
 
-**链路已验证（2026-12-05 00:42，同一台机器）**：授权后 App 自己发 SET_ALARM，`dumpsys activity
-broadcasts` 记录 `caller=io.github…weekdayalarm uid=10308` → `DELIVERED … +2ms` →
-`com.qualcomm.qti.poweroffalarm.PowerOffAlarmBroadcastReceiver`，`reason: remote app`，无
-Permission Denial。**三种模式在机制上全部成立**，不再是推测。
+**本版内容**（用户选 A）：
+1. 设置页那行改成**纯入口**：只显示状态（不支持 / 需授权 / 已开启 / 已关闭）+ 箭头，
+   点了进实验功能页。开关、授权、诊断信息全部只在实验页。
+2. 顺带补：说明框随设置页一起被删了，实验页从来没弹过它。ADB 模式下点「授权」
+   原来只把命令塞进剪贴板、不解释。现在实验页也弹说明框（三条路 + 复制按钮）。
 
-**本版内容**：三种授权模式（ADB / ROOT / Shizuku，按可用性依次探测）+ 新增「实验功能」页
-（设置 → 更多 → 实验功能 → 管理关机闹钟）。未授权时点行不再静默，弹框说明三条路并标出可用那条。
-命令只在 `PowerOffAlarm.adbCommand()` 拼一份。**Shizuku 接入踩了四个坑**（provider 的 permission
-必须是 `INTERACT_ACROSS_USERS_FULL`、必须注册 binder listener、反射 `IPackageManager` 被隐藏 API
-拒、`newProcess` 第一个参数是 argv 数组），细节见 `ShizukuSupport` 类注释。
-
-**改哪些文件**：新增 `LabActivity.java` + `activity_lab.xml` + `PowerGrant.java`（三模式入口）；
-`PowerOffAlarm.java`、`SettingsActivity.java`、`activity_more_settings.xml`、`AndroidManifest.xml`、
-`strings.xml`、`activity_help.xml`、`使用说明.md`、`README.md`、`SettingsPowerOffTest.java`、
-`app/build.gradle`(335 + Shizuku 依赖)、`libs.versions.toml`、`Changelog.java`、
-`docs/更新日志.md`、`docs/项目状态.md`、`version.json`。
-
-**依赖**：`dev.rikka.shizuku:api` + `provider`（13.1.5，实测 AAR 共约 31 KB，可忽略）。腾讯镜像已有。
+**改哪些文件**：`activity_settings.xml`（开关→箭头）、`SettingsActivity.java`（删整套授权代码
+约 4.3 KB）、`LabActivity.java`（补说明框）、`strings.xml`（+2 条状态文案）、
+`SettingsPowerOffTest.java`（按新设计重写 12 条）、版本号五处。
 
 **不做什么**：
-- 不删关机闹钟；不 root 用户设备、不写 sysfs、不伪造「已开启」。
-- 不改 `supported()` / `granted()` 判据，不动 `sync()` 的广播逻辑与 CANCEL 语义。
-- 实验页不做成通用框架（不加开关表、不加第二个实验项）。
-- 不动 targetSdk / compileSdk、不碰排程与响铃链路、不改备份格式。
+- 不改 Shizuku / ROOT / ADB 三条授权路的实现（v1.27.7 已真机验过）。
+- 不动 `PowerOffAlarm.sync()` 的广播与 CANCEL 语义。
+- 不碰排程、响铃、备份格式、targetSdk。
 
-**怎么验**：`wda check` → 全量 → `bash tools/wda release` → `ship` → 推 main 看 CI。
-**真机**：未授权时点行弹框说明三条路；实验页能看到当前可用模式；Shizuku 授权后开关能打开。
+**怎么验**：`wda check` → 全量 → `release` → `ship`。
+**真机**：设置页那行应只剩「关机闹钟 / 状态 / 箭头」，点了进实验页；实验页开关能开关。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

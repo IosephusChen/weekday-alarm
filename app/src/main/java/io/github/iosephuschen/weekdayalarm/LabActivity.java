@@ -139,8 +139,11 @@ public class LabActivity extends AppCompatActivity {
         PowerGrant.Probe[] probes = PowerGrant.probeAll(this);
         PowerGrant.Mode mode = PowerGrant.preferred(probes);
         if (mode == PowerGrant.Mode.ADB) {
-            // ADB 得用户自己去电脑上跑，这里只能把命令送到剪贴板
-            PowerOffAlarm.copyAdbCommand(this);
+            // ADB 得用户自己去电脑上跑。不能只把命令塞进剪贴板就完事——
+            // 用户不知道为什么要去电脑上跑、跑完会怎样。先弹说明框，框里给复制按钮。
+            // 2026-12-05 自查发现：v1.27.8 把说明框随设置页一起删了，实验页这边
+            // 只复制命令不解释，等于把「点了没反应」换成了「复制了但不知道干嘛」。
+            showGrantGuide(probes, mode);
             return;
         }
         PowerGrant.grant(this, mode, (ok, detail) -> {
@@ -158,6 +161,41 @@ public class LabActivity extends AppCompatActivity {
         });
     }
 
+
+    /**
+     * 三条授权路的说明框（v1.27.8 从 SettingsActivity 搬来）。
+     *
+     * <p>内容分两层：先说「为什么手机上授不了」，再列三条路并标出当前哪条能走。
+     * 可用的那条直接给按钮点一下执行；不可用的写明原因，不让人白点。
+     *
+     * <p>ADB 那条永远是兜底——它不依赖设备上装了什么，只要求用户有台电脑。
+     */
+    private void showGrantGuide(PowerGrant.Probe[] probes, PowerGrant.Mode best) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("这条权限由系统里那颗关机闹钟应用定义，但它没有登记权限分组，"
+                + "所以系统不会为它弹出授权框——这就是点了开关没反应的原因。\n\n");
+
+        for (PowerGrant.Probe p : probes) {
+            sb.append("· ").append(PowerGrant.name(p.mode));
+            if (p.available) {
+                sb.append("：可用");
+                if (p.mode == best) sb.append("（推荐）");
+            } else {
+                sb.append("：").append(p.reason);
+            }
+            sb.append('\n');
+        }
+
+        sb.append("\n在电脑上执行这条命令：\n").append(PowerOffAlarm.adbCommand(this));
+
+        RoundedDialog.Builder b = new RoundedDialog.Builder(this);
+        b.setView(DialogKit.messageView(this,
+                getString(R.string.power_grant_title), sb.toString().trim()));
+        b.setPositiveButton(getString(R.string.power_grant_copy),
+                (d, w) -> PowerOffAlarm.copyAdbCommand(this));
+        b.setNegativeButton(getString(R.string.button_not_now), null);
+        b.show();
+    }
 
     @Override
     protected void onDestroy() {

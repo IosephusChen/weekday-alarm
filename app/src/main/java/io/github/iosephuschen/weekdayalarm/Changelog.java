@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(336, "1.27.8", "2026/12/05", "关机闹钟入口收拢",
+                    "关机闹钟只留一个开关入口，在实验功能页",
+                    "设置页那行只显示状态，点进去改",
+                    "修正两处都能开关导致的状态不一致"),
             new Entry(335, "1.27.7", "2026/12/05", "关机闹钟能授权了",
                     "关机闹钟支持 Shizuku、ROOT、adb 三种授权方式",
                     "新增「实验功能」页，在设置 → 更多里",

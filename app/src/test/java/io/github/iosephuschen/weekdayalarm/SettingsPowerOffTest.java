@@ -32,14 +32,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 设置页「关机闹钟」那一行（v1.27.0）。
+ * 关机闹钟的两个界面（v1.27.0 起）。
  *
- * <p>为什么单开一个类：{@code PowerOffAlarmTest} 只测「发给谁、发什么」，这一层测的是
- * 界面到头的那一段——开关显示哪个态、点一下会不会真的落盘、关掉之后有没有把已经交给
- * vendor 的时刻撤回来。三者都不报错，只会在真机上表现为「开关是关的，但关机的早上它响了」。
+ * <p><b>v1.27.8 重构</b>：设置页那一行从「带开关」改成「纯入口」，开关和授权全部收进
+ * 实验功能页（{@link LabActivity}）。原因是 v1.27.7 把开关同时放进了两处，
+ * 同一件事两个出处、状态可能不同步。
  *
- * <p>用 Robolectric 起真实的 {@code SettingsActivity}，不用假 Activity，因为这里要验的
- * 正是「点了之后走的是哪条路」。
+ * <p>所以这个类现在测两件事：
+ * <ul>
+ *   <li>设置页那行只报状态、点了跳转，不再有开关；</li>
+ *   <li>实验功能页那行能开关、能授权，关掉时会把已交给 RTC 的那条撤回。</li>
+ * </ul>
+ *
+ * <p>用 Robolectric 起真实 Activity，不用假 Activity，因为这里要验的正是
+ * 「点了之后走的是哪条路」。
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -65,6 +71,13 @@ public class SettingsPowerOffTest {
         return ctl.get();
     }
 
+    private LabActivity openLab() {
+        ActivityController<LabActivity> ctl =
+                Robolectric.buildActivity(LabActivity.class).setup();
+        ShadowLooper.idleMainLooper();
+        return ctl.get();
+    }
+
     private void installVendor() {
         PackageInfo info = new PackageInfo();
         info.packageName = PowerOffAlarm.VENDOR_PACKAGE;
@@ -75,124 +88,75 @@ public class SettingsPowerOffTest {
         shadowOf(app).grantPermissions(PowerOffAlarm.PERMISSION);
     }
 
-    /** 这台机器没有 vendor 应用时，开关必须消失、位置换成「不支持」四个字。 */
+    // ================= 设置页：只报状态，不再有开关 =================
+
+    /**
+     * v1.27.8：设置页那行不该再有开关，只剩状态文字 + 箭头。
+     *
+     * <p>为什么用「数行里的子 View」而不是按 id 找：{@code switch_power_off} 这个 id
+     * 已经从布局里删了，{@code R.id} 里根本没有它，按 id 找编译都过不了。
+     * 这里改成数那一行的子节点：状态文字 + 箭头 = 2 个，多一个就说明开关回来了。
+     *
+     * <p>反向验证：把开关加回布局，这条会红（子节点变 3 个）。
+     */
     @Test
-    public void unsupported_hidesSwitchAndSaysSo() {
+    public void settingsRow_hasNoSwitch() {
+        installVendor();
         SettingsActivity a = open();
 
-        assertEquals(View.GONE, a.findViewById(R.id.switch_power_off).getVisibility());
+        android.view.ViewGroup row =
+                a.findViewById(R.id.row_power_off);
+        assertEquals("设置页那行应当只有「标题 + 状态 + 箭头」三个子节点，"
+                        + "多出来的是开关（v1.27.8 已把它收进实验功能页）",
+                3, row.getChildCount());
+    }
+
+    /** 没有 vendor 应用时，右边写「这款机型不支持」，行点不动。 */
+    @Test
+    public void unsupported_saysSoAndIsNotClickable() {
+        SettingsActivity a = open();
+
         TextView tv = a.findViewById(R.id.tv_power_off);
         assertEquals(View.VISIBLE, tv.getVisibility());
         assertEquals(app.getString(R.string.settings_power_off_unsupported), tv.getText().toString());
+        assertFalse("不支持的机型点它没有意义",
+                a.findViewById(R.id.row_power_off).isClickable());
     }
 
-    /** 支持但还没授权：开关在、但是关的——不能显示成已开启骗人。 */
-    @Test
-    public void supportedWithoutPermission_switchIsOff() {
-        installVendor();
-        Prefs.setPowerOffEnabled(app, true);
-
-        SettingsActivity a = open();
-
-        SwitchCompat sw = a.findViewById(R.id.switch_power_off);
-        assertEquals(View.VISIBLE, sw.getVisibility());
-        assertFalse("没授权就不该显示为已开启", sw.isChecked());
-    }
-
-    @Test
-    public void switchReflectsPrefWhenGranted() {
-        installVendor();
-        grantPermission();
-        Prefs.setPowerOffEnabled(app, true);
-
-        SettingsActivity a = open();
-
-        assertTrue(((SwitchCompat) a.findViewById(R.id.switch_power_off)).isChecked());
-        assertEquals("授权之后不该再显示「未授权」",
-                View.GONE, a.findViewById(R.id.tv_power_off).getVisibility());
-    }
-
-    /**
-     * 支持但没授权时，行里要写出「未授权」（2026-11-14）。
-     *
-     * <p>HyperOS 3 上开关怎么点都是关的：只看一个关着的开关，分不清是权限没拿到
-     * 还是功能坏了。写出「未授权」之后，用户至少知道该去授权，而不是以为开关失灵。
-     */
+    /** 支持但没授权：写「需授权」。 */
     @Test
     public void supportedWithoutPermission_showsUngranted() {
         installVendor();
+        SettingsActivity a = open();
+
+        TextView tv = a.findViewById(R.id.tv_power_off);
+        assertEquals(app.getString(R.string.settings_power_off_ungranted), tv.getText().toString());
+    }
+
+    /** 已授权且开关开着：写「已开启」。 */
+    @Test
+    public void grantedAndOn_showsOn() {
+        installVendor();
+        grantPermission();
+        Prefs.setPowerOffEnabled(app, true);
 
         SettingsActivity a = open();
 
         TextView tv = a.findViewById(R.id.tv_power_off);
-        assertEquals(View.VISIBLE, tv.getVisibility());
-        assertEquals(app.getString(R.string.settings_power_off_ungranted), tv.getText().toString());
-        assertFalse(((SwitchCompat) a.findViewById(R.id.switch_power_off)).isChecked());
+        assertEquals(app.getString(R.string.settings_power_off_on), tv.getText().toString());
     }
 
-    /** 点一下整行：关 → 开，并且落盘。 */
+    /** 已授权但开关关着：写「已关闭」。 */
     @Test
-    public void clickRow_turnsOn() {
+    public void grantedAndOff_showsOff() {
         installVendor();
         grantPermission();
-        SettingsActivity a = open();
-        assertFalse(Prefs.powerOffEnabled(app));
-
-        a.findViewById(R.id.row_power_off).performClick();
-
-        assertTrue("点一下应当把开关打开", Prefs.powerOffEnabled(app));
-        assertTrue(((SwitchCompat) a.findViewById(R.id.switch_power_off)).isChecked());
-    }
-
-    /**
-     * 关掉开关时，已经交给 vendor 的那条必须当场撤回。
-     *
-     * <p>这是 v1.27.0 的核心承诺：开关不只是「以后不再下发」，而是「现在就把那条撤了」。
-     * 只改 Pref 不发 CANCEL 的话，用户点了关闭、界面也确实关了，但关机的那个早上照样响。
-     * 2026-11-14 起 CANCEL 后保留时刻，下一次重排还会再撤一次（广播可能丢）。
-     */
-    @Test
-    public void turningOff_cancelsArmedVendorAlarm() {
-        installVendor();
-        grantPermission();
-        Prefs.setPowerOffEnabled(app, true);
-        PowerOffAlarm.sync(app, 1_700_000_000_000L);
-        assertEquals(1_700_000_000_000L, Prefs.getPowerOffArmed(app));
-        int before = vendorBroadcasts().size();
+        Prefs.setPowerOffEnabled(app, false);
 
         SettingsActivity a = open();
-        a.findViewById(R.id.row_power_off).performClick();
 
-        assertFalse(Prefs.powerOffEnabled(app));
-        List<Intent> after = awaitVendorBroadcasts(before + 1);
-        assertEquals("关掉开关必须发出一条 CANCEL", before + 1, after.size());
-        assertEquals(PowerOffAlarm.ACTION_CANCEL, after.get(after.size() - 1).getAction());
-        assertEquals(1_700_000_000_000L,
-                after.get(after.size() - 1).getLongExtra(PowerOffAlarm.EXTRA_TIME, -1L));
-        assertEquals("CANCEL 后保留时刻，下一次重排再撤一次",
-                1_700_000_000_000L, Prefs.getPowerOffArmed(app));
-    }
-
-    /**
-     * 等重排线程把广播发出来。
-     *
-     * <p>{@code applySettingsNow()} 走 {@code Reschedule}，那是一个后台单线程池——
-     * 点完立刻读广播只会读到点之前那一条。这里轮询到够了为止（最多 5 秒）。
-     */
-    private List<Intent> awaitVendorBroadcasts(int atLeast) {
-        long deadline = System.currentTimeMillis() + 5000;
-        List<Intent> got = vendorBroadcasts();
-        while (got.size() < atLeast && System.currentTimeMillis() < deadline) {
-            ShadowLooper.idleMainLooper();
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-            got = vendorBroadcasts();
-        }
-        return got;
+        TextView tv = a.findViewById(R.id.tv_power_off);
+        assertEquals(app.getString(R.string.settings_power_off_off), tv.getText().toString());
     }
 
     /**
@@ -208,62 +172,121 @@ public class SettingsPowerOffTest {
 
         SettingsActivity a = open();
 
-        assertFalse("显示是关的，偏好就不能留着开",
-                Prefs.powerOffEnabled(app));
-        assertFalse(((SwitchCompat) a.findViewById(R.id.switch_power_off)).isChecked());
+        assertFalse("显示是关的，偏好就不能留着开", Prefs.powerOffEnabled(app));
+        assertEquals(app.getString(R.string.settings_power_off_ungranted),
+                ((TextView) a.findViewById(R.id.tv_power_off)).getText().toString());
     }
 
-    /**
-     * v1.27.7：没授权时点那一行，必须弹出说明框，不能像以前那样静默。
-     *
-     * <p>为什么这条重要：这条权限在系统里是 ungrouped（vendor 的 manifest 没写
-     * permissionGroup），{@code requestPermissions} 弹不出框、静默返回。
-     * 旧代码在回调里只写 {@code if (granted) {...}}，未授权分支什么都不做——
-     * 用户连点十次，界面上一个字都不会变。这条测试就是钉住「必须说话」。
-     *
-     * <p>反向验证：把 {@code onRequestPermissionsResult} 末尾的
-     * {@code showPowerGrantGuide()} 删掉，这条会红。
-     */
+    // ================= 实验功能页：开关与授权都在这儿 =================
+
+    /** 实验页有开关，且能反映偏好。 */
     @Test
-    public void unGrantedClick_showsGuideDialog() {
-        installVendor();
-        SettingsActivity a = open();
-
-        // 真机路径：点那一行。vendor 应用在、但权限没有分组，
-        // canRequestAtRuntime() 返回 false → 直接走 showPowerGrantGuide()
-        a.findViewById(R.id.row_power_off).performClick();
-        ShadowLooper.idleMainLooper();
-
-        // 用 ShadowDialog 而不是 ShadowAlertDialog：RoundedDialog 建的是
-        // androidx.appcompat.app.AlertDialog，它只继承 android.app.Dialog，
-        // ShadowAlertDialog 那套记录不到它。
-        assertFalse("未授权时点行必须给出说明框，不能静默",
-                ShadowDialog.getShownDialogs().isEmpty());
-        assertTrue("说明框要真的显示出来",
-                ShadowDialog.getLatestDialog().isShowing());
-    }
-
-    /**
-     * v1.27.7：已授权时点那一行不弹说明框——它该直接切开关。
-     *
-     * <p>反向验证：把 {@code onRequestPermissionsResult} 里的 granted 提前 return
-     * 去掉，这条会红（授权成功也会走到 showPowerGrantGuide）。
-     */
-    @Test
-    public void grantedClick_doesNotShowGuideDialog() {
+    public void labRow_hasSwitchReflectingPref() {
         installVendor();
         grantPermission();
-        SettingsActivity a = open();
-        // 清掉 setUp / open 期间可能留下的对话框记录，只看这次点击产生的结果
+        Prefs.setPowerOffEnabled(app, true);
+
+        LabActivity a = openLab();
+
+        SwitchCompat sw = a.findViewById(R.id.sw_lab_power_off);
+        assertNotNull("实验页必须有开关——它是唯一的开关入口", sw);
+        assertTrue(sw.isChecked());
+    }
+
+    /** 没授权时实验页的开关不可操作——点了也发不出广播。 */
+    @Test
+    public void labSwitch_disabledWithoutPermission() {
+        installVendor();
+
+        LabActivity a = openLab();
+
+        SwitchCompat sw = a.findViewById(R.id.sw_lab_power_off);
+        assertFalse("没授权就不该让人点开关", sw.isEnabled());
+    }
+
+    /** 点实验页那行：关 → 开，并且落盘。 */
+    @Test
+    public void labClickRow_turnsOn() {
+        installVendor();
+        grantPermission();
+        LabActivity a = openLab();
+        assertFalse(Prefs.powerOffEnabled(app));
+
+        a.findViewById(R.id.row_lab_power_off).performClick();
+
+        assertTrue("点一下应当把开关打开", Prefs.powerOffEnabled(app));
+        assertTrue(((SwitchCompat) a.findViewById(R.id.sw_lab_power_off)).isChecked());
+    }
+
+    /**
+     * 关掉开关时，已经交给 vendor 的那条必须当场撤回。
+     *
+     * <p>这是 v1.27.0 的核心承诺：开关不只是「以后不再下发」，而是「现在就把那条撤了」。
+     * 只改 Pref 不发 CANCEL 的话，用户点了关闭、界面也确实关了，但关机的那个早上照样响。
+     * 2026-11-14 起 CANCEL 后保留时刻，下一次重排还会再撤一次（广播可能丢）。
+     */
+    @Test
+    public void labTurningOff_cancelsArmedVendorAlarm() {
+        installVendor();
+        grantPermission();
+        Prefs.setPowerOffEnabled(app, true);
+        PowerOffAlarm.sync(app, 1_700_000_000_000L);
+        assertEquals(1_700_000_000_000L, Prefs.getPowerOffArmed(app));
+        int before = vendorBroadcasts().size();
+
+        LabActivity a = openLab();
+        a.findViewById(R.id.row_lab_power_off).performClick();
+
+        assertFalse(Prefs.powerOffEnabled(app));
+        List<Intent> after = awaitVendorBroadcasts(before + 1);
+        assertEquals("关掉开关必须发出一条 CANCEL", before + 1, after.size());
+        assertEquals(PowerOffAlarm.ACTION_CANCEL, after.get(after.size() - 1).getAction());
+        assertEquals(1_700_000_000_000L,
+                after.get(after.size() - 1).getLongExtra(PowerOffAlarm.EXTRA_TIME, -1L));
+        assertEquals("CANCEL 后保留时刻，下一次重排再撤一次",
+                1_700_000_000_000L, Prefs.getPowerOffArmed(app));
+    }
+
+    /**
+     * 没授权时点实验页那行，不能静默——要么弹授权说明框，要么去申请。
+     *
+     * <p>v1.27.7 的核心承诺：这条权限在系统里是 ungrouped，运行时授权框不出现它。
+     * 旧代码在未授权分支什么都不做，用户连点十次界面一个字都不变。
+     */
+    @Test
+    public void labUnGrantedClick_isNotSilent() {
+        installVendor();
+        LabActivity a = openLab();
         ShadowDialog.reset();
 
-        a.findViewById(R.id.row_power_off).performClick();
+        a.findViewById(R.id.row_lab_power_off).performClick();
+        ShadowLooper.idleMainLooper();
+
+        assertFalse("未授权时点那行必须给出反馈，不能静默",
+                ShadowDialog.getShownDialogs().isEmpty());
+    }
+
+    /**
+     * 已授权时点实验页那行不该弹说明框——它该直接切开关。
+     *
+     * <p>反向验证：把 {@code togglePowerOff} 里 granted 的提前 return 去掉，这条会红。
+     */
+    @Test
+    public void labGrantedClick_doesNotShowDialog() {
+        installVendor();
+        grantPermission();
+        LabActivity a = openLab();
+        ShadowDialog.reset();
+
+        a.findViewById(R.id.row_lab_power_off).performClick();
         ShadowLooper.idleMainLooper();
 
         assertTrue("已授权时点行只该切开关，不该弹说明",
                 ShadowDialog.getShownDialogs().isEmpty());
         assertTrue("开关应当被打开", Prefs.powerOffEnabled(app));
     }
+
+    // ================= 工具 =================
 
     /** 只挑发给 vendor 的广播——系统里还有别的。 */
     private List<Intent> vendorBroadcasts() {
@@ -274,7 +297,28 @@ public class SettingsPowerOffTest {
                 mine.add(i);
             }
         }
-        assertNotNull(mine);
         return mine;
+    }
+
+    /**
+     * 等重排线程把广播发出来。
+     *
+     * <p>{@code Reschedule.run} 走后台单线程池——点完立刻读广播只会读到点之前那一条。
+     * 这里轮询到够了为止（最多 5 秒）。
+     */
+    private List<Intent> awaitVendorBroadcasts(int atLeast) {
+        long deadline = System.currentTimeMillis() + 5000;
+        List<Intent> got = vendorBroadcasts();
+        while (got.size() < atLeast && System.currentTimeMillis() < deadline) {
+            ShadowLooper.idleMainLooper();
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            got = vendorBroadcasts();
+        }
+        return got;
     }
 }

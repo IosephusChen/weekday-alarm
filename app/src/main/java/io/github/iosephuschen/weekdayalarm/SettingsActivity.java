@@ -135,7 +135,13 @@ public class SettingsActivity extends AppCompatActivity {
         bind(R.id.row_horizon, v -> showHorizonDialog());
         // v1.26.0：关机闹钟。这台机器没有那颗 vendor 应用时这一行点不动，
         // 右边写「这款机型不支持」——不弹框，因为没有任何可给的东西。
-        bind(R.id.row_power_off, v -> enablePowerOffAlarm());
+        // v1.27.8：这一行只做入口。开关和授权都收进「实验功能」页，
+        // 避免同一件事两处都能改（v1.27.7 犯的错）。
+        bind(R.id.row_power_off, v -> {
+            if (PowerOffAlarm.supported(this)) {
+                startActivity(new Intent(this, LabActivity.class));
+            }
+        });
         bind(R.id.row_holiday_data, v -> checkHolidayUpdate());
         bind(R.id.row_volume, v -> showVolumeDialog());
         bind(R.id.row_ringtone, v -> openRingtonePicker());
@@ -269,8 +275,6 @@ public class SettingsActivity extends AppCompatActivity {
         SystemRingtonePicker.handleResult(this, requestCode, resultCode, data);
     }
 
-    private static final int REQ_POWER_OFF = 0x51;
-
     /**
      * 关机闹钟那一行的三态（v1.27.0）。
      *
@@ -284,7 +288,6 @@ public class SettingsActivity extends AppCompatActivity {
         boolean supported = PowerOffAlarm.supported(this);
         if (row != null) row.setClickable(supported);
 
-        SwitchCompat sw = findViewById(R.id.switch_power_off);
         boolean granted = PowerOffAlarm.granted(this);
         boolean on = PowerOffAlarm.enabled(this);
         if (on && !granted) {
@@ -294,138 +297,18 @@ public class SettingsActivity extends AppCompatActivity {
             Prefs.setPowerOffEnabled(this, false);
             on = false;
         }
-        if (sw != null) {
-            sw.setChecked(supported && on);
-            sw.setVisibility(supported ? View.VISIBLE : View.GONE);
-        }
-        // 2026-11-14：支持但没授权时把「未授权」写出来。HyperOS 3 上开关怎么点都是关的，
-        // 只给一个关着的开关，用户分不清是权限没拿到还是功能坏了。
+        // v1.27.8：这一行不再有开关，只报状态，点进去改。
+        // 三态：不支持 / 需授权 / 已开启·已关闭。
         if (!supported) {
-            tvPowerOff.setVisibility(View.VISIBLE);
             tvPowerOff.setText(R.string.settings_power_off_unsupported);
         } else if (!granted) {
-            tvPowerOff.setVisibility(View.VISIBLE);
             tvPowerOff.setText(R.string.settings_power_off_ungranted);
         } else {
-            tvPowerOff.setVisibility(View.GONE);
+            tvPowerOff.setText(on
+                    ? R.string.settings_power_off_on
+                    : R.string.settings_power_off_off);
         }
     }
-
-    /**
-     * 点那行：没授权就申请；已授权就在开 / 关之间切（v1.27.0）。
-     *
-     * <p>关掉时 {@code applySettingsNow()} 会重排一遍，{@code PowerOffAlarm.sync} 在
-     * 未开启分支里把已经交给 vendor 的那条 CANCEL 掉——不是只停止下发。
-     *
-     * <p><b>v1.27.7 改的是未授权分支</b>：原来直接 {@code requestPermissions} 然后 return，
-     * 而这条权限在系统里是 {@code ungrouped}（vendor 的 manifest 没写 permissionGroup），
-     * 授权框里根本不出现它，系统静默返回——用户看到的就是「点了没反应」，还不知道为什么。
-     * 现在：先按系统分组判断能不能真弹框；弹不出来就走 {@link #showPowerGrantGuide}，
-     * 把三条路（Shizuku / ROOT / ADB）摊开说清楚，并直接执行当前可用的那条。
-     */
-    private void enablePowerOffAlarm() {
-        if (!PowerOffAlarm.supported(this)) return;
-        if (!PowerOffAlarm.granted(this)) {
-            // 有权限组才可能弹框；没有组时弹了也是白弹，直接给三条路
-            if (PowerOffAlarm.canRequestAtRuntime(this)) {
-                requestPermissions(new String[]{PowerOffAlarm.PERMISSION}, REQ_POWER_OFF);
-            } else {
-                showPowerGrantGuide();
-            }
-            return;
-        }
-        Prefs.setPowerOffEnabled(this, !PowerOffAlarm.enabled(this));
-        applySettingsNow();
-        refreshPowerOffValue();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode != REQ_POWER_OFF) return;
-        // 授权成功：置为开启并把「下一次响铃」交给 RTC
-        if (PowerOffAlarm.granted(this)) {
-            Prefs.setPowerOffEnabled(this, true);
-            applySettingsNow();
-            refreshPowerOffValue();
-            return;
-        }
-        // v1.27.7：拒绝 / 静默返回时不能再什么都不做。弹框只是「问过」，没拿到就是没拿到，
-        // 得告诉用户还有别的路，否则他只会反复点同一个开关。
-        refreshPowerOffValue();
-        showPowerGrantGuide();
-    }
-
-    /**
-     * 三条授权路（v1.27.7）。
-     *
-     * <p>内容分两层：先说「为什么手机上授不了」，再列三条路并标出当前哪条能走。
-     * 当前可用的那条直接给按钮点一下执行；不可用的写明原因，不让人白点。
-     *
-     * <p>ADB 那条永远是兜底——它不依赖设备上装了什么，只要求用户有台电脑。
-     */
-    private void showPowerGrantGuide() {
-        PowerGrant.Probe[] probes = PowerGrant.probeAll(this);
-        // 复用上面那份探测结果，不再调无参 preferred()——它会再 probeAll 一次，
-        // 而 probeRoot 会真跑 su -c id，有 root 的设备上等于弹两次授权框。
-        PowerGrant.Mode best = PowerGrant.preferred(probes);
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("这条权限由系统里那颗关机闹钟应用定义，但它没有登记权限分组，"
-                + "所以系统不会为它弹出授权框——这就是点了开关没反应的原因。\n\n");
-
-        for (PowerGrant.Probe p : probes) {
-            sb.append("· ").append(PowerGrant.name(p.mode));
-            if (p.available) {
-                sb.append("：可用");
-                if (p.mode == best) sb.append("（推荐）");
-            } else {
-                sb.append("：").append(p.reason);
-            }
-            sb.append('\n');
-        }
-
-        if (best == PowerGrant.Mode.ADB) {
-            sb.append("\n在电脑上执行这条命令：\n").append(PowerOffAlarm.adbCommand(this));
-        } else {
-            sb.append("\n点下面的按钮，用「").append(PowerGrant.name(best)).append("」授权。");
-        }
-
-        RoundedDialog.Builder b = new RoundedDialog.Builder(this);
-        b.setView(DialogKit.messageView(this,
-                getString(R.string.power_grant_title), sb.toString().trim()));
-        b.setPositiveButton(best == PowerGrant.Mode.ADB
-                        ? getString(R.string.power_grant_copy)
-                        : getString(R.string.power_grant_do),
-                (d, w) -> {
-                    if (best == PowerGrant.Mode.ADB) {
-                        PowerOffAlarm.copyAdbCommand(this);
-                    } else {
-                        runPowerGrant(best);
-                    }
-                });
-        b.setNegativeButton(getString(R.string.button_not_now), null);
-        b.show();
-    }
-
-
-    /** 用指定模式真去授权，结果回来后刷新界面。 */
-    private void runPowerGrant(PowerGrant.Mode mode) {
-        PowerGrant.grant(this, mode, (ok, detail) -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (ok) {
-                Prefs.setPowerOffEnabled(this, true);
-                applySettingsNow();
-                Toast.makeText(this, R.string.power_grant_ok, Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, detail == null
-                        ? getString(R.string.power_grant_failed) : detail,
-                        Toast.LENGTH_LONG).show();
-            }
-            refreshPowerOffValue();
-        });
-    }
-
 
     private void refreshAll() {
         // v0.60.0：主页与二级页共用这份刷新，控件不在当前布局里就跳过

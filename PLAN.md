@@ -7,7 +7,7 @@
   ① 先判 `/workspace/weekday-alarm/.git`：在就 `git checkout main && git pull --rebase`，不在才 `git clone https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git`；然后 `cd weekday-alarm && bash tools/setup-env.sh`（补 JDK 检查、身份、local.properties、Android SDK，最后跑单测，只补缺的，实测 18.2 秒装完 SDK）。直连 github.com 会卡死，别试。
   ② 凭据（**2026-12-03 起本地模式，无 NAS**）：`tools/set-access.sh` / `tools/nas.sh` 已删除。GitHub PAT 放 `$HOME/.github_token`（600，可从 `~/keys/github-token.txt` 复制：`cp ~/keys/github-token.txt $HOME/.github_token && chmod 600`）；签名材料只在出包时 `tools/fetch-keys.sh` 从本机 `~/keys` 取。不用再向用户要 NAS 账号。
   ③ `bash tools/wda status`（就是 `tools/handoff.sh`）：HEAD、远端差、版本、凭据与签名密钥在不在、清单进度、本交接条、上次测试一次看全；末尾按「当前缺什么」排好序给「下一步」。不用再翻三个文件。**本机环境已就绪**（JDK 25 在 `$HOME/toolchain/jdk/25`、SDK 在 `$HOME/toolchain/android-sdk`、token 在 `~/.github_token`、签名材料在 `~/keys`；2026-12-03 起工具链全部共享到 `$HOME/toolchain`，旧 `~/jdk`(JDK20)/`~/android-sdk` 已删），新会话不用再装；**DSH 权限档不必给 Full Access**（2026-12-02 起构建缓存在工作区，`tools/wda-env.sh` 自愈；Workspace Write 够用）；其余子命令 `check` / `test` / `release` / `ship` / `push` 见 `bash tools/wda help`。**跑构建前先 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**，否则会撞上 fnOS 权限位那个坑（见越界表 2026-11-30 那三条）。 纯 git 操作（`status`/`log`/`show`）在这块盘上会报 `dubious ownership`，在命令前加 `git -c safe.directory=/vol1/1000/weekday-alarm …`。
-- **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **D 已落地**（2026-12-02，`tools/wda-env.sh`，新会话不必切 Full Access）；① **验机 · adb 验关机闹钟**（唯一阻塞项）：`adb shell pm grant io.github.iosephuschen.weekdayalarm org.codeaurora.permission.POWER_OFF_ALARM` → `adb shell pm check-permission …`；grant 成功就设一条近时闹钟、关机试响；grant 失败或关机不响，就按「系统未开放」处理（具体文案待定，别先改代码）。**同一趟顺带** `adb shell dumpsys package queries | grep -A 40 forceQueryable`，看有没有 `com.qualcomm.qti.poweroffalarm`——这是修 8 处 bug 里 `queries` 包可见性声明那条的真机结论，白天连电脑一并给。② **验机 · 真机验收 v1.27.6（最新，Android 17）**（装 v1.27.6 一次覆盖到当前）：**本版重点**——你是 Android 17，装 v1.27.6（targetSdk 37）验边到边 10 屏 + 返回键行为（真 Android 17 行为）；顺带 v1.27.4 的那四条：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
+- **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **D 已落地**（2026-12-02，`tools/wda-env.sh`，新会话不必切 Full Access）；① ~~验机 · adb 验关机闹钟~~ **已结（2026-12-05）**：根因不是「系统未开放」，而是 `POWER_OFF_ALARM` 在系统里是 `ungrouped`（vendor 没写 permissionGroup），运行时授权框不出现它。已随 v1.27.7 加 Shizuku / ROOT / adb 三条授权路，真机验证通过（Redmi Note 12 Turbo / HyperOS 3.0）。`forceQueryable` 也查了：**不含** `com.qualcomm.qti.poweroffalarm`，证明 v1.27.4 加的 `<queries>` 声明是必需的。**剩下要做的**：用户主力机（Android 17）装 v1.27.7 走一遍 Shizuku 授权。② **验机 · 真机验收 v1.27.6（最新，Android 17）**（装 v1.27.6 一次覆盖到当前）：**本版重点**——你是 Android 17，装 v1.27.6（targetSdk 37）验边到边 10 屏 + 返回键行为（真 Android 17 行为）；顺带 v1.27.4 的那四条：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
 - **验收**：待真机验的项按版本集中在 `docs/验机清单.md`（每组写「看到什么算过 / 没过」），当前该验哪几组见「下一步」②③；用户明确「最后统一处理」，不催。已通过的结论与 v1.23.33 逐像素证据搬去 `docs/方案存档.md` 的 v1.23.33 节存档，交接条不再复述。
 - **欠账**：无。三笔已结清（GitHub 工单 `#4996458`、安全接口读权限、WebDAV 退场）——正文 2026-12-02 移到 `docs/方案存档.md` 的「欠账三笔结清」节，为给 PLAN 腾 20 KB 钩子空间。
 - 2027 节假日那笔已由 v1.23.22 还清；`check_holiday_horizon.py` 会在 12 月起把 CI、`release.sh`、`handoff.sh` 一起变红，红的时候直接列「怎么办」四处。2028 年安排预计 2027-11 公布，届时照那四处做。
@@ -37,16 +37,11 @@ broadcasts` 记录 `caller=io.github…weekdayalarm uid=10308` → `DELIVERED �
 `com.qualcomm.qti.poweroffalarm.PowerOffAlarmBroadcastReceiver`，`reason: remote app`，无
 Permission Denial。**三种模式在机制上全部成立**，不再是推测。
 
-**本版内容**：
-1. **三种授权模式**（用户 2026-12-05 定）：ADB / ROOT / Shizuku，按可用性依次探测。
-   - **Shizuku**：装了且服务在跑 → 调 `IPackageManager.grantRuntimePermission`，App 内一键授权。
-   - **ROOT**：`su -c pm grant`（仅 root 设备，检测到 `su` 才显示）。
-   - **ADB**：兜底，显示完整命令 + 复制按钮，用户自己去电脑上跑。
-2. **新增「实验功能」页**（`LabActivity`）：设置 → 更多 → 实验功能 → 管理关机闹钟。
-   页内显示：机型支持、授权状态、当前可用模式、总开关、已交给 RTC 的时刻、授权入口。
-3. `settings_power_off_ungranted` 由「未授权」改成「需授权」；点行不再静默，弹框说明三条路。
-4. 命令只在 `PowerOffAlarm.adbCommand()` 拼一份，弹框 / 实验页 / 帮助页三处引用同一来源。
-5. 帮助页、使用说明、README 权限表同步成三种模式的口径。
+**本版内容**：三种授权模式（ADB / ROOT / Shizuku，按可用性依次探测）+ 新增「实验功能」页
+（设置 → 更多 → 实验功能 → 管理关机闹钟）。未授权时点行不再静默，弹框说明三条路并标出可用那条。
+命令只在 `PowerOffAlarm.adbCommand()` 拼一份。**Shizuku 接入踩了四个坑**（provider 的 permission
+必须是 `INTERACT_ACROSS_USERS_FULL`、必须注册 binder listener、反射 `IPackageManager` 被隐藏 API
+拒、`newProcess` 第一个参数是 argv 数组），细节见 `ShizukuSupport` 类注释。
 
 **改哪些文件**：新增 `LabActivity.java` + `activity_lab.xml` + `PowerGrant.java`（三模式入口）；
 `PowerOffAlarm.java`、`SettingsActivity.java`、`activity_more_settings.xml`、`AndroidManifest.xml`、

@@ -70,6 +70,11 @@ def git(*args, binary=False, strip=True):
 class Api:
     def __init__(self, token):
         self.s = requests.Session()
+        # 2026-12-05：绕过环境里的 HTTP(S)_PROXY。
+        # 本机那个代理（192.168.5.9:7890）的 TLS 隧道不稳，走它会报
+        # SSLZeroReturnError / gnutls_handshake failed；直连 api.github.com 反而正常。
+        # 只影响这个进程，不改用户的 shell 环境。
+        self.s.trust_env = False
         self.s.headers.update({
             "Authorization": "Bearer " + token,
             "Accept": "application/vnd.github+json",

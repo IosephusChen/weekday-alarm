@@ -2,9 +2,9 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.11 / 339 已发布**（2026-12-05，Release #469994822）：修关于页「检查更新」标签停在「检查中…」+ 关机闹钟页两处文案返工，2,409,037 字节 / MD5 `a9d7a056…`，全量 **1364 条 / 0 失败 / 3 跳过**。上两版 v1.27.10 / 338（依赖说明补全）、v1.27.9 / 337（入口收拢 + Shizuku 版权）。**关键结论**：`POWER_OFF_ALARM` 在系统里是 `ungrouped`（vendor 没写 permissionGroup），运行时授权框根本不出现它——这才是「点了没反应」的根因，与 targetSdk 无关。**ROOT 那条路一次真机都没跑过**，文档一律标「未验」。**授权能撑过什么（实测）**：覆盖升级不丢、卸载重装才丢。
+- **做到哪**：**v1.27.11 / 339 已发布**（2026-12-05，Release #469994822），之后又落了 5 个提交**未出包**：① 修 `AboutActivity`「检查更新」标签停在「检查中…」；② 关机闹钟页两处文案；③ **tidy**（关机闹钟页 manifest label 从「实验功能」改成 `@string/lab_title`——最近任务/返回栈/崩溃日志显示的是旧名；删死资源 `power_grant_do`；AGENTS 132→129 行）；④ 修 `test.sh`「纯文档改动一条测试都不跑」（现在至少跑 `DocsConsistencyTest`）；⑤ 修 `push.sh` token 只认 `/root`（补 `$HOME`，与 ship/post-push/handoff 对齐）。全量 **1366 条 / 0 失败 / 3 跳过**。**产品底线实测**：澎湃 OS4 零权限下闹钟照响、界面不弹、通知栏空、5 分钟后自动停——与引导页第三页写法完全一致，**无 bug**，详见 `docs/验机清单.md`「零权限下的降级行为」。
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全，末尾按「当前缺什么」排序；子命令见 `bash tools/wda help`。**本机已就绪**：JDK 25 / SDK / token / 签名材料都在 `$HOME`（工具链共享在 `$HOME/toolchain`），新会话不用再装。**跑构建前 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**（fnOS 权限位坑）；纯 git 操作加 `-c safe.directory=/vol1/1000/weekday-alarm`。换机器照 `docs/移交给NAS-Agent.md`；临时沙箱先判 `/workspace/.../.git`，不在才 `git clone https://gh-proxy.com/...`（直连会卡死）再 `tools/setup-env.sh`。
-- **下一步**（**待办只认这一行**；已结项正文在 `docs/方案存档.md`，这里只留没做的）：⓪ **【优先】验机 · 备用机**：Redmi Note 12 Turbo（HyperOS 3.0 / Android 15），无线 adb。**开工**：`adb pair` → `adb connect`（两个端口、每次重启都变；**锁屏会断无线调试**）→ `chmod 644 apk/*.apk` → `adb install -r apk/打工人闹钟-v1.27.11.apk`（**10 秒确认窗**，超时返回 `INSTALL_FAILED_USER_RESTRICTED` 重跑即可）。**本版先看** `docs/验机清单.md` v1.27.11 节——两处文案换过，v1.27.7 节的「✅ 实测」对应**旧句子**。其余按价值：(a) 入口收拢（响铃 → 关机闹钟能进、更多设置无「实验功能」、标题对）；(b) 睡前时刻记忆（设 21:47 → 关提醒 → 滚轮停在 21:47）；(c) 提前通知 / 自动停止降级对齐；(d) 内置补班 vs 请假；(e) 开关真正生效（关掉后关机到点**不响**，要真关机等）；(f) 设置页「响铃」卡末尾说明在小屏压不压得住、站内更新能否拉起安装器。**验完写进对应节**，别只写在对话里。① **【工具】PLAN.md 瘦身**：本版做完一轮（交接条 15.2K → 约 12K），剩余大头是「开工」「别碰」。**必须保住**：`## 交接条`～下一个 `## `、`- **下一步**` 行、清单摘要行、`## 当前方案` 节、`> 状态：` 行。② **主力机（Android 17）验 Shizuku 授权**：v1.27.7 那轮只在备用机验过。③ **README 截图 3 张**，用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等回复的项别替他判断。**改完文档先跑 `tools/check_refs.py`**。**出包闸门拦三件事**：状态须先是 `已批准`、`> 目标版本：` 只准一个数字、出完包自动改「已出包 · 批准已作废」。
+- **下一步**（**待办只认这一行**；已结项正文在 `docs/方案存档.md`）：⓪ **【优先】出包 v1.27.12 / 340**：5 个提交未发，**label 那条是用户可见 bug**（最近任务显示「实验功能」）。走「五处版本号」+ `release.sh` + `ship.sh --from=2`。今天已发 5 版，非用户要求别再破。① **【优先】验机 · 备用机**：Redmi Note 12 Turbo（HyperOS 3.0 / Android 15），无线 adb（`adb pair`→`connect`，两个端口且每次重启都变；**锁屏会断无线调试**；`chmod 644 apk/*.apk` 后 `adb install -r`，**10 秒确认窗**超时返 `INSTALL_FAILED_USER_RESTRICTED` 重跑即可）。**三节要看**：`docs/验机清单.md` v1.27.11 节（两处文案，旧「✅ 实测」对应旧句子）、**零权限降级节**、**label**（划开最近任务看名字）。其余按价值：(a) 入口收拢 (b) 睡前时刻记忆 (c) 提前通知/自动停止降级 (d) 补班 vs 请假 (e) 开关真正生效（要真关机等）(f) 小屏观感。**验完写进对应节**。② **主力机（Android 17）验 Shizuku 授权**。③ **README 截图 3 张**（压到 235 宽、改 alt 与图注）。④ **【小】两处文案**（越界表有详情）：引导页补「5 分钟后自动停」；`about_disclaimer_body` 与引导页口径对齐。**改完文档先跑 `check_refs.py`**。**出包闸门**：状态须 `已批准`、`> 目标版本：` 只准一个数字、出完包自动改「已出包」。
 - **验收**：真机项按版本集中在 `docs/验机清单.md`（每组写「看到什么算过 / 没过」），该验哪几组见「下一步」⓪。用户明确「最后统一处理」，不催。
 - **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。
 - 2027 节假日已由 v1.23.22 还清；`check_holiday_horizon.py` 12 月起会让 CI / `release.sh` / `handoff.sh` 一起红。2028 年安排预计 2027-11 公布。
@@ -34,9 +34,11 @@
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
+**2026-12-05 `wda status` 的「线上」报未知＝本机代理挡 curl（只记录，不改）**：`HTTPS_PROXY` 在 `env` 里，`handoff.sh` 查 `releases/latest` 时 curl TLS 握手失败（exit 35），落到「未知」——**token 没问题**，`env -u HTTP_PROXY -u HTTPS_PROXY` 后同一请求 200 / `v1.27.11`。`push_via_api.py` 早加了 `trust_env=False`，`handoff.sh` 漏了。修法：那两处 curl 加 `--noproxy '*'`。属工具侧，攒批。
+
 **2026-12-05 零权限降级：两处文案可补（只记录，不改）**：用户实测澎湃 OS4 零权限下闹钟响、界面不弹、通知栏空——**三条都与引导页第三页对得上，无文案错误**。可补两处：① 引导页悬浮窗那行加「（这种状态下 5 分钟后自动停）」，代码有兜底（`effectiveRingMinutes` 封顶 5 分钟）但没写出来；② `about_disclaimer_body` 把「权限状态」算进「响不响」的因子里，不如引导页准（那边区分响铃与表现）。均属锦上添花，攒批。全文见 `docs/验机清单.md`「零权限下的降级行为」节。
 
-**2026-12-05 `docs-only` 时本地一条测试都不跑（已修）**：`tools/docs-only-re.sh` 把根 `*.md` 全算纯文档，`test.sh` 原来据此直接 `exit 0`——但 `DocsConsistencyTest` 读 `PLAN.md`、`ChangelogTest` / `WordingTest` 读 `docs/`。当天翻车：`PLAN.md` 瘦身把一个字串改没了，本地判「不用跑测试」、CI 跑全量才红。修：纯文档改动时至少跑 `*DocsConsistencyTest*`（带 `--rerun-tasks`，否则 UP-TO-DATE 是假绿），其余类照旧不跑。反向验证：删光 `PLAN.md` 里的 `tools/handoff.sh` → 红 1 条，恢复 → 绿。
+**2026-12-05 `docs-only` 时本地一条测试都不跑（已修）**：`test.sh` 原来据此直接 `exit 0`，但 `DocsConsistencyTest` 读 `PLAN.md`、`ChangelogTest`/`WordingTest` 读 `docs/`。修：纯文档改动至少跑 `*DocsConsistencyTest*`（须带 `--rerun-tasks`，否则 UP-TO-DATE 是假绿）。反向验证：删光 `PLAN.md` 里的 `tools/handoff.sh` → 红 1 条。
 
 **2026-12-03 全量测试 `java.io.EOFException` 是内存不足（只记录，不改脚本）**：跑全量时机器 3 个 Gradle daemon 吃满 11G 内存（free 只剩 540M），测试 JVM 被 OOM 杀掉、Gradle 报 `java.io.EOFException`、0 条结果。`./gradlew --stop` 停掉多余 daemon（free 回升到 3.4G）后重跑，1354/0/3 正常。**不是代码问题，是资源问题**：跑全量前先 `./gradlew --stop` 清 daemon。
 

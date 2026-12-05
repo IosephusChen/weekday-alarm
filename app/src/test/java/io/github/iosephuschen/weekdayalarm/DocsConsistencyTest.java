@@ -635,6 +635,63 @@ public class DocsConsistencyTest {
                 py.contains("def code_text("));
     }
 
+    /**
+     * `docs/项目状态.md` 的文档索引表必须与实际 docs 目录下的 md 文件一一对应（2026-12-05）。
+     *
+     * <p><b>为什么补这条</b>：2026-12-05 清理 docs 时发现，索引表漏登记了 3 份文件
+     * （`协作细节.md`、`方案存档.md`、`验机清单.md`）——它们早就在仓库里，
+     * 但表里没有，接手的人翻索引会以为不存在。同时删掉 1 份文档后表里还留着它的行，
+     * 指向一个不存在的文件。两个方向的错都只在「有人正好对着 ls 逐行核」时才会被发现。
+     *
+     * <p>索引表是「docs 里有什么、什么时候读」的唯一入口。它一旦漂了，
+     * 后果不是报错，而是**有人找不到该读的文档**——比测试红更难发现。
+     *
+     * <p>判据两个方向都查：表里有而文件没有 = 失效行；文件有而表里没有 = 漏登记。
+     * 新增或删除 docs 文件时必须同步改这张表，否则这里红并列出差集。
+     *
+     * <p>反向验证：删掉表里任一行 → 红并点名该文件；往 docs/ 放一个新 md 不入表 → 红。
+     */
+    @Test
+    public void docsIndexTable_matchesActualFiles() throws Exception {
+        String status = read(new File(docs(), "项目状态.md"));
+
+        // 索引表：连续的 `| \`xxx.md\` | 职责 | 谁看 |` 行。
+        // 只认第一列是反引号包住的 .md 名的行，避免把正文里其它表格算进来。
+        Set<String> indexed = new TreeSet<>();
+        Matcher row = Pattern.compile("(?m)^\\|\\s*`([^`]+\\.md)`\\s*\\|").matcher(status);
+        while (row.find()) indexed.add(row.group(1));
+
+        assertTrue("docs/项目状态.md 里一条 `| `xxx.md` | …` 形式的索引行都没扫到——"
+                + "表格格式可能改了，这条守门已失效", !indexed.isEmpty());
+
+        Set<String> actual = new TreeSet<>();
+        File[] fs = docs().listFiles();
+        assertTrue("读不到 docs/ 目录", fs != null);
+        for (File f : fs) {
+            if (f.isFile() && f.getName().endsWith(".md")) actual.add(f.getName());
+        }
+        assertTrue("docs/ 下一个 md 都没有，路径判断可能出错", !actual.isEmpty());
+
+        Set<String> stale = new TreeSet<>(indexed);
+        stale.removeAll(actual);
+        Set<String> missing = new TreeSet<>(actual);
+        missing.removeAll(indexed);
+
+        List<String> problems = new ArrayList<>();
+        for (String s : stale) {
+            problems.add("  表里有、文件已不存在：" + s + "（删文档时漏删索引行）");
+        }
+        for (String s : missing) {
+            problems.add("  文件存在、表里没登记：" + s + "（新增文档时漏加索引行）");
+        }
+        assertTrue("docs/项目状态.md 的文档索引表与实际文件对不上：\n"
+                        + String.join("\n", problems)
+                        + "\n索引表是「docs 里有什么、什么时候读」的唯一入口，"
+                        + "漂了不会报错，只会让人找不到该读的文档。"
+                        + "\n修法：同步 docs/项目状态.md 那张表（文件 / 职责 / 谁看 三列）",
+                problems.isEmpty());
+    }
+
     private static List<File> javaFiles(File dir) {
         List<File> out = new ArrayList<>();
         File[] fs = dir.listFiles();

@@ -17,20 +17,45 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.11（检查更新 bug + 关机闹钟两处文案）
+## 当前方案 · 发 v1.27.12（关机闹钟 label + 工具侧假绿修复）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-12-05 11:43（再出包须重写方案并重新确认）
-> 目标版本：339（patch 版）
-> 批准：用户 2026-12-05 原话「你手上的任务完成之后，直接出包吧」
+> 状态：**待确认**
+> 目标版本：340（patch 版）
+> 批准：—
 
-**改什么**（三处，全部已落代码）：① `AboutActivity.checkUpdate` 把 `refreshUpdateLabel()`
-提到 `AVAILABLE` 分支前（守门 `AboutActivityTest.checkUpdate_available_clearsCheckingLabelAfterDialogDismissed`）；
-② `lab_tip` 去掉没前提的「闹钟照响」（守门 `SettingsPowerOffTest.labTip_doesNotPromiseRingingWithoutPrecondition`）；
-③ `LabActivity.showGrantGuide` 补「先开 USB 调试」与「授一次就够、覆盖升级不丢」
-（守门 `SettingsPowerOffTest.grantGuide_explainsUsbDebuggingBeforeCommand`）。
+**改什么**（代码 2 处 + 工具 6 处，全部已落代码、已提交、全量绿）：
 
-**不做什么**：不动授权逻辑与广播、不动 `help_s2_b6` 那句 v1.10.1 起的老口径、不动 ROOT 未验路径、不改布局。
+① **用户可见 bug**：`AndroidManifest.xml` 里 `LabActivity` 的 label 还是「实验功能」，
+   而页面标题 v1.27.9 就改成「关机闹钟」了。页面本身看不出来，但**最近任务、系统返回栈、
+   崩溃日志用的都是 label**——那里显示旧名。已改成 `@string/lab_title`，与标题同出处
+   （守门 `SettingsLayoutTest.labActivity_labelUsesSameStringAsTitle`）。
+
+② `AboutActivity.checkUpdate`：查到新版本后关掉弹框，那一行停在「检查中…」。
+   已把 `refreshUpdateLabel()` 提到 `AVAILABLE` 分支前
+   （守门 `AboutActivityTest.checkUpdate_available_clearsCheckingLabelAfterDialogDismissed`）。
+
+③ 关机闹钟页两处文案：`lab_tip` 去掉没前提的「闹钟照响」；`LabActivity.showGrantGuide`
+   补「先开 USB 调试」与「授一次就够、覆盖升级不丢」
+   （守门 `SettingsPowerOffTest` 两条）。
+
+④ **工具侧假绿修复（不占版本内容，但随本版一起发）**：全量单测在 Gradle 判 UP-TO-DATE 时
+   一条不跑却报绿，根因是 `app/build.gradle` 只声明 `inputs.dir(docs)`，测试还读
+   `AGENTS.md`/`PLAN.md`/`version.json`/`android.yml`/`tools/*`。已补声明，五处入口
+   （`wda test`/`test.sh`/`release.sh`/`setup-env.sh`/CI）统一改
+   `cleanTestDebugUnitTest testDebugUnitTest`。新增守门 2 条，反向验证六条全过。
+
+**不做什么**：
+- 不动授权逻辑与广播、不动 ROOT 未验路径、不改任何布局。
+- 不动越界表里记的三笔：`handoff.sh` 的 curl 代理问题（攒批）、引导页「5 分钟后自动停」
+  与 `about_disclaimer_body` 两处文案（攒批）、零权限降级结论（已确认无 bug）。
+- 不新增功能、不动版本号以外的产品行为。
+
+**要动的五处版本号**：`app/build.gradle`（339→340 / 1.27.11→1.27.12）、
+`Changelog.java`（顶部加 Entry）、`docs/更新日志.md`、`docs/打工人闹钟-使用说明.md`、
+`README.md`、`docs/项目状态.md` 首行、`version.json`（`release.sh` 自动生成）。
+
+**出包后要你做的**：真机装一次，重点看**划开最近任务时那个名字**是不是「关机闹钟」
+（这是本版唯一用户可见的变化）。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 

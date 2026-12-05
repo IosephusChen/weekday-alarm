@@ -448,6 +448,41 @@ public class DocsConsistencyTest {
     }
 
     /**
+     * 纯文档改动时，本地 test.sh 至少要跑 DocsConsistencyTest（2026-12-05）。
+     *
+     * <p><b>为什么补这条</b>：2026-12-05 当天翻过车——`PLAN.md` 瘦身时把一个
+     * `DocsConsistencyTest` 依赖的字串改没了，本地 `test.sh` 判「纯文档，不用跑单测」
+     * 直接 exit 0，CI 跑全量才红。判据本身没错（那些文件确实是文档），错在
+     * **「纯文档」不等于「没有测试读它」**：本类读 `PLAN.md` 与 `docs/`，
+     * `ChangelogTest` / `WordingTest` 也读 `docs/`。
+     *
+     * <p>所以纯文档分支必须落到一次真实运行，而不是 exit 0。
+     * 反向验证：把 test.sh 里那句 gradle 调用删掉、恢复 `exit 0`，这条红。
+     */
+    @Test
+    public void docsOnlyBranch_runsDocsConsistencyTest() throws Exception {
+        String sh = read(new File(root(), "tools/test.sh"));
+
+        int at = sh.indexOf("$DOC_ONLY -eq 1");
+        assertTrue("tools/test.sh 里找不到纯文档分支（$DOC_ONLY -eq 1）", at >= 0);
+        int end = sh.indexOf("\nfi", at);
+        assertTrue("纯文档分支没找到结尾 fi", end > at);
+        String branch = sh.substring(at, end);
+
+        assertTrue("纯文档分支必须跑 DocsConsistencyTest——"
+                        + "这些文档有测试在读，一条不跑就是假绿。实际分支："
+                        + branch,
+                branch.contains("--tests '*DocsConsistencyTest*'")
+                        || branch.contains("--tests \"*DocsConsistencyTest*\""));
+        assertTrue("纯文档分支里的 gradle 调用必须带 --rerun-tasks——"
+                        + "任务 UP-TO-DATE 时一条都不跑，结果还是绿的，等于没修。实际："
+                        + branch,
+                branch.contains("--rerun-tasks"));
+        assertTrue("纯文档分支不能直接 exit 0（那正是 2026-12-05 的 bug）",
+                !Pattern.compile("(?m)^\\s*exit 0\\s*$").matcher(branch).find());
+    }
+
+    /**
      * 推送前隐私闸门的入口清单必须是自动发现的，不能退回手工表（2026-11-16）。
      *
      * <p>PUSH_GATE_ENTRIES 只列了 push.sh / push_via_api.py 两个，新增第三条通道

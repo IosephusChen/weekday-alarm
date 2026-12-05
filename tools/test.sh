@@ -139,10 +139,20 @@ if [[ ${#TESTS[@]} -gt 0 ]]; then
 fi
 
 if [[ $FULL -eq 0 && $DOC_ONLY -eq 1 ]]; then
-    echo "-- 不需要跑单测 --"
+    # 2026-12-05：原来这里直接 exit 0，一条测试都不跑。错的。
+    # 「纯文档」不等于「没有测试读它」——DocsConsistencyTest 读 PLAN.md 与 docs/，
+    # ChangelogTest / WordingTest 也读 docs/。当天就翻过车：PLAN.md 瘦身把一个
+    # DocsConsistencyTest 依赖的字串改没了，本地判「不用跑测试」、CI 跑全量才红。
+    # 现在至少跑 DocsConsistencyTest：它几秒钟，专门盯这类「文档与代码对不上」。
+    echo "-- 纯文档改动，只跑文档一致性测试 --"
     echo "  改动的 ${#FILES[@]} 个文件都是纯文档（docs/ 或根目录 *.md，判据与 CI 一致）：${FILES[*]}"
-    echo "  建议：python3 tools/check_refs.py（文档引用）；涉及版本号再跑 python3 tools/check_version.py"
-    exit 0
+    echo "  这些文件有测试在读（DocsConsistencyTest / ChangelogTest / WordingTest），不能一条不跑"
+    # --rerun-tasks 必须给：测试任务 UP-TO-DATE 时一条都不跑，结果是假的绿。
+    ./gradlew testDebugUnitTest --tests '*DocsConsistencyTest*' --rerun-tasks --console=plain
+    rc=$?
+    echo "  其余 ${TOTAL_CLASSES} 个类没跑（它们不读文档）"
+    echo "  另外建议：python3 tools/check_refs.py（文档引用）；涉及版本号再跑 python3 tools/check_version.py"
+    exit $rc
 fi
 
 if [[ $FULL -eq 1 ]]; then

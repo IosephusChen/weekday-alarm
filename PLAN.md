@@ -34,7 +34,7 @@
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
-**2026-12-05 `docs-only` 判据对 `PLAN.md` 不成立（只记录，不改脚本）**：`tools/docs-only-re.sh` 把根 `*.md` 全算纯文档、`test.sh` 据此跳过单测，但 `DocsConsistencyTest` 会读 `PLAN.md` 并要求含 `tools/handoff.sh`。本轮瘦身把该字串改没了——**本地跳过、CI 跑全量才红**（run 47478499160）；`ChangelogTest` / `WordingTest` 读 `docs/` 同理。**改文档时本地的「不用跑测试」不可信**，至少手跑 `*DocsConsistencyTest*`。修法未定，攒批时定。
+**2026-12-05 `docs-only` 时本地一条测试都不跑（已修）**：`tools/docs-only-re.sh` 把根 `*.md` 全算纯文档，`test.sh` 原来据此直接 `exit 0`——但 `DocsConsistencyTest` 读 `PLAN.md`、`ChangelogTest` / `WordingTest` 读 `docs/`。当天翻车：`PLAN.md` 瘦身把一个字串改没了，本地判「不用跑测试」、CI 跑全量才红。修：纯文档改动时至少跑 `*DocsConsistencyTest*`（带 `--rerun-tasks`，否则 UP-TO-DATE 是假绿），其余类照旧不跑。反向验证：删光 `PLAN.md` 里的 `tools/handoff.sh` → 红 1 条，恢复 → 绿。
 
 **2026-12-03 全量测试 `java.io.EOFException` 是内存不足（只记录，不改脚本）**：跑全量时机器 3 个 Gradle daemon 吃满 11G 内存（free 只剩 540M），测试 JVM 被 OOM 杀掉、Gradle 报 `java.io.EOFException`、0 条结果。`./gradlew --stop` 停掉多余 daemon（free 回升到 3.4G）后重跑，1354/0/3 正常。**不是代码问题，是资源问题**：跑全量前先 `./gradlew --stop` 清 daemon。
 

@@ -101,8 +101,12 @@ final class PowerGrant {
         if (!ShizukuSupport.binderAlive()) {
             return new Probe(Mode.SHIZUKU, false, "Shizuku 没在运行，先打开它");
         }
+        // 装了、服务也在跑，就算「可用」——没授权只是多一步（点授权时由
+        // Shizuku.requestPermission 弹它自己的框），不该把整条路判死。
+        // 2026-12-05 实测踩到：判死之后 preferred() 永远落到 ADB，
+        // 用户根本没机会看到 Shizuku 这条路。
         if (!ShizukuSupport.hasPermission()) {
-            return new Probe(Mode.SHIZUKU, false, "还没允许本应用使用 Shizuku");
+            return new Probe(Mode.SHIZUKU, true, "还要在 Shizuku 里允许本应用");
         }
         return new Probe(Mode.SHIZUKU, true, null);
     }
@@ -140,15 +144,16 @@ final class PowerGrant {
         String perm = PowerOffAlarm.PERMISSION;
         switch (mode) {
             case SHIZUKU:
+                // Shizuku 自己的授权（API_V23）必须先拿到，否则后面 transactRemote 会被拒。
+                // 没授权时弹它自己的框；用户点完允许，再回来点一次授权即可。
+                if (!ShizukuSupport.hasPermission()) {
+                    ShizukuSupport.requestPermission();
+                    cb.onResult(false, "已向 Shizuku 申请授权，允许后再点一次「授权」");
+                    return;
+                }
                 runAsync(cb, () -> {
+                    // 让 Shizuku 以 shell 身份跑 pm grant——和用户在电脑上跑 adb 完全等价。
                     String err = ShizukuSupport.grantRuntimePermission(pkg, perm);
-                    if (err != null) {
-                        // 主路径失败再试两个备用接口名 / 反射，都失败才把错误往上抛
-                        err = ShizukuSupport.grantRuntimePermissionAlt(pkg, perm);
-                    }
-                    if (err != null) {
-                        err = ShizukuSupport.grantViaReflection(pkg, perm);
-                    }
                     return new String[]{checkGranted(c), err};
                 });
                 break;

@@ -29,16 +29,28 @@
          这条权限由那颗应用自己定义、protectionLevel 是 dangerous（不是 signature），
          所以可以像普通权限一样在运行时申请。机型上没有那颗应用时，系统会直接忽略这一行。 -->
     <uses-permission android:name="org.codeaurora.permission.POWER_OFF_ALARM" />
+    <!-- 关机闹钟授权三模式之一（v1.27.7）：Shizuku。
+         Shizuku 以 shell 身份运行，而 shell 有 GRANT_RUNTIME_PERMISSIONS，
+         所以它能替本应用调 pm grant。但调用前必须先声明这条权限并取得授权，
+         否则 Shizuku.checkSelfPermission() 恒为拒绝，探测会一直退回 ADB。
+         2026-12-05 真机实测踩到：漏了这行，Shizuku 服务明明在跑，
+         实验功能页仍显示「当前可用：ADB」。 -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
-    <!-- 关机闹钟（v1.26.0）：Android 11+ 的包可见性过滤。
-         PowerOffAlarm.supported() 用 getPackageInfo 探测 vendor 应用，targetSdk 34 下
-         未声明可见性的第三方包会被系统过滤掉，抛 NameNotFoundException → supported()
-         恒 false，整条关机闹钟链路静默关掉——偏偏就发生在装了 vendor 应用的机型上。
-         官方文档「自动可见」列表里没有「自定义权限定义方」这一条，vendor 是否落在设备的
-         forceQueryable 里因机型而异，所以显式声明这一个包名，让探测稳定成立。
-         机型上没装这颗应用时该声明无副作用，supported() 仍返回 false。 -->
+    <!-- 包可见性（Android 11+）。Android 只允许一个 <queries> 元素，所以两件事合在这里。
+         两个包都是「用 getPackageInfo 探测在不在」，targetSdk 37 下未声明可见性的第三方包
+         会被系统过滤掉、探测恒返回 false——而这恰恰发生在真的装了它们的机型上。
+
+         · com.qualcomm.qti.poweroffalarm（v1.26.0）：PowerOffAlarm.supported() 用它判断
+           这台机器有没有关机闹钟能力。官方「自动可见」列表里没有「自定义权限定义方」，
+           设备是否把它列进 forceQueryable 因机型而异（2026-12-05 实测 Redmi Note 12 Turbo
+           的 forceQueryable 里没有它），所以必须显式声明。
+         · moe.shizuku.privileged.api（v1.27.7）：PowerGrant.probeShizuku() 用它判断装没装。
+
+         机型上没装这两个包时，声明无副作用，探测各自返回 false。 -->
     <queries>
         <package android:name="com.qualcomm.qti.poweroffalarm" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -150,6 +162,23 @@
             android:exported="false"
             android:label="实验功能"
             android:parentActivityName=".SettingsActivity" />
+
+        <!-- Shizuku 的 binder 通道（v1.27.7）。这个 ContentProvider 必须自己写进 manifest，
+             shizuku-provider 那个 AAR 的 manifest 里只有一条 meta-data，没有 <provider>——
+             漏了它，Shizuku.pingBinder() 恒 false，探测一直退回 ADB。
+             2026-12-05 真机实测踩到：服务在跑、权限也授了，界面仍显示「当前可用：ADB」。
+             四个属性都不能改：authorities 固定、exported 必须 true（Shizuku 进程要回调）、
+             permission 必须是 INTERACT_ACROSS_USERS_FULL（见 Shizuku-API README）——
+             它挡的是普通应用来调这个 provider，不是给 Shizuku 用的。
+             2026-12-05 实测踩到：这里写成 API_V23 时 Shizuku 推不进 binder，
+             Shizuku.pingBinder() 恒 false，界面一直显示「Shizuku 没在运行」。 -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <service
             android:name=".AlarmService"

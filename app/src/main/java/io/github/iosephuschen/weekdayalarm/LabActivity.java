@@ -104,7 +104,11 @@ public class LabActivity extends AppCompatActivity {
             tvMode.setText(R.string.lab_mode_granted);
         } else {
             PowerGrant.Mode best = PowerGrant.preferred(this);
-            tvMode.setText(getString(R.string.lab_mode_current, modeName(best)));
+            // 把 Shizuku 的两段状态也带上：装了 / 服务活着 / 已授权是三个不同的问题，
+            // 只显示「当前可用：ADB」看不出卡在哪一段。诊断时这一行比翻 logcat 快。
+            String detail = best == PowerGrant.Mode.SHIZUKU
+                    ? "（服务已连接）" : "（" + shizukuDiagnosis() + "）";
+            tvMode.setText(getString(R.string.lab_mode_current, modeName(best)) + detail);
         }
     }
 
@@ -157,6 +161,14 @@ public class LabActivity extends AppCompatActivity {
         if (cm == null) return;
         cm.setPrimaryClip(ClipData.newPlainText("pm grant", PowerOffAlarm.adbCommand(this)));
         Toast.makeText(this, R.string.power_grant_copied, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Shizuku 卡在哪一段：没装 / 服务没连上 / 没授权。三段分开说，别混成一句。 */
+    private String shizukuDiagnosis() {
+        if (!PowerGrant.installed(this, ShizukuSupport.PACKAGE)) return "没装 Shizuku";
+        if (!ShizukuSupport.binderAlive()) return "Shizuku 服务未连接";
+        if (!ShizukuSupport.hasPermission()) return "未在 Shizuku 中授权";
+        return "Shizuku 可用";
     }
 
     private String modeName(PowerGrant.Mode m) {

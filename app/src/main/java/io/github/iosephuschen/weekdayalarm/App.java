@@ -79,6 +79,9 @@ public class App extends Application {
         super.onCreate();
         installCrashLogger();
         ensureChannels(this);
+        // v1.27.7：Shizuku 的 binder 由它进程异步推进来，必须注册 listener 才拿得到。
+        // 没装 Shizuku 时这里什么都不做（内部全 try/catch）。
+        ShizukuSupport.init();
         // 睡前提醒（v0.24.0）：只注册下一条，触发后由 BedtimeReceiver 续订。
         // 放在进程启动时兜底一次，避免「设了提醒但被系统清掉后一直不再注册」。
         BedtimeReminder.reschedule(this);

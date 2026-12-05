@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(338, "1.27.10", "2026/12/05", "依赖说明补全",
+                    "关于页底部不再写「没有第三方依赖」，改成实际依赖",
+                    "README 权限表补上漏掉的 Shizuku 权限",
+                    "权限表守门测试修好：原来漏检非 android.permission 前缀的权限"),
             new Entry(337, "1.27.9", "2026/12/05", "关机闹钟一个入口",
                     "关机闹钟只从「响铃」进，设置里的「实验功能」入口删掉",
                     "说明文字并到关机闹钟页，设置页那行只显示状态",

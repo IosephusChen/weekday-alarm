@@ -22,7 +22,8 @@ import androidx.core.view.WindowInsetsCompat;
  * 边到边生效后它不再「把内容压回栏内」，反而会和手动 inset 抢着加两遍 padding。
  * 所以接线时把根布局的 {@code fitsSystemWindows} 去掉，位移全交给这里。
  *
- * <p>纯 Java、无第三方依赖；判据（base padding + inset）用 {@link #insetPadding}
+ * <p>纯 Java、这个类不依赖第三方库（整个 App 的依赖见 {@code about_license_body}）；
+ * 判据（base padding + inset）用 {@link #insetPadding}
  * 表达，单测直接喂一份 Insets 就能钉住，不用渲真机。
  */
 final class EdgeToEdge {

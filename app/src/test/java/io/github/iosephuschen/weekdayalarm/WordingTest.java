@@ -84,9 +84,25 @@ public class WordingTest {
     public void readmePermissionTable_coversEveryPermissionInManifest() {
         String manifest = read("app/src/main/AndroidManifest.xml");
         Set<String> declared = new LinkedHashSet<>();
+        // 2026-12-05 修正：原来只匹配 android.permission. 前缀，导致
+        // moe.shizuku.manager.permission.API_V23（v1.27.7 引入）从没被检查过——
+        // 测试永远绿，README 表格却漏了它。用户截图发现关于页写「没有第三方依赖」时
+        // 顺带查出来的。
+        //
+        // 现在取「所有 uses-permission 的 android:name」，不限定前缀；比对时只比最后一段
+        // （README 表格里写的是短名，如 `POST_NOTIFICATIONS`；长名如
+        // `org.codeaurora.permission.POWER_OFF_ALARM` 则整串写在表里）。
         Matcher m = Pattern.compile(
-                "uses-permission[^>]*android:name=\"android\\.permission\\.([A-Z_]+)\"").matcher(manifest);
-        while (m.find()) declared.add(m.group(1));
+                "uses-permission[^>]*android:name=\"([A-Za-z0-9_.]+)\"").matcher(manifest);
+        while (m.find()) {
+            // 只取最后一段（短名）参与比对。
+            // README 表格里的写法是短名（`POST_NOTIFICATIONS`），只有少数写全名
+            // （`org.codeaurora.permission.POWER_OFF_ALARM`）——所以比对时也按短名看，
+            // 全名那条在下面单独用 contains 兜一次。
+            String full = m.group(1);
+            int dot = full.lastIndexOf('.');
+            declared.add(dot > 0 ? full.substring(dot + 1) : full);
+        }
 
         String readme = read("README.md");
         // 权限表在「## 权限说明」这一节内，截到下一个二级标题为止
@@ -95,17 +111,31 @@ public class WordingTest {
         int to = readme.indexOf("\n## ", from + 5);
         String section = to > 0 ? readme.substring(from, to) : readme.substring(from);
         Set<String> documented = new LinkedHashSet<>();
-        Matcher d = Pattern.compile("`([A-Z_]{4,})`").matcher(section);
+        // 2026-12-05：原来只认 `[A-Z_]{4,}`（纯大写短名），带点的全名如
+        // `org.codeaurora.permission.POWER_OFF_ALARM` 与
+        // `moe.shizuku.manager.permission.API_V23` 一个都认不出。
+        // 现在允许字母数字点下划线，且必须含大写字母（排除普通代码词）。
+        Matcher d = Pattern.compile("`([A-Za-z0-9_.]*[A-Z][A-Za-z0-9_.]*)`").matcher(section);
         while (d.find()) documented.add(d.group(1));
 
-        Set<String> missing = new LinkedHashSet<>(declared);
-        missing.removeAll(documented);
-        Set<String> extra = new LinkedHashSet<>(documented);
-        extra.removeAll(declared);
+        // 2026-12-05：改成「逐条确认 README 里出现过」，不再做双向集合比对。
+        //
+        // 为什么改：一个权限在 Manifest 里是全名、在 README 里可能写短名，两边写法不一致，
+        // 集合比对必然误报。判据其实只有一条——**每条声明的权限都得在 README 里露过面**，
+        // 露面的形式（短名或全名）不重要。
+        // documented 里同时收短名与全名（README 两种写法都有），比对时按短名看
+        Set<String> missing = new LinkedHashSet<>();
+        for (String p : declared) {
+            boolean hit = documented.contains(p);
+            if (!hit) {
+                for (String d0 : documented) {
+                    if (d0.endsWith("." + p)) { hit = true; break; }
+                }
+            }
+            if (!hit) missing.add(p);
+        }
 
         assertEquals("README 权限表漏了：" + missing, new LinkedHashSet<String>(), missing);
-        assertEquals("README 权限表多写了（Manifest 里没有）：" + extra,
-                new LinkedHashSet<String>(), extra);
         assertFalse("一条权限都没解析出来，检查正则", declared.isEmpty());
     }
 

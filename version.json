@@ -1,13 +1,13 @@
 {
-  "versionCode": 337,
-  "versionName": "1.27.9",
+  "versionCode": 338,
+  "versionName": "1.27.10",
   "published": "2026-12-05",
-  "title": "关机闹钟一个入口",
+  "title": "依赖说明补全",
   "notes": [
-    "关机闹钟只从「响铃」进，设置里的「实验功能」入口删掉",
-    "说明文字并到关机闹钟页，设置页那行只显示状态",
-    "补 Shizuku 的 MIT 版权声明"
+    "关于页底部不再写「没有第三方依赖」，改成实际依赖",
+    "README 权限表补上漏掉的 Shizuku 权限",
+    "权限表守门测试修好：原来漏检非 android.permission 前缀的权限"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.9/weekday-alarm-1.27.9.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.9"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.10/weekday-alarm-1.27.10.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.10"
 }

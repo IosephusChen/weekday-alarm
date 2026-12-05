@@ -63,7 +63,7 @@
 
 ## 下载与安装
 
-**v1.27.9（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.9/weekday-alarm-1.27.9.apk)
+**v1.27.10（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.10/weekday-alarm-1.27.10.apk)
 · [上一版 v1.27.3](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.3/weekday-alarm-1.27.3.apk)
 · [上一版 v1.27.2](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.2/weekday-alarm-1.27.2.apk)
 · [Releases 页](https://github.com/IosephusChen/weekday-alarm/releases)
@@ -85,7 +85,7 @@
 App 备案库，查不到就弹这个提示——系统提示原文里就写着「可能为境外应用、**单机应用**或未履行备案手续」。
 原生 Android 不会弹。本项目单人维护、不收费、不上架，没有做备案；装完照常用。
 
-## 权限说明（14 条）
+## 权限说明（15 条）
 
 | 权限 | 用途 |
 | --- | --- |
@@ -102,6 +102,7 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 | `SCHEDULE_EXACT_ALARM` | 精确闹钟（Android 12–13） |
 | `USE_EXACT_ALARM` | 精确闹钟（Android 13+，闹钟类应用安装时授予） |
 | `REQUEST_INSTALL_PACKAGES` | 站内更新时拉起系统安装器（v1.24.0）。只用来装本应用自己的新版本，装前核对包名、版本号与签名；每次安装都要你亲手点确认，不会静默安装 |
+| `moe.shizuku.manager.permission.API_V23` | Shizuku 的授权（v1.27.7）。只在装了 Shizuku 时用得上：借它的 shell 身份授予下面那条关机闹钟权限。不装 Shizuku 就走 adb 命令，这条权限不起作用 |
 | `org.codeaurora.permission.POWER_OFF_ALARM` | 关机闹钟（v1.26.0）。把「下一次响铃」交给系统的关机闹钟组件，由它写进 RTC，关机后也能把手机叫醒。只在带这个组件的机型上出现，其余机型系统会忽略它。**这条权限在系统里没有权限分组，不会弹授权框**（v1.27.7）：需在设置 → 响铃 → 关机闹钟里用 Shizuku 或 adb 命令授权一次。ROOT 那条代码已写但**没有真机验证过** |
 
 ## 隐私与免责

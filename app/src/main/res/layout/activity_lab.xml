@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 实验功能页（v1.27.7）：设置 → 更多 → 实验功能。
-     目前只有一件事——管关机闹钟。为什么单独成页见 LabActivity 类注释。
+<!-- 关机闹钟页（v1.27.7 建，当时叫「实验功能」；v1.27.9 改名并换入口）：
+     设置 → 响铃 → 关机闹钟。页内只有一件事——管关机闹钟，
+     为什么单独成页见 LabActivity 类注释。
      版式沿用设置页那套（SectionTitle + bg_card + SettingsTitle/Value 行），
      不新造视觉，免得用户以为这是另一个 App。 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"

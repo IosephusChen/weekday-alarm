@@ -155,12 +155,15 @@
             android:label="关于"
             android:parentActivityName=".MainActivity" />
 
-        <!-- 实验功能（v1.27.7）：设置 → 更多 → 实验功能。
-             目前只有关机闹钟一件事。单独成页的理由见 LabActivity 类注释。 -->
+        <!-- 关机闹钟页（v1.27.7 建，当时叫「实验功能」；v1.27.9 改名并换入口）。
+             单独成页的理由见 LabActivity 类注释。
+             2026-12-05 tidy：label 原来还是「实验功能」，页面标题（@string/lab_title）
+             早改成「关机闹钟」了——最近任务、系统返回栈、崩溃日志里都还显示旧名。
+             AGENTS 第三节：同一个入口出现在两页，名字逐字相同。 -->
         <activity
             android:name=".LabActivity"
             android:exported="false"
-            android:label="实验功能"
+            android:label="@string/lab_title"
             android:parentActivityName=".SettingsActivity" />
 
         <!-- Shizuku 的 binder 通道（v1.27.7）。这个 ContentProvider 必须自己写进 manifest，

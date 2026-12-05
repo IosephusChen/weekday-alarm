@@ -31,6 +31,7 @@ import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowSeekBar;
+import java.io.File;
 
 /**
  * 设置页的结构：v0.60.0 分层，v0.82.0 分组重排（T6）。
@@ -79,6 +80,42 @@ public class SettingsLayoutTest {
                         MoreSettingsActivity.intent(ctx(), true), 0));
         assertNotNull(ctx().getPackageManager().resolveActivity(
                 MoreSettingsActivity.intent(ctx(), false), 0));
+    }
+
+    /**
+     * 关机闹钟页的 manifest label 必须和页面标题是同一个出处（2026-12-05）。
+     *
+     * <p>这条是 tidy 时抓到的真 bug：v1.27.9 把页面标题改成了「关机闹钟」，
+     * 但 manifest 里 {@code android:label} 还写着「实验功能」。页面本身看不出问题，
+     * 可最近任务、系统返回栈、崩溃日志用的都是 label——用户在那里看到的是旧名字。
+     * AGENTS 第三节：同一个入口出现在两页，名字逐字相同。
+     *
+     * <p>断言写成「label 引用 @string/lab_title」而不是「label 等于关机闹钟」：
+     * 前者保证标题与 label 是同一个出处，以后改一处两边都对；写死字面量的话，
+     * 下次改标题又会漂。
+     *
+     * <p>反向验证：把 label 改回 {@code "实验功能"}，这条红。
+     */
+    @Test
+    public void labActivity_labelUsesSameStringAsTitle() throws Exception {
+        File f = new File("app/src/main/AndroidManifest.xml");
+        if (!f.isFile()) f = new File("src/main/AndroidManifest.xml");
+        assertTrue("找不到 AndroidManifest.xml，钉子无法生效", f.isFile());
+        String manifest = new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        int at = manifest.indexOf("android:name=\".LabActivity\"");
+        assertTrue("manifest 里找不到 LabActivity", at >= 0);
+        // 只看到这一条 activity 声明结束
+        int end = manifest.indexOf("/>", at);
+        assertTrue(end > at);
+        String block = manifest.substring(at, end);
+
+        assertTrue("关机闹钟页的 label 应引用 @string/lab_title（与页面标题同一个出处），"
+                        + "实际声明：" + block,
+                block.contains("android:label=\"@string/lab_title\""));
+        assertFalse("label 不该再写死「实验功能」——页面 v1.27.9 就改名了，实际：" + block,
+                block.contains("实验功能"));
     }
 
     /** 主页只留 9 项，搬走的行在这一页找不到。 */

@@ -35,9 +35,10 @@
     <string name="settings_power_off_on">已开启</string>
     <string name="settings_power_off_off">已关闭</string>
     <!-- v1.27.7：三条授权路的弹框。标题与按钮文案集中在这里，弹框正文由
-         SettingsActivity.showPowerGrantGuide 按探测结果拼（哪条可用会变）。 -->
+         LabActivity.showGrantGuide 按探测结果拼（哪条可用会变）。
+         2026-12-05 tidy：注释原来指 SettingsActivity.showPowerGrantGuide，
+         v1.27.8 那个方法已搬进 LabActivity。 -->
     <string name="power_grant_title">怎么授权</string>
-    <string name="power_grant_do">立即授权</string>
     <string name="power_grant_copy">复制命令</string>
     <string name="power_grant_copied">命令已复制</string>
     <string name="power_grant_ok">已授权，关机闹钟可以开了</string>

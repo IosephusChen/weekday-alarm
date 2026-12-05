@@ -50,8 +50,9 @@ done
 NAME=$(grep -m1 'versionName' app/build.gradle | sed 's/.*"\(.*\)".*/\1/')
 CODE=$(grep -m1 'versionCode' app/build.gradle | tr -dc '0-9')
 TAG="v$NAME"
-ROOT=$(cd .. && pwd)
-OUT="$ROOT/打工人闹钟-v$NAME.apk"
+# 2026-12-05：与 release.sh 保持一致——包在仓库内 apk/，不在仓库上一级。
+# 上一级在 NAS 上不可写（属主 Iosephus），出包最后一步 cp 会失败。
+OUT="$PWD/apk/打工人闹钟-v$NAME.apk"
 
 need_token() {
     # 2026-11-30：/root 不再是唯一来源，本机 $HOME/.github_token 同等有效（NAS 退场后走它）

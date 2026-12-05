@@ -203,7 +203,13 @@ fi
 
 echo "-- 出包 --"
 ./gradlew assembleRelease --console=plain -q
-OUT_DIR="$(cd .. && pwd)"          # 仓库上一级；不写死 /workspace，换目录解压也能用
+# 2026-12-05：输出到仓库内 apk/，不再写到仓库上一级。
+# 原来写 "$(cd .. && pwd)"，在 NAS 上那个目录属主是 Iosephus、当前用户 Harness 不可写，
+# 出包最后一步 cp 报 Permission denied（全量测试和 lint 都过了，只差复制）。
+# 改成 apk/ 还有两个好处：历史版本本来就都在那儿（v1.27.4~v1.27.6），
+# 且不依赖「仓库放在哪一层」这个假设。
+OUT_DIR="$PWD/apk"
+mkdir -p "$OUT_DIR"
 OUT="$OUT_DIR/打工人闹钟-v$NAME.apk"
 cp app/build/outputs/apk/release/app-release.apk "$OUT"
 cp app/build/outputs/mapping/release/mapping.txt "$OUT_DIR/mapping-v$NAME.txt"

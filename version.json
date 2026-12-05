@@ -1,13 +1,13 @@
 {
-  "versionCode": 336,
-  "versionName": "1.27.8",
+  "versionCode": 337,
+  "versionName": "1.27.9",
   "published": "2026-12-05",
-  "title": "入口收拢，一条旧结论改正",
+  "title": "关机闹钟一个入口，补上 Shizuku 版权",
   "notes": [
-    "关机闹钟只留一个开关入口，在实验功能页",
-    "设置页那行只显示状态，点进去改",
-    "改正旧说法：不开自启动是「重启后闹钟不恢复」，不是「划掉就不响」"
+    "关机闹钟只从「响铃」进，设置里的「实验功能」入口删掉",
+    "说明文字并到关机闹钟页，设置页那行只显示状态",
+    "补 Shizuku 的 MIT 版权声明"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.8/weekday-alarm-1.27.8.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.8"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.9/weekday-alarm-1.27.9.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.9"
 }

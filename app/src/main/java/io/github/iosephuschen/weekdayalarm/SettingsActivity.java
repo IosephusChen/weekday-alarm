@@ -195,8 +195,6 @@ public class SettingsActivity extends AppCompatActivity {
         bind(R.id.row_changelog, v -> startActivity(new Intent(this, ChangelogActivity.class)));
         // v0.87.1：关于——版本、源码、许可、免责、隐私、崩溃日志导出
         bind(R.id.row_about, v -> startActivity(new Intent(this, AboutActivity.class)));
-        // v1.27.7：实验功能（目前只有关机闹钟）。入口在「更多设置」页，与「关于」同一组。
-        bind(R.id.row_lab, v -> startActivity(new Intent(this, LabActivity.class)));
         bind(R.id.row_pin_widget, v -> showPinWidgetDialog());
         // v0.73.4：「本月班表显示闹钟」开关已删——v0.70.1 起闹钟并进标题行不再挤
         // 周次，开关的存在理由没了，用户反馈「没必要」。现在恒定显示，与 4×2 同口径。

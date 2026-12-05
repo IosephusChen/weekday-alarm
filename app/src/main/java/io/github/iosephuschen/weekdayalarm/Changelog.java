@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(337, "1.27.9", "2026/12/05", "关机闹钟一个入口",
+                    "关机闹钟只从「响铃」进，设置里的「实验功能」入口删掉",
+                    "说明文字并到关机闹钟页，设置页那行只显示状态",
+                    "补 Shizuku 的 MIT 版权声明"),
             new Entry(336, "1.27.8", "2026/12/05", "入口收拢，一条旧结论改正",
                     "关机闹钟只留一个开关入口，在实验功能页",
                     "设置页那行只显示状态，点进去改",

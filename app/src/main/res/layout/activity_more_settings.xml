@@ -555,35 +555,11 @@
                                 <TextView style="@style/SettingsChevron" />
                             </LinearLayout>
 
-                            <View style="@style/SettingsDivider" />
-                            <!-- v1.27.7：实验功能。放在这一组最后，紧挨「关于」——
-                                 它和「使用说明 / 关于」同属「了解与调整」而非高频操作。
-                                 不放进「响铃」组：关机闹钟在正常路径下授权一次就再也不管，
-                                 占着高频区会挤掉真正每天用的项。 -->
-                            <LinearLayout
-                                android:id="@+id/row_lab"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:background="?attr/selectableItemBackground"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center_vertical"
-                                android:minHeight="54dp"
-                                android:orientation="horizontal"
-                                android:paddingStart="@dimen/space_16"
-                                android:paddingEnd="14dp"
-                                android:paddingTop="@dimen/space_10"
-                                android:paddingBottom="@dimen/space_10">
+                            <!-- v1.27.7 加过一行「实验功能」，2026-12-05 删掉。
+                                 用户指出：实验功能只有一个内容（关机闹钟），而设置页
+                                 「响铃」卡里已经有「关机闹钟」入口——两个入口通向同一页，
+                                 没必要。现在统一从关机闹钟那行进。 -->
 
-                                <TextView
-                                    style="@style/SettingsTitle"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/lab_entry_title" />
-
-                                <TextView style="@style/SettingsChevron" />
-                            </LinearLayout>
             </LinearLayout>
 
             <!-- 数据与桌面（v0.82.0 由「桌面小组件」+「备份与恢复」合并）：

@@ -43,11 +43,12 @@
     <string name="power_grant_ok">已授权，关机闹钟可以开了</string>
     <string name="power_grant_failed">授权没成功</string>
 
-    <!-- v1.27.7：实验功能页（设置 → 更多 → 实验功能）。只有关机闹钟一件事。
+    <!-- v1.27.7：关机闹钟页（当时叫「实验功能」，入口在更多设置；2026-12-05 改名并换入口）。
          为什么叫「实验功能」见 LabActivity 类注释——它自带「看机型、不保证」的意思。 -->
-    <string name="lab_title">实验功能</string>
-    <string name="lab_entry_title">实验功能</string>
-    <string name="lab_section_power_off">关机闹钟</string>
+    <!-- 2026-12-05：入口从「更多设置」删掉后，这一页只从「响铃 → 关机闹钟」进。
+         页面标题跟着改成「关机闹钟」——叫「实验功能」但里面只有一件事，
+         用户会以为还有别的。分组标题因此不需要了。 -->
+    <string name="lab_title">关机闹钟</string>
     <string name="lab_row_support">这台设备</string>
     <string name="lab_support_yes">支持</string>
     <string name="lab_support_no">不支持</string>
@@ -61,15 +62,13 @@
     <string name="lab_row_armed">已交给系统</string>
     <string name="lab_armed_yes">%1$s</string>
     <string name="lab_armed_no">还没有</string>
-    <string name="lab_tip">关机闹钟由系统里那颗关机闹钟应用执行，本应用只负责把下一次响铃的时间交给它。没授权时关机会不响。</string>
+    <!-- 2026-12-05：原 settings_shutdown_tip 那段并进来（设置页那行改成纯入口后，
+         说明放在入口页没有意义）。两句合成一句，说的还是同一件事：
+         谁在执行、本应用管什么、没授权会怎样、想躲开又不想漏响怎么办。 -->
+    <string name="lab_tip">关机闹钟交给系统执行：本应用只负责把下一次响铃的时间交给它，关机状态下由系统把手机叫醒。没开、没授权或机型不支持时，关机期间不会响；不想被打扰又怕漏响，可以开飞行模式与勿扰，闹钟照响。</string>
     <string name="lab_btn_grant">授权</string>
     <string name="lab_btn_copy">复制命令</string>
     <string name="lab_already_granted">已经授权过了</string>
-    <!-- v1.24.1：关机后第三方 App 不会响——进程没了就没有代码在跑。
-         v1.26.0：上面那一行能开之后，这句改成说清「开了会怎样、没开会怎样」，
-         仍然不承诺结果：那颗 vendor 应用自己也要看机型与 ROM 有没有裁掉。
-         2026-11-14：把「没授权」也列进去，和上面新加的「未授权」对上。 -->
-    <string name="settings_shutdown_tip">关机闹钟交给系统：开了之后，关机状态下到点由系统把手机叫醒。没开、没授权或机型不支持时，关机期间不会响；不想被打扰又怕漏响，可以开飞行模式与勿扰，闹钟照响。</string>
     <string name="settings_volume_label">闹钟音量</string>
     <string name="settings_volume_default">—</string>
     <!-- 滑块左端的量程下限（v1.1.0）。
@@ -188,7 +187,7 @@
     <!-- v1.27.7：改成三种授权路的口径。旧文案说「点了开关没出现授权提示就是系统没开放」，
          2026-12-05 实测证明那句话不准确——系统不是「没开放」，是这条权限没有权限组，
          运行时授权框里根本不出现它；用 Shizuku / ROOT / adb 都能授上。 -->
-    <string name="help_s2_b5">手机彻底关机后，普通闹钟不会响。支持的机型可在设置 → 响铃里打开「关机闹钟」，由系统在关机状态下把手机叫醒。这条权限不会弹授权框（系统里没给它分组），要在设置 → 更多 → 实验功能里用 Shizuku、ROOT 或 adb 命令授权一次；不支持的机型不会响</string>
+    <string name="help_s2_b5">手机彻底关机后，普通闹钟不会响。支持的机型可在设置 → 响铃 → 关机闹钟里打开，由系统在关机状态下把手机叫醒。这条权限不会弹授权框（系统里没给它分组），要在那一页用 Shizuku 或 adb 命令授权一次（ROOT 那条还没真机验过）；不支持的机型不会响</string>
     <string name="help_s2_b6">不想被打扰又要闹钟：开启飞行模式与勿扰，闹钟仍会响，整夜耗电极少</string>
 
     <string name="help_s3_title">临时请假 / 加班</string>
@@ -270,7 +269,9 @@
     <string name="about_update_no_installer">系统里没有可用的安装器，请用浏览器下载后手动安装。</string>
     <string name="about_update_failed_short">检查更新失败，换到 Wi-Fi 再试一次</string>
 
-    <string name="about_license_body">源码公开在 GitHub，可以自由使用、修改、分发。\n\n使用了 AndroidX（Apache License 2.0）。Robolectric 只在开发期跑单元测试，不打包进安装包。\n\n见仓库根目录的 LICENSE 文件。</string>
+    <!-- 2026-12-05：补 Shizuku。v1.27.7 引入后这里一直只写 AndroidX，漏了它——
+         MIT 许可要求保留版权声明，漏写是许可证合规问题，不是文案问题。 -->
+    <string name="about_license_body">源码公开在 GitHub，可以自由使用、修改、分发。\n\n使用了 AndroidX（Apache License 2.0）与 Shizuku API（MIT License，Copyright © 2021 RikkaW，用于借 shell 身份授予关机闹钟权限；不装 Shizuku 也能用 adb 授权）。Robolectric 只在开发期跑单元测试，不打包进安装包。\n\n见仓库根目录的 LICENSE 文件。</string>
 
     <string name="about_disclaimer_body">考试、航班、面试、就医请另设一个备用闹钟。\n\n本应用通过系统闹钟接口触发提醒，实际还能不能响，取决于系统的后台管理策略、厂商省电设置与权限状态。\n\n不上传、不备份到云端。卸载应用或清除数据即永久丢失，换机前请先用「导出配置」存一份。</string>
 

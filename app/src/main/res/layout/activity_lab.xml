@@ -50,13 +50,8 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            style="@style/SectionTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_6"
-            android:layout_marginBottom="@dimen/space_6"
-            android:text="@string/lab_section_power_off" />
+        <!-- 分组标题「关机闹钟」2026-12-05 删掉：页面标题已经是「关机闹钟」，
+             上下两行同一个词，只占高度不说话。 -->
 
         <LinearLayout
             android:layout_width="match_parent"

@@ -252,19 +252,10 @@
 
                 <TextView style="@style/SettingsChevron" />
             </LinearLayout>
-
-            <!-- v1.24.1：把「关机不会响」写在响铃这张卡的末尾，不另起一节。
-                 用户想到关机响铃时正在看响铃设置，放别处等于没有。
-                 v1.26.0：上面那一行能开之后，这句改成指回那一行。 -->
-            <TextView
-                style="@style/SettingsSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingStart="@dimen/space_16"
-                android:paddingTop="@dimen/space_4"
-                android:paddingEnd="@dimen/space_16"
-                android:paddingBottom="@dimen/space_12"
-                android:text="@string/settings_shutdown_tip" />
+            <!-- v1.24.1 加的那段长说明，2026-12-05 移到实验功能页了。
+                 理由：设置页这一行现在只是入口，真正的操作（开关、授权）都在实验页，
+                 把「开了会怎样、没开会怎样」放在入口页，等于让用户在错误的地方读说明。
+                 实验页那张卡的末尾本来就有 lab_tip，这段并进去。 -->
         </LinearLayout>
 
         <!-- ===== 排班与节假日 ===== -->

@@ -753,11 +753,18 @@
                                     android:textColor="@color/ink"
                                     android:textSize="15sp" />
 
+                                <!-- 2026-12-05 修正（用户实测）：原来写「不开的话，划掉 App 后
+                                     闹钟到点不响」——**这句是错的**。App 用的是
+                                     AlarmManager.setAlarmClock，到点由系统的 AlarmManagerService
+                                     直接派发 PendingIntent，不经过 App 进程，所以划掉 App 照样响。
+                                     用户实测确认：只开通知、不开自启动，划掉 App 后到点仍然响。
+                                     自启动真正管的是「开机后能不能收到 BOOT_COMPLETED 重新排程」，
+                                     写这一句才对，也更有用（重启比划掉 App 常见得多）。 -->
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:text="不开的话，划掉 App 后闹钟到点不响。"
+                                    android:text="不开的话，重启手机后闹钟不会自动恢复。"
                                     android:textColor="@color/sub"
                                     android:textSize="11sp" />
 

@@ -34,8 +34,13 @@ final class PermissionGuides {
      * <p>它不是 Android 权限，没有标准 API 能读状态，也没有标准入口——各厂商自己藏了一个页面。
      * 这里按常见 ROM 依次尝试，全都不认（原生 / 三星等）就退回应用详情页。
      *
-     * <p>为什么值得为它写一坨硬编码：小米 / 澎湃默认不给侧载应用自启动，App 被划掉后
-     * 闹钟到点广播直接被丢弃——闹钟「排着但不响」，而用户完全看不出原因。
+     * <p>为什么值得为它写一坨硬编码：小米 / 澎湃默认不给侧载应用自启动，而它影响
+     * <b>开机后能否收到 {@code BOOT_COMPLETED} 重新排程</b>——没开的话，重启手机后
+     * 闹钟不会自动恢复，用户只看到「闹钟没了」却看不出原因。
+     *
+     * <p>2026-12-05 修正：原来这里写「App 被划掉后闹钟到点广播直接被丢弃」——错。
+     * 排程走 {@code AlarmManager.setAlarmClock}，由系统直接派发 {@code PendingIntent}，
+     * 不经过 App 进程，划掉 App 照样响（用户实测确认）。
      */
     static void openAutoStart(Activity activity) {
         String[][] candidates = {

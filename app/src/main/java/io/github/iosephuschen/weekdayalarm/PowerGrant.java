@@ -108,7 +108,7 @@ final class PowerGrant {
 
     static Probe probeShizuku(Context c) {
         if (!installed(c, ShizukuSupport.PACKAGE)) {
-            return new Probe(Mode.SHIZUKU, false, "没装 Shizuku");
+            return new Probe(Mode.SHIZUKU, false, "没有安装");
         }
         if (!ShizukuSupport.binderAlive()) {
             return new Probe(Mode.SHIZUKU, false, "Shizuku 没在运行，先打开它");
@@ -156,7 +156,7 @@ final class PowerGrant {
         String out = exec("/system/bin/sh", "-c", "which su 2>/dev/null || echo none");
         Probe p = (out != null && !out.trim().isEmpty() && !out.contains("none"))
                 ? new Probe(Mode.ROOT, true, null)
-                : new Probe(Mode.ROOT, false, "设备没有 root");
+                : new Probe(Mode.ROOT, false, "设备未 root");
         rootCache = p;
         return p;
     }

@@ -214,4 +214,130 @@ public class AboutActivityTest {
         return new String(java.nio.file.Files.readAllBytes(f.toPath()),
                 java.nio.charset.StandardCharsets.UTF_8);
     }
+
+    // ================= 检查更新：查完之后那一行不能停在「检查中…」（2026-12-05）=================
+
+    /**
+     * 查到新版本、弹框、用户点空白关掉——那一行必须是「vX 可更新」，不能停在「检查中…」。
+     *
+     * <p><b>这是用户 2026-12-05 报的现场</b>：点「检查更新」→ 有新版弹框（对）→ 点空白
+     * 关掉 → 那行仍写「检查中…」，返回再进才正常（{@code onResume} 重刷）。
+     *
+     * <p><b>根因</b>：回调里 {@code AVAILABLE} 分支 {@code showUpdateDialog(); return;}
+     * 直接返回，跳过了 {@code refreshUpdateLabel()}。对话框一关，界面上就只剩开查时
+     * 写进去的「检查中…」——它已经没人会去改了。
+     *
+     * <p><b>为什么这条在旧代码上会红</b>：旧代码在 {@code AVAILABLE} 时提前 return，
+     * 标签保持 {@code about_check_update_checking}；这里断言它等于「v9.9.9 可更新」。
+     *
+     * <p>用 {@link UpdateChecker#setFetchForTest} 换掉网络层，其余（解析、判新、写
+     * Prefs、回调切主线程）全是真代码——要验的正是这一段。
+     */
+    @Test
+    public void checkUpdate_available_clearsCheckingLabelAfterDialogDismissed() {
+        Context ctx = ctx();
+        Prefs.clearKnownUpdate(ctx);
+        // 远程报一个比本地高的版本：AVAILABLE 必走
+        final String body = "{\"versionCode\":" + (BuildConfig.VERSION_CODE + 1)
+                + ",\"versionName\":\"9.9.9\"}";
+        UpdateChecker.setFetchForTest(url -> body);
+        try {
+            AboutActivity a = open();
+            TextView value = a.findViewById(R.id.tv_check_update_value);
+            assertEquals("开查前不该有「可更新」", "", value.getText().toString());
+
+            a.findViewById(R.id.row_check_update).performClick();
+            ShadowLooper.idleMainLooper();
+            // 检查跑在后台线程，回调再 post 回主线程；轮询到标签不再是「检查中…」
+            long deadline = System.currentTimeMillis() + 5000;
+            while (System.currentTimeMillis() < deadline
+                    && ctx.getString(R.string.about_check_update_checking)
+                            .contentEquals(value.getText())) {
+                ShadowLooper.idleMainLooper();
+                try {
+                    Thread.sleep(20);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+
+            assertEquals("查到新版本后那一行应写「v9.9.9 可更新」，不能停在「检查中…」",
+                    "v9.9.9 可更新", value.getText().toString());
+
+            // 弹框确实出来了（不然这条测的就不是用户报的那个现场）
+            Dialog d = ShadowAlertDialog.getLatestDialog();
+            assertNotNull("查到新版本应弹更新框", d);
+            // 用户点空白关掉
+            d.dismiss();
+            ShadowLooper.idleMainLooper();
+
+            assertEquals("关掉弹框后那一行仍是「v9.9.9 可更新」",
+                    "v9.9.9 可更新", value.getText().toString());
+            assertTrue("关掉弹框后那行要能再点——它被 setEnabled(false) 关过一次",
+                    a.findViewById(R.id.row_check_update).isEnabled());
+        } finally {
+            UpdateChecker.resetFetchForTest();
+            Prefs.clearKnownUpdate(ctx);
+        }
+    }
+
+    /**
+     * 查到没更新 / 查失败时，同样不能停在「检查中…」。
+     *
+     * <p>这两条在旧代码上本来就是绿的（它们不走提前 return），留着是为了钉住
+     * 「三种结果都必须自己把标签改掉」——只钉 AVAILABLE 那条，将来谁把刷新
+     * 挪回分支里，另外两条也一起坏。
+     */
+    @Test
+    public void checkUpdate_upToDate_clearsCheckingLabel() {
+        Context ctx = ctx();
+        Prefs.clearKnownUpdate(ctx);
+        UpdateChecker.setFetchForTest(url -> "{\"versionCode\":1,\"versionName\":\"0.0.1\"}");
+        try {
+            AboutActivity a = open();
+            TextView value = a.findViewById(R.id.tv_check_update_value);
+            a.findViewById(R.id.row_check_update).performClick();
+            awaitNotChecking(ctx, value);
+            assertEquals("没更新时值留空", "", value.getText().toString());
+            assertTrue(a.findViewById(R.id.row_check_update).isEnabled());
+        } finally {
+            UpdateChecker.resetFetchForTest();
+        }
+    }
+
+    @Test
+    public void checkUpdate_failed_clearsCheckingLabel() {
+        Context ctx = ctx();
+        Prefs.clearKnownUpdate(ctx);
+        UpdateChecker.setFetchForTest(url -> null);
+        try {
+            AboutActivity a = open();
+            TextView value = a.findViewById(R.id.tv_check_update_value);
+            a.findViewById(R.id.row_check_update).performClick();
+            awaitNotChecking(ctx, value);
+            assertFalse("查失败不该停在「检查中…」",
+                    ctx.getString(R.string.about_check_update_checking)
+                            .contentEquals(value.getText()));
+            assertTrue(a.findViewById(R.id.row_check_update).isEnabled());
+        } finally {
+            UpdateChecker.resetFetchForTest();
+        }
+    }
+
+    /** 等到标签不再是「检查中…」（检查走后台线程 + post 回主线程）。 */
+    private void awaitNotChecking(Context ctx, TextView value) {
+        String checking = ctx.getString(R.string.about_check_update_checking);
+        long deadline = System.currentTimeMillis() + 5000;
+        while (System.currentTimeMillis() < deadline
+                && checking.contentEquals(value.getText())) {
+            ShadowLooper.idleMainLooper();
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+    }
 }

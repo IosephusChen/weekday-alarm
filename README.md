@@ -63,7 +63,7 @@
 
 ## 下载与安装
 
-**v1.27.10（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.10/weekday-alarm-1.27.10.apk)
+**v1.27.11（2026-12-05）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.11/weekday-alarm-1.27.11.apk)
 · [上一版 v1.27.3](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.3/weekday-alarm-1.27.3.apk)
 · [上一版 v1.27.2](https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.2/weekday-alarm-1.27.2.apk)
 · [Releases 页](https://github.com/IosephusChen/weekday-alarm/releases)

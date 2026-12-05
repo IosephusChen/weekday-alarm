@@ -288,6 +288,92 @@ public class SettingsPowerOffTest {
 
     // ================= 工具 =================
 
+    /** 一个视图树里所有文字（弹框或页面都适用），拼成一串便于断言。 */
+    private static String viewText(View root) {
+        StringBuilder sb = new StringBuilder();
+        collectText(root, sb);
+        return sb.toString();
+    }
+
+    private static void collectText(View v, StringBuilder sb) {
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null) sb.append(t).append('\n');
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectText(g.getChildAt(i), sb);
+        }
+    }
+
+    /**
+     * 授权说明框必须说清「照抄命令之前要先开 USB 调试」（2026-12-05 文案返工）。
+     *
+     * <p>原来的正文直接甩一条 {@code adb shell pm grant …}，没说前提。没开 USB 调试的人
+     * 照抄会得到「error: no devices/emulators found」，看起来像命令给错了——而真正要做
+     * 的是先去开发者选项里打开调试。这一步是 ADB 那条路唯一的前置条件，必须写在
+     * 命令前面。
+     *
+     * <p>同时钉住「授完不用再管、覆盖升级也不会丢」这句：它是实测结论（2026-12-05
+     * 覆盖升级权限仍在、卸载重装才丢），不写的话用户会以为每次升级都要来一遍。
+     */
+    @Test
+    public void grantGuide_explainsUsbDebuggingBeforeCommand() {
+        installVendor();
+        LabActivity a = openLab();
+        ShadowDialog.reset();
+
+        a.findViewById(R.id.btn_lab_grant).performClick();
+        ShadowLooper.idleMainLooper();
+
+        List<android.app.Dialog> dialogs = ShadowDialog.getShownDialogs();
+        assertFalse("点授权必须给说明框", dialogs.isEmpty());
+        String text = viewText(dialogs.get(dialogs.size() - 1).getWindow().getDecorView());
+
+        assertTrue("要说明这条权限不会自己弹授权框，实际：" + text,
+                text.contains("授权框"));
+        assertTrue("要给出 ADB 命令，实际：" + text,
+                text.contains("adb shell pm grant"));
+        int usb = text.indexOf("USB 调试");
+        int cmd = text.indexOf("adb shell pm grant");
+        assertTrue("USB 调试这个前提必须写在命令前面，实际：" + text,
+                usb >= 0 && usb < cmd);
+        assertTrue("要说明授权一次就够、升级不用重来，实际：" + text,
+                text.contains("覆盖升级也不会丢"));
+        assertTrue("三条路都要列出来，实际：" + text,
+                text.contains("Shizuku") && text.contains("ROOT") && text.contains("ADB"));
+    }
+
+    /**
+     * 关机闹钟页末尾那段说明不能说「关机也会响」这种没前提的结论。
+     *
+     * <p>2026-12-05 文案返工：原文末尾是「可以开飞行模式与勿扰，闹钟照响」——「闹钟照响」
+     * 只在「这个开关已授权且开着」时才成立；关机闹钟没开的时候关机就是不响。
+     * AGENTS 第三节明令不许写没有前提的「闹钟照响」，这条把它钉住。
+     *
+     * <p>反向验证：把 {@code lab_tip} 改回「闹钟照响」，这条会红。
+     */
+    @Test
+    public void labTip_doesNotPromiseRingingWithoutPrecondition() {
+        installVendor();
+        LabActivity a = openLab();
+
+        String tip = ((TextView) a.findViewById(R.id.tv_lab_armed))
+                .getText().toString();  // 先确认这一页起得来
+        assertNotNull(tip);
+        String page = viewText(a.getWindow().getDecorView());
+        // 这段文案在布局里以 @string/lab_tip 引用，页面上就能读到
+        String labTip = app.getString(R.string.lab_tip);
+        assertTrue("页面上应出现那段说明，实际：" + page, page.contains(labTip));
+
+        assertFalse("不许出现没有前提的「闹钟照响」，实际：" + labTip,
+                labTip.contains("闹钟照响"));
+        assertTrue("要说清关机期间什么时候不会响，实际：" + labTip,
+                labTip.contains("不会响"));
+        assertTrue("飞行模式那句要限定在普通闹钟上，实际：" + labTip,
+                labTip.contains("普通闹钟"));
+    }
+
     /** 只挑发给 vendor 的广播——系统里还有别的。 */
     private List<Intent> vendorBroadcasts() {
         List<Intent> mine = new ArrayList<>();

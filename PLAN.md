@@ -7,7 +7,7 @@
   ① 先判 `/workspace/weekday-alarm/.git`：在就 `git checkout main && git pull --rebase`，不在才 `git clone https://gh-proxy.com/https://github.com/IosephusChen/weekday-alarm.git`；然后 `cd weekday-alarm && bash tools/setup-env.sh`（补 JDK 检查、身份、local.properties、Android SDK，最后跑单测，只补缺的，实测 18.2 秒装完 SDK）。直连 github.com 会卡死，别试。
   ② 凭据（**2026-12-03 起本地模式，无 NAS**）：`tools/set-access.sh` / `tools/nas.sh` 已删除。GitHub PAT 放 `$HOME/.github_token`（600，可从 `~/keys/github-token.txt` 复制：`cp ~/keys/github-token.txt $HOME/.github_token && chmod 600`）；签名材料只在出包时 `tools/fetch-keys.sh` 从本机 `~/keys` 取。不用再向用户要 NAS 账号。
   ③ `bash tools/wda status`（就是 `tools/handoff.sh`）：HEAD、远端差、版本、凭据与签名密钥在不在、清单进度、本交接条、上次测试一次看全；末尾按「当前缺什么」排好序给「下一步」。不用再翻三个文件。**本机环境已就绪**（JDK 25 在 `$HOME/toolchain/jdk/25`、SDK 在 `$HOME/toolchain/android-sdk`、token 在 `~/.github_token`、签名材料在 `~/keys`；2026-12-03 起工具链全部共享到 `$HOME/toolchain`，旧 `~/jdk`(JDK20)/`~/android-sdk` 已删），新会话不用再装；**DSH 权限档不必给 Full Access**（2026-12-02 起构建缓存在工作区，`tools/wda-env.sh` 自愈；Workspace Write 够用）；其余子命令 `check` / `test` / `release` / `ship` / `push` 见 `bash tools/wda help`。**跑构建前先 `chmod -R u+rwX .` 并 `export LANG=C.utf8`**，否则会撞上 fnOS 权限位那个坑（见越界表 2026-11-30 那三条）。 纯 git 操作（`status`/`log`/`show`）在这块盘上会报 `dubious ownership`，在命令前加 `git -c safe.directory=/vol1/1000/weekday-alarm …`。
-- **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **【bug · 待修】关于页检查更新后标签停在「检查中…」**（2026-12-05 用户报，**明说留下个会话修，别当场动**）：点「检查更新」→ 有新版弹出更新框（对）；**点空白关掉弹框**后那行仍是「检查中…」，返回再进才显示「v1.27.10 可更新」。**根因已定位**（`AboutActivity.checkUpdate` 回调）：`if (result == AVAILABLE) { showUpdateDialog(); return; }` 直接 return，跳过 `refreshUpdateLabel()`；返回再进时 `onResume` 重刷才正常。**同一处第二面**：`row.setEnabled(true)` 也被 return 跳过——弹框关掉后那行仍 disabled，再点没反应。**修法**：把 `row.setEnabled(true)` 与 `refreshUpdateLabel()` 提到 AVAILABLE 分支之前。**验证**：Robolectric 起 AboutActivity + mock AVAILABLE，断言弹框出现后标签不是「检查中…」且 `row_check_update.isEnabled()` 为 true；反向验证：删掉刷新那行必须红。⓪ **【下个会话优先做】验机 · 备用机已就位**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）接在 NAS 上走无线 adb。**开工两步**：① `adb pair` → `adb connect`（端口每次重启都变，「配对」与「连接」是两个端口；**锁屏会断无线调试**，让用户亮屏或调长锁屏时间）；② `chmod 644 apk/*.apk` 后 `adb install -r apk/打工人闹钟-v1.27.9.apk`（**10 秒安装确认窗口**，超时返回 `INSTALL_FAILED_USER_RESTRICTED`，不是权限问题，重跑即可）。**按价值排序**：**(a) v1.27.9 入口收拢**（本版重点，5 分钟）：设置 → 响铃 → 关机闹钟能进；更多设置里**没有**「实验功能」那行；标题是「关机闹钟」；关于页许可里有 Shizuku（MIT, RikkaW）。**(b) v1.27.4 睡前时刻记忆**：设 21:47 → 关掉睡前提醒 → 再点「其他时间」滚轮停在 21:47。**(c) 提前通知 / 自动停止降级对齐**：设「不提前」「不自动停」时行尾不该还挂分钟数。**(d) 内置补班 vs 请假**：同一天既补班又请假时格子按请假显示。**(e) v1.27.0 开关真正生效**：关掉开关后关机等一次到点**不响**——开关生效的唯一硬判据，要真关机等。**(f) 观感两项**：设置页「响铃」卡末尾说明在小屏是否压得住、站内更新能否拉起安装器。**验完写进 `docs/验机清单.md` 对应节**（「✅ 实测 + 证据」或「❌ 看到什么」），别只写在对话里。① **【工具】PLAN.md 瘦身**（2026-12-05 用户同意；已顶格，改一行都卡）：占用：下一步 5.6K、越界表 4.7K、别碰 2.5K、开工 2.4K。**做法**：已发方案节移到 `docs/方案存档.md`（本就是归档处）；越界表里已修的条目（CI 三红、EOFException 等）移走，只留未决。**必须保住**（有检查依赖）：`## 交接条`～下一个 `## `（handoff 整段打印）、`- **下一步**` 行、清单摘要行、`## 当前方案` 节、`> 状态：` 行。**目标** ≤12 KB；**验证** `wda check` 全绿 + `wda status` 正常。② ~~D~~ 已落地（2026-12-02，`tools/wda-env.sh`，新会话不必切 Full Access）；① ~~验机 · adb 验关机闹钟~~ **已结（2026-12-05）**：根因不是「系统未开放」，而是 `POWER_OFF_ALARM` 在系统里是 `ungrouped`（vendor 没写 permissionGroup），运行时授权框不出现它。已随 v1.27.7 加 Shizuku / ROOT / adb 三条授权路，真机验证通过（Redmi Note 12 Turbo / HyperOS 3.0）。`forceQueryable` 也查了：**不含** `com.qualcomm.qti.poweroffalarm`，证明 v1.27.4 加的 `<queries>` 声明是必需的。**剩下要做的**：用户主力机（Android 17）装 v1.27.7 走一遍 Shizuku 授权。② **验机 · 真机验收 v1.27.6（最新，Android 17）**（装 v1.27.6 一次覆盖到当前）：**本版重点**——你是 Android 17，装 v1.27.6（targetSdk 37）验边到边 10 屏 + 返回键行为（真 Android 17 行为）；顺带 v1.27.4 的那四条：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
+- **下一步**（**待办只认这一行**：handoff.sh 无阻塞项时也是指回这里；别处的待办要么是它的摘要、要么是历史存档，对不上以这里为准。2026-11-15 整理成编号组，按优先级）：⓪ **【攒批 · 待发版】2026-12-05 这批**（已提交、**未出包**；今天已发 4 版，按 AGENTS 第七节「禁止一天发多个版」攒到下一版）：①「检查更新」标签停在「检查中…」已修；② 关机闹钟页 `lab_tip` + 授权弹框两处文案返工。下一版开工先跑全量、升 1.27.11 / 339、真机再看这两处。⓪ ~~**关于页检查更新后标签停在「检查中…」**~~ **已修（2026-12-05）**：`AVAILABLE` 分支提前 return，跳过 `refreshUpdateLabel()`，弹框一关那行就没人再改。已把刷新提到分支之前，`AboutActivityTest.checkUpdate_available_clearsCheckingLabelAfterDialogDismissed` 钉住（反向验证：挪回去 → 红 1 条）。**交接条原先写的「第二面 `row.setEnabled` 也被跳过」不成立**——它本来就在分支之前。新增 `UpdateChecker.setFetchForTest` 测试缝，单测不联外网。⓪ **【下个会话优先做】验机 · 备用机已就位**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）接在 NAS 上走无线 adb。**开工两步**：① `adb pair` → `adb connect`（端口每次重启都变，「配对」与「连接」是两个端口；**锁屏会断无线调试**，让用户亮屏或调长锁屏时间）；② `chmod 644 apk/*.apk` 后 `adb install -r apk/打工人闹钟-v1.27.9.apk`（**10 秒安装确认窗口**，超时返回 `INSTALL_FAILED_USER_RESTRICTED`，不是权限问题，重跑即可）。**按价值排序**：**(a) v1.27.9 入口收拢**（本版重点，5 分钟）：设置 → 响铃 → 关机闹钟能进；更多设置里**没有**「实验功能」那行；标题是「关机闹钟」；关于页许可里有 Shizuku（MIT, RikkaW）。**(b) v1.27.4 睡前时刻记忆**：设 21:47 → 关掉睡前提醒 → 再点「其他时间」滚轮停在 21:47。**(c) 提前通知 / 自动停止降级对齐**：设「不提前」「不自动停」时行尾不该还挂分钟数。**(d) 内置补班 vs 请假**：同一天既补班又请假时格子按请假显示。**(e) v1.27.0 开关真正生效**：关掉开关后关机等一次到点**不响**——开关生效的唯一硬判据，要真关机等。**(f) 观感两项**：设置页「响铃」卡末尾说明在小屏是否压得住、站内更新能否拉起安装器。**验完写进 `docs/验机清单.md` 对应节**（「✅ 实测 + 证据」或「❌ 看到什么」），别只写在对话里。① **【工具】PLAN.md 瘦身**（2026-12-05 用户同意；已顶格，改一行都卡）：占用：下一步 5.6K、越界表 4.7K、别碰 2.5K、开工 2.4K。**做法**：已发方案节移到 `docs/方案存档.md`（本就是归档处）；越界表里已修的条目（CI 三红、EOFException 等）移走，只留未决。**必须保住**（有检查依赖）：`## 交接条`～下一个 `## `（handoff 整段打印）、`- **下一步**` 行、清单摘要行、`## 当前方案` 节、`> 状态：` 行。**目标** ≤12 KB；**验证** `wda check` 全绿 + `wda status` 正常。② ~~D~~ 已落地（2026-12-02，`tools/wda-env.sh`，新会话不必切 Full Access）；① ~~验机 · adb 验关机闹钟~~ **已结（2026-12-05）**：根因不是「系统未开放」，而是 `POWER_OFF_ALARM` 在系统里是 `ungrouped`（vendor 没写 permissionGroup），运行时授权框不出现它。已随 v1.27.7 加 Shizuku / ROOT / adb 三条授权路，真机验证通过（Redmi Note 12 Turbo / HyperOS 3.0）。`forceQueryable` 也查了：**不含** `com.qualcomm.qti.poweroffalarm`，证明 v1.27.4 加的 `<queries>` 声明是必需的。**剩下要做的**：用户主力机（Android 17）装 v1.27.7 走一遍 Shizuku 授权。② **验机 · 真机验收 v1.27.6（最新，Android 17）**（装 v1.27.6 一次覆盖到当前）：**本版重点**——你是 Android 17，装 v1.27.6（targetSdk 37）验边到边 10 屏 + 返回键行为（真 Android 17 行为）；顺带 v1.27.4 的那四条：设置页未授权时看「未授权」是否出现且不挤、授权后是否消失；帮助页第 2 节第 5 条是新口径；安装包约 2.4 MB（2,439,335 字节）。**本版新增一条**：设 21:47 → 关掉睡前提醒 → 再进来点「其他时间」，滚轮停在 21:47、最后一张卡显示「其他时间 · 21:47」。顺便把 v1.27.2 的备份 / 换机恢复项与 v1.27.1 的开关项一起看：恢复后关机闹钟仍能挂上、关掉开关后关机不响。③ **验机 · 观感与遗留两项**：设置页「响铃」卡末尾那条说明在小屏是否压得住（v1.24.1 遗留观感项）；站内更新能否真的拉起安装器（v1.24.0 遗留，签名口径只在真机有意义）。这两项都要看屏幕，看不到就别改、也不催。④ **验机 · v1.27.4 已带的三处回归**（原写「下一版」，11-17 出包后成立）：修 8 处 bug 里 App 侧三处（提前通知 / 自动停止的降级对齐、远程放假否定内置补班、`queries` 包可见性声明）已随 v1.27.4 到手机，验机项见 `docs/验机清单.md` 的 v1.27.4 节；`queries` 那条与 ① 的 adb 同一趟看。⑤ **README 截图 3 张**（首页上班日 / 设置 / 本月小组件 4×4 或 4×3），用户给图后压到 235 宽、改文件名、更新 alt 与图注。等真机 / 等用户回复的项一律别替他判断。历史验收项集中在 `docs/验机清单.md`（按版本分节），用户明确「最后统一处理」，不催。**工具侧**：`check_refs.py` / `check_holiday_horizon.py` 接在 `release.sh` 与 CI 里，改完文档先跑前者；文档里的 `文件:行号#锚点` 指不准会直接红。**出包闸门会拦三件事**：方案节状态必须先是 `状态：**已批准**`、`> 目标版本：` 那行**只准出现版本号一个数字**、出完包脚本自己改成「已出包 · 批准已作废」。
 - **验收**：待真机验的项按版本集中在 `docs/验机清单.md`（每组写「看到什么算过 / 没过」），当前该验哪几组见「下一步」②③；用户明确「最后统一处理」，不催。已通过的结论与 v1.23.33 逐像素证据搬去 `docs/方案存档.md` 的 v1.23.33 节存档，交接条不再复述。
 - **欠账**：无。三笔已结清（GitHub 工单 `#4996458`、安全接口读权限、WebDAV 退场）——正文 2026-12-02 移到 `docs/方案存档.md` 的「欠账三笔结清」节，为给 PLAN 腾 20 KB 钩子空间。
 - 2027 节假日那笔已由 v1.23.22 还清；`check_holiday_horizon.py` 会在 12 月起把 CI、`release.sh`、`handoff.sh` 一起变红，红的时候直接列「怎么办」四处。2028 年安排预计 2027-11 公布，届时照那四处做。
@@ -20,9 +20,19 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 无（v1.27.10 已发，方案正文见 `docs/方案存档.md`）
+## 当前方案 · 发 v1.27.11（检查更新 bug + 关机闹钟两处文案）
 
-> 状态：（空 · 下轮改动前重写本节）
+> 状态：**已批准**
+> 目标版本：339（patch 版）
+> 批准：用户 2026-12-05 原话「你手上的任务完成之后，直接出包吧」
+
+**改什么**（三处，全部已落代码）：① `AboutActivity.checkUpdate` 把 `refreshUpdateLabel()`
+提到 `AVAILABLE` 分支前（守门 `AboutActivityTest.checkUpdate_available_clearsCheckingLabelAfterDialogDismissed`）；
+② `lab_tip` 去掉没前提的「闹钟照响」（守门 `SettingsPowerOffTest.labTip_doesNotPromiseRingingWithoutPrecondition`）；
+③ `LabActivity.showGrantGuide` 补「先开 USB 调试」与「授一次就够、覆盖升级不丢」
+（守门 `SettingsPowerOffTest.grantGuide_explainsUsbDebuggingBeforeCommand`）。
+
+**不做什么**：不动授权逻辑与广播、不动 `help_s2_b6` 那句 v1.10.1 起的老口径、不动 ROOT 未验路径、不改布局。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
@@ -30,7 +40,7 @@
 
 **2026-12-03 与 weld 共用 `GRADLE_USER_HOME` → 不能同时构建（用户已确认，2026-12-03 记入 docs/恢复说明.md 第十节）**：`$HOME/toolchain/gradle-home` 两项目共用；`./gradlew --stop` 按 Gradle 版本生效、不分项目，会停掉两边所有 daemon；一个 daemon 同时只跑一个构建。并发会互相打断（`stop command received` / `EOFException`）。**要并发必须给其中一个项目单独的 `GRADLE_USER_HOME`**。判据是内存：可用 <1G 开始互相干扰，4.9G+ 并发也能过。跑全量前 `--stop` 时先确认 weld 没在构建。
 
-**2026-12-03 CI 连红三次：测试漏写 `@Config`（已修，判据换成会自己红的那条）**：targetSdk 升 37 后 `SystemSurfaceNightTest.systemSurfaceFiles_useNightlessTokens`（唯一没写 `@Config` 的方法）跟随 targetSdk 去现拉 API37 构件（248MB），CI 拉不到 → `SocketException`，整类沙箱起不来；**本地永远绿**（缓存里已有 17）。修：该法加 `@Config(sdk = 34)`。**旧判据 `grep -q @Config $f` 只查文件级，一个文件有一处就过**，所以潜伏了一整版——换成 `tools/check_test_config.py`（逐方法，带 `--self-test`），接在 `wda check` / `release.sh` / CI 三处。全过程与三态反向验证见 `docs/方案存档.md`。
+**2026-12-03 CI 连红三次：测试漏写 `@Config`（已修）**：判据已换成 `tools/check_test_config.py`（逐方法），接在 `wda check` / `release.sh` / CI 三处。全过程见 `docs/方案存档.md`。
 
 - **2026-11-13 `release.sh` 闸门误命中（已破例修掉）**：A 把 PLAN 里的真实状态行搬走后，闸门仍报「ok 已批准」，
   因为旧写法 `grep -qF '状态：**已批准**'` 匹配的是交接条里那句说明文字。不修就等于这轮瘦身顺手把出包闸门废了，
@@ -43,18 +53,10 @@
   中文文件名（报 `docs/????.md` 不存在），跑 Gradle 要 `export LANG=C.utf8`
   （2026-12-02 起由 `tools/wda-env.sh` 统一设，只需 chmod）。
   **成因未确认**，不猜；等它再咬人再出方案。
-- **2026-11-30 `handoff.sh` 有 token 却没装 `gh`，「线上」报成未知（2026-12-02 已修）**：
-  `tools/handoff.sh` 原来把查 `releases/latest` 整段包在 `command -v gh` 里；本机 `gh` 未安装，
-  于是落到「未知（无 token 或网络不通）」。实测 token 可用、`curl` 直查 `api.github.com` 得
-  `v1.27.4`——不是网络问题，是脚本只认 `gh` 一个入口。修法：没 `gh` 但 `curl` 与 token 都在时
-  直接打 `api.github.com`，仍然只认 `vX.Y.Z` 这种真 tag。
+- **2026-11-30 `handoff.sh` 有 token 却没装 `gh`（2026-12-02 已修）**：改成没 `gh` 时用 `curl` 直查 `api.github.com`，仍只认 `vX.Y.Z` 真 tag。
 - **2026-12-02 `./gradlew --tests` 跑定向会把「上次测试」基线清掉（只记录，不改脚本）**：
   Gradle 每次跑 `testDebugUnitTest` 都会清空 `app/build/test-results/`，只留这次跑到的类；
   `handoff.sh` 的「上次测试」按 XML 现算，于是定向跑完基线就从 1350 变成那几条（2026-12-02
   实测：反向验证只跑 1 个类，基线变 4 条，补跑全量才恢复）。**日常迭代照旧可以定向**，但那不是
   基线；要可信的基线就跑一次全量。
-- **2026-11-30 交接条「1349 条」与 `wda status`「1350 条」对不上（只记录，不改数字）**：
-  交接条「做到哪」写的是 v1.27.4 出包当次（11-17）的全量 1349 条，`tools/wda status` 记的
-  上次测试是 1350 条。差的那 1 条应是 11-17 之后新增的测试，但没在交接条留痕；**具体是哪条
-  未定位**（要跑全量才看得出，跑之前先解决权限档，见交接条「开工」）。发版数字以当次
-  `release.sh` 输出为准，交接条那处回不回填等发版时一并定。
+- ~~2026-11-30 交接条「1349 条」与 `wda status`「1350 条」对不上~~ **已自然消解**：条数以 `release.sh` 当次输出为准，交接条不再写死。

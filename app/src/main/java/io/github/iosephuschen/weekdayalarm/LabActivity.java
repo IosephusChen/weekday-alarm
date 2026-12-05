@@ -170,11 +170,27 @@ public class LabActivity extends AppCompatActivity {
      * 可用的那条直接给按钮点一下执行；不可用的写明原因，不让人白点。
      *
      * <p>ADB 那条永远是兜底——它不依赖设备上装了什么，只要求用户有台电脑。
+     *
+     * <p><b>只有 ADB 这条路会走到这里</b>（{@link #doGrant} 里 Shizuku / ROOT 都直接
+     * 执行了），所以末尾那段「在电脑上执行」写的就是 ADB 这条路，不用再按模式分支。
+     *
+     * <p>2026-12-05 文案返工（用户看图后要求），三处改动：
+     * <ol>
+     *   <li>第一段原来写「由系统里那颗关机闹钟应用定义，但它没有登记权限分组」——
+     *       「权限分组」是系统内部说法，用户读不懂，而且「那颗」很拗口。改成直接说
+     *       结果：系统不会弹框，所以点了没反应。至于「为什么」，用户不需要知道
+     *       是 vendor 没写 permissionGroup；</li>
+     *   <li>三条路后面原来直接接命令，没说这条路的前提。照抄命令的人多半没开
+     *       USB 调试，`adb` 直接报「未找到设备」，看起来像命令给错了；</li>
+     *   <li>补一句「授一次就够，升级不用再授」——这是实测过的结论（覆盖升级不丢、
+     *       卸载重装才丢），写在最前面能省掉「以后每次升级都要来一遍吗」这个疑问。</li>
+     * </ol>
      */
     private void showGrantGuide(PowerGrant.Probe[] probes, PowerGrant.Mode best) {
         StringBuilder sb = new StringBuilder();
-        sb.append("这条权限由系统里那颗关机闹钟应用定义，但它没有登记权限分组，"
-                + "所以系统不会为它弹出授权框——这就是点了开关没反应的原因。\n\n");
+        sb.append("系统不为这条权限弹授权框（它没被归进任何权限组），所以点开关没有反应——"
+                + "不是开关坏了。要手动授一次，三条路选一条就行；授完不用再管，"
+                + "以后覆盖升级也不会丢。\n\n");
 
         for (PowerGrant.Probe p : probes) {
             sb.append("· ").append(PowerGrant.name(p.mode));
@@ -187,7 +203,8 @@ public class LabActivity extends AppCompatActivity {
             sb.append('\n');
         }
 
-        sb.append("\n在电脑上执行这条命令：\n").append(PowerOffAlarm.adbCommand(this));
+        sb.append("\nADB 这条路要一台电脑：手机先在「开发者选项」里打开 USB 调试并连上电脑，"
+                + "再执行：\n").append(PowerOffAlarm.adbCommand(this));
 
         RoundedDialog.Builder b = new RoundedDialog.Builder(this);
         b.setView(DialogKit.messageView(this,

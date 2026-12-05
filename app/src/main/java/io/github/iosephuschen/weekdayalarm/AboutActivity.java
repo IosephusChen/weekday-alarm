@@ -168,11 +168,14 @@ public class AboutActivity extends AppCompatActivity {
             // 后面既要刷视图又要弹对话框，不判就是 BadTokenException。
             if (isFinishing() || isDestroyed()) return;
             row.setEnabled(true);
+            // 2026-12-05：先刷这一行，再决定要不要弹框。
+            // 原来这行在 AVAILABLE 分支之后，而那个分支直接 return——用户点空白把
+            // 更新框关掉，那一行就一直停在「检查中…」，退出重进才由 onResume 刷回来。
+            refreshUpdateLabel();
             if (result == UpdateChecker.Result.AVAILABLE) {
                 showUpdateDialog();
                 return;
             }
-            refreshUpdateLabel();
             if (result == UpdateChecker.Result.UP_TO_DATE) {
                 // A5（2026-11-10）：原来压在底部版本 / MIT 许可小字上，改应用内提示条
                 Hint.show(this,

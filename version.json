@@ -1,13 +1,13 @@
 {
-  "versionCode": 338,
-  "versionName": "1.27.10",
+  "versionCode": 339,
+  "versionName": "1.27.11",
   "published": "2026-12-05",
-  "title": "依赖说明补全",
+  "title": "检查更新与文案",
   "notes": [
-    "关于页底部不再写「没有第三方依赖」，改成实际依赖",
-    "README 权限表补上漏掉的 Shizuku 权限",
-    "权限表守门测试修好：原来漏检非 android.permission 前缀的权限"
+    "修：查到新版本后关掉弹框，那一行停在「检查中…」",
+    "关机闹钟页说明改写：关机期间不响的条件说全",
+    "授权说明补上「先开 USB 调试」与「授一次就够」"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.10/weekday-alarm-1.27.10.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.10"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.11/weekday-alarm-1.27.11.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.11"
 }

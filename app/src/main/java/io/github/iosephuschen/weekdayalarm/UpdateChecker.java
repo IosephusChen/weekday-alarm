@@ -345,8 +345,30 @@ public final class UpdateChecker {
         return info != null && info.versionCode > installed;
     }
 
+    /**
+     * 测试用的抓取替身（{@code null} = 真走网络）。
+     *
+     * <p>为什么要这个口子：{@code checkBlocking} 的两个源都是外网地址，单测里既不能
+     * 联外网（CI 上必挂、本地也不该依赖网络），又要验「查完之后界面是什么样」。
+     * 只把 {@code fetch} 一层换掉，上层的解析、判新、写 Prefs、回调全是真的——
+     * 要验的正是那段。
+     */
+    private static volatile java.util.function.Function<String, String> fetchForTest;
+
+    /** 装一个抓取替身（仅供测试）。返回 {@code null} 表示这个源失败。 */
+    static void setFetchForTest(java.util.function.Function<String, String> f) {
+        fetchForTest = f;
+    }
+
+    /** 撤掉替身，恢复真网络（仅供测试）。 */
+    static void resetFetchForTest() {
+        fetchForTest = null;
+    }
+
     /** 拉一个源；失败返回 null 并把原因写进 {@link #lastFailure}。 */
     private static String fetch(Context ctx, String url, int connectMs, int readMs) {
+        java.util.function.Function<String, String> stub = fetchForTest;
+        if (stub != null) return stub.apply(url);
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(url).openConnection();

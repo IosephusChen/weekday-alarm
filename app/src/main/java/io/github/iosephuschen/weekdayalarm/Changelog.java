@@ -55,6 +55,10 @@ public final class Changelog {
      * 一版四条加起来已经顶满一屏。{@code ChangelogTest.latestEntries_stayShort} 守着这条线。
      */
     private static final Entry[] ENTRIES = {
+            new Entry(339, "1.27.11", "2026/12/05", "检查更新与文案",
+                    "修：查到新版本后关掉弹框，那一行停在「检查中…」",
+                    "关机闹钟页说明改写：关机期间不响的条件说全",
+                    "授权说明补上「先开 USB 调试」与「授一次就够」"),
             new Entry(338, "1.27.10", "2026/12/05", "依赖说明补全",
                     "关于页底部不再写「没有第三方依赖」，改成实际依赖",
                     "README 权限表补上漏掉的 Shizuku 权限",

@@ -58,6 +58,13 @@ public class SettingsPowerOffTest {
         app = ApplicationProvider.getApplicationContext();
         SharedPreferences sp = app.getSharedPreferences("weekday_alarm", Context.MODE_PRIVATE);
         sp.edit().clear().commit();
+        // 2026-12-09：显式收回关机闹钟权限，别依赖「上一条用例碰巧没授过」。
+        // 同类里 grantedAndOn / grantedAndOff / labClickRow_turnsOn 等都会 grantPermission()，
+        // 而 Robolectric 的权限状态是跨用例的静态状态——setUp 只清 SharedPreferences 时，
+        // 「未授权应显示需授权」那条能否通过取决于用例执行顺序。
+        // CI 上 2026-12-08 就红过一次（ShadowContextImpl:463 的 NPE），本地全量却绿；
+        // 同一条 flake 在 2026-12-05 的 05635d6 上也出现过一次，与任何一次改动都无关。
+        shadowOf(app).denyPermissions(PowerOffAlarm.PERMISSION);
         Prefs.setGuideSeen(app, true);
         Prefs.setOnboardDone(app, true);
         Prefs.setPowerOffArmed(app, 0L);

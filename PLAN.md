@@ -25,47 +25,58 @@
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
 
-## 当前方案 · 发 v1.27.12（关机闹钟 label + 工具侧假绿修复）
+## 当前方案 · 隐藏「跳过法定节假日」这一行（v1.27.13 / 341）
 
-> 状态：**已出包 · 批准已作废**
-> 出包：2026-12-05 14:45（再出包须重写方案并重新确认）
-> 目标版本：340（patch 版）
-> 批准：用户 2026-12-05 原话「可以」
+> 状态：**待确认**
+> 目标版本：341（patch 版）
+> 批准：（待填，用户点头后把原话抄进来）
 
-**改什么**（用户可见 1 处 + 工具侧 6 处，全部已落代码、已提交、全量绿）：
+**要修的 bug（2026-12-09 真机查出，对照实验坐实）**：编辑页「跳过法定节假日」那一行，
+对**不自带班表**的闹钟是空转的——拨了存不住、存住也不进排程，但 UI 照样能拨、
+还给出确定的承诺文案「春节、国庆自动标成『休』，只对这一条生效」。
+用户以为设好了，春节却照样响。**与使用说明对得上**（`docs/打工人闹钟-使用说明.md:157`
+写「在每条闹钟的编辑页把这一项关掉」，没限定模式），所以现在是错的。
 
-① **用户可见 bug（本版唯一）**：`AndroidManifest.xml` 里 `LabActivity` 的 label 还是「实验功能」，
-   而页面标题 v1.27.9 就改成「关机闹钟」了。页面本身看不出来，但**最近任务、系统返回栈、
-   崩溃日志用的都是 label**——那里显示旧名。已改成 `@string/lab_title`，与标题同出处
-   （守门 `SettingsLayoutTest.labActivity_labelUsesSameStringAsTitle`）。
+真机对照（同一台机、同一操作）：`每天` 拨完保存重开 → 回到「也照常上班」（丢）；
+`自己排一周` → 仍显示「自动标成休」（保住）。代码边界与此吻合：
+`Alarm.toJson` / `Alarm.ruleFor` 都只在 `mode.isOwnRule() && cycleLen > 0` 时才认它。
 
-② **工具侧假绿修复（不占版本内容，但随本版一起发）**：全量单测在 Gradle 判 UP-TO-DATE 时
-   一条不跑却报绿，根因是 `app/build.gradle` 只声明 `inputs.dir(docs)`，测试还读
-   `AGENTS.md`/`PLAN.md`/`version.json`/`android.yml`/`tools/*`。已补声明，五处入口
-   （`wda test`/`test.sh`/`release.sh`/`setup-env.sh`/CI）统一改
-   `cleanTestDebugUnitTest testDebugUnitTest`。新增守门 2 条，反向验证六条全过。
+**改什么**（用户已选方案 1「隐藏这一行」）
 
-> **更正（2026-12-05 14:35，出包前自查）**：本方案初稿把「检查更新标签停在『检查中…』」
-> 与「关机闹钟页两处文案」也列进了 340。**这是错的**——那三条已在 **v1.27.11 / 339**
-> （11:43 出包，Release #469994822）发出去，`Changelog.java` 的 Entry(339) 里就有。
-> 340 的用户可见改动只有 label 一条。方案与 `Changelog.java` 均已改正。
+1. `app/src/main/java/.../AlarmEditor.java`：在 `refreshRepeat[0]` 里（模式切换的唯一刷新点，
+   紧挨着已有的 `rowOnceDate.setVisibility(...)`）加一条——`row_holiday_alarm` 只在
+   `sel[0].isOwnRule()` 时 VISIBLE，否则 GONE。**复用既有模式，不新造刷新路径。**
+2. `app/src/test/.../HolidayTogglePersistTest.java`（已存在，4 条）：现状钉的是「往返会丢」。
+   修复后要把两条 `isLost` 改成断言「这一行不该被显示」，并按反向验证跑红。
+3. `app/src/test/.../AlarmEditorDialogTest.java`：现有 `holidaySwitch_isFirstLevelRow_andStoresPerAlarm`
+   用的是默认 `WORKDAY` 模式，改完必须跟着改成用 `CUSTOM`——**这条不动就会红**，是好事。
+4. 版本号五处：`app/build.gradle`（340→341 / 1.27.12→1.27.13）、`Changelog.java` 顶部加 Entry、
+   `docs/更新日志.md`、`docs/打工人闹钟-使用说明.md`、`README.md`、`docs/项目状态.md` 首行、
+   `version.json`（`release.sh` 生成）。
 
-**不做什么**：
-- 不动授权逻辑与广播、不动 ROOT 未验路径、不改任何布局。
-- 不动越界表里记的三笔：`handoff.sh` 的 curl 代理问题（攒批）、引导页「5 分钟后自动停」
-  与 `about_disclaimer_body` 两处文案（攒批）、零权限降级结论（已确认无 bug）。
-- 不新增功能、不动版本号以外的产品行为。
+**会碰别处吗**：会碰一处——`AlarmEditorDialogTest.holidaySwitch_isFirstLevelRow_andStoresPerAlarm`
+用默认 WORKDAY 拨开关，改完它找不到该行。**这是预期内**，要改成 CUSTOM 才有意义。
+其余不碰：`Alarm.cycleHoliday` 字段、序列化、`ruleFor`、导出格式、全局开关一律不动。
 
-**要动的五处版本号**：`app/build.gradle`（339→340 / 1.27.11→1.27.12）、
-`Changelog.java`（顶部加 Entry）、`docs/更新日志.md`、`docs/打工人闹钟-使用说明.md`、
-`README.md`、`docs/项目状态.md` 首行、`version.json`（`release.sh` 自动生成）。
+**不做什么**
+- **不改数据模型**：不加字段、不改 `toJson` / `fromJson`、不改 `ruleFor`。方案 2 才需要那些。
+- **不删数据**：老数据里已经存了 `cycleHoliday=false` 的自带班表闹钟，照旧生效；非自带班表的
+  那个值本来就存不住，不存在「删了会丢」的东西。
+- **不动全局那个开关**：设置页里班表的「跳过法定节假日」(`Prefs.KEY_CYCLE_HOLIDAY`) 照旧，
+  这次只动编辑页那一行的可见性。
+- **不改文案**：`tv_alarm_holiday_hint` 两句原文一个字不动（只在能显示时才显示）。
+- 不动授权逻辑、不动响铃链路、不动本次真机测出的其它已修项。
 
-**出包后要你做的**：真机装一次，重点看**划开最近任务时那个名字**是不是「关机闹钟」
-（这是本版唯一用户可见的变化）。
+**出包后要你做的**：真机建一条「跟随我的班表」的闹钟 → 编辑页**看不到**「跳过法定节假日」；
+再建一条「自己排一周」的 → **看得到**且拨动后能保存住。
+
+## 上一版方案 · v1.27.12（已出包）
+
+正文已搬进 `docs/方案存档.md`「v1.27.12 · 关机闹钟 label + 工具侧假绿修复」。
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
-**2026-12-05 全量单测「假绿」根因（已修，不占版本）**：`bash tools/wda test` 不带参数报「BUILD SUCCESSFUL in 3s / 29 个任务全 UP-TO-DATE」，一条测试没跑却绿。根因不是漏 flag，是 **Gradle 不知道测试会读仓库里的文本**：`app/build.gradle` 只声明了 `inputs.dir(docs)`，而 `DocsConsistencyTest` 还读 `AGENTS.md` / `PLAN.md` / `version.json` / `.github/workflows/android.yml` / `tools/*`（8 个脚本）。实测往 `AGENTS.md` 追加一个换行，`testDebugUnitTest` 仍是 `UP-TO-DATE`（2 秒），而那条测试恰好断言 AGENTS.md 里有 `tools/setup-env.sh`。**修两处**：① `app/build.gradle` 补 `inputs.dir(tools)` + 4 个 `inputs.file`（AGENTS.md / PLAN.md / version.json / android.yml）；② 五处「声称跑全量」的入口统一改 `cleanTestDebugUnitTest testDebugUnitTest`（只清结果不重编，实测 3m00s vs `--rerun-tasks` 3m16s）：`tools/wda` / `tools/test.sh`（回退全量 + 定向两处）/ `tools/release.sh`（**出包闸门，这条最要命**）/ `tools/setup-env.sh`（新会话基线）/ `.github/workflows/android.yml`（两处）。**守门 2 条**（`DocsConsistencyTest`）：`fullTestEntries_forceRerunInsteadOfUpToDate`（逐文件扫 gradle 调用行，带 `--rerun-tasks` 或 `cleanTestDebugUnitTest` 才算数）、`repoFilesReadByTests_areDeclaredAsTestInputs`（扫 `new File(root(), …)` 字面量，逐个核对 build.gradle 声明）。**反向验证六条全过**：改回 wda / test.sh / release.sh / setup-env.sh / android.yml 各一处 → 红且指名对应文件；删 `inputs.dir(tools)` → 红并逐条列出 8 个漏网脚本。全量 **1368 条 / 0 失败 / 3 跳过**（+2 条守门）。
+**2026-12-05 全量单测「假绿」根因（已修，不占版本）**：正文已搬进 `docs/方案存档.md`「全量单测假绿修复」。
 
 **2026-12-05 `wda status` 的「线上」报未知＝本机代理挡 curl（只记录，不改）**：`HTTPS_PROXY` 在 `env` 里，`handoff.sh` 查 `releases/latest` 时 curl TLS 握手失败（exit 35），落到「未知」——**token 没问题**，`env -u HTTP_PROXY -u HTTPS_PROXY` 后同一请求 200 / `v1.27.11`。`push_via_api.py` 早加了 `trust_env=False`，`handoff.sh` 漏了。修法：那两处 curl 加 `--noproxy '*'`。属工具侧，攒批。
 

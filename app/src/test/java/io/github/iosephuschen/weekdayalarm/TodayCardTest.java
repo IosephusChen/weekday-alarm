@@ -28,6 +28,33 @@ public class TodayCardTest {
         assertEquals("今天休息", TodayCard.statusText(false, false, false));
     }
 
+    // ---------- 大字段里的班次名（2026-12-09 真机查出） ----------
+
+    /**
+     * 班次名不该被腰斩（2026-12-09 真机查出）。
+     *
+     * <p>真机现场：轮班制里把班次建成英文名 `night`（23:00 开始），首页大字
+     * 显示成「<b>今天ni</b>」——后半截直接没了，也没有省略号。用户看到的是半个词。
+     *
+     * <p>根因：旧实现无条件 {@code substring(0, 2)}。那条「截到 2 字」的约束是为中文
+     * 班次名（「夜班」「白班」）定的——注释写的是「超过 4 个字会换行或缩字号」。
+     * 但英文名按字符数截，`night` 只剩 `ni`，信息直接丢一半。
+     */
+    @Test
+    public void statusText_englishShiftName_notCutInHalf() {
+        assertEquals("英文班次名不许腰斩——旧实现 substring(0,2) 会给出「今天ni」",
+                "今天night", TodayCard.statusText(false, false, true, "night"));
+    }
+
+    /**
+     * 中文班次名照旧压到 2 字（「今天夜班」），这条约束不能因为上一条被改丢。
+     */
+    @Test
+    public void statusText_chineseShiftName_stillTwoChars() {
+        assertEquals("中文名仍截 2 字", "今天夜班",
+                TodayCard.statusText(false, false, true, "夜班八点"));
+    }
+
     // ---------- 角标 ----------
 
     @Test

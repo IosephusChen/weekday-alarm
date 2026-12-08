@@ -43,7 +43,28 @@ final class TodayCard {
         if (!work) return "今天休息";
         if (!hasShift) return "今天上班";
         String n = shiftName.trim();
-        return "今天" + (n.length() > 2 ? n.substring(0, 2) : n);
+        // 2026-12-09：原来无条件 substring(0, 2)，真机上英文班次名 `night` 显示成
+        // 「今天ni」——半个词，还没有省略号。那条「截到 2 字」的约束本来只针对中文名
+        // （注释写的是「超过 4 个字会换行或缩字号」），按字符数硬截对非中文名就是砍掉信息。
+        // 现在只截中文名：名字里全是汉字才压到 2 字，其余原样给出。
+        return "今天" + (isAllCjk(n) && n.length() > 2 ? n.substring(0, 2) : n);
+    }
+
+    /**
+     * 名字是否全由汉字（含全角标点）组成。
+     *
+     * <p>判据只服务一处：大字位放不下「今天」之后超过 2 个汉字的名字。
+     * 用 {@link Character.UnicodeScript#HAN} 判，不写死码段——扩展区汉字也认。
+     * 名字里混了字母 / 数字 / 空格的（`night`、`A班`）一律不截：
+     * 那种名字按字符截会得到半个词，比换行难看得多。
+     */
+    private static boolean isAllCjk(String s) {
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            if (Character.UnicodeScript.of(cp) != Character.UnicodeScript.HAN) return false;
+            i += Character.charCount(cp);
+        }
+        return true;
     }
 
     /** 角标：「小周 · 休1天」这类周次说明（{@link WeekSchedule#describe} 的薄包装）。 */

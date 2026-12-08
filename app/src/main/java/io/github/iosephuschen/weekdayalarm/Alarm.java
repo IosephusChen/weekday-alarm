@@ -282,6 +282,22 @@ public final class Alarm {
     public boolean cycleHoliday;
 
     /**
+     * 「跳过法定节假日」在没存过时的初值（2026-12-09）。
+     *
+     * <p>取「过去实际会怎么做」，所以老备份读进来行为一个都不变：
+     * <ul>
+     *   <li>跟随我的班表 / 仅休息日：过去节假日被 {@code dayType} 判成 HOLIDAY、
+     *       从不上班，等效于「跳过」→ true；</li>
+     *   <li>每天 / 自己排一周 / 轮班 / 仅一次：过去压根不看节假日，等效于「不跳过」→ false。</li>
+     * </ul>
+     *
+     * <p>用户一旦在编辑页拨过，就以存下来的值为准（{@link #toJson} 现在无论真假都写）。
+     */
+    static boolean defaultHolidayForMode(Mode m) {
+        return m == Mode.WORKDAY || m == Mode.WEEKEND;
+    }
+
+    /**
      * 这条闹钟自己的规则；没有自带班表返回 {@code null}。
      *
      * <p>每次调用新建一个对象而不是缓存：{@code Rule} 是不可变的，而排程一次要算
@@ -363,6 +379,11 @@ public final class Alarm {
         this.mode = mode;
         this.enabled = enabled;
         this.onceDate = onceDate;
+        // 2026-12-09：「跳过法定节假日」现在对所有模式都生效，所以新对象也得有个
+        // 和过去一致的初值。过去这两种模式节假日从来不响（dayType 判成 HOLIDAY），
+        // 也就是「跳过」；而「每天 / 自己排一周」过去不看节假日，等于「不跳过」。
+        // fromJson 读不到这个键时同样走这里，老备份的行为一模一样。
+        this.cycleHoliday = defaultHolidayForMode(mode);
     }
 
     /** 一次性闹钟的规则文案，带上具体日期：「仅一次 · 明天 · 10月23日」。 */
@@ -525,14 +546,31 @@ public final class Alarm {
         // v1.2.0：自带班表的先换表。不换的话，一条「轮班」闹钟会被拿去套全局的双休，
         // 休息日照响、工作日反而不响——两处都错，而且只有真到那天才发现。
         WeekSchedule.Rule r = mode.isOwnRule() ? ruleFor(rule) : rule;
+        if (d == null) return false;
+
+        // 临时闹钟只看日期：那天是休息日、法定节假日还是请假日，都照响。
+        // 这是它存在的意义——「明早临时有事，早点起」，不是「按制度排的班」。
+        // 所以它既不进下面的节假日闸门，也不看「跳过法定节假日」。
+        if (mode == Mode.ONCE) return onceDate != null && onceDate.equals(d.toString());
+
+        // 2026-12-09：「跳过法定节假日」是这条闹钟自己的选择，对所有模式生效。
+        // 修之前它只在自带班表的模式里被 dayType 读到；跟随我的班表 / 每天 / 仅休息日
+        // 三种模式根本没看它——开关拨了等于没拨，而 UI 照样承诺「春节、国庆自动标成休」。
+        // 加班那天除外：标加班是用户亲手说「这天要去上班」，比节假日更具体。
+        boolean legalHoliday = HolidayData.isHoliday(d);
+        if (cycleHoliday && legalHoliday && !overtime) return false;
+        // 关掉跳过时，节假日当天也要按「只看班表」算。dayType 会把这天判成 HOLIDAY，
+        // 直接走 isWorkday 就变成「不上班」了；isScheduledWorkday 本来就是这个语义
+        // （v1.2.0 起就有：「只看班表本身，不看节假日」），复用它，不新造第二套判据。
+        boolean ignoreHoliday = !cycleHoliday && legalHoliday;
+
         switch (mode) {
             case ONCE:
-                // 临时闹钟只看日期：那天是休息日、法定节假日还是请假日，都照响。
-                // 这是它存在的意义——「明早临时有事，早点起」，不是「按制度排的班」
                 return onceDate != null && onceDate.equals(d.toString());
             case DAILY:
                 return true;
             case WEEKEND:
+                if (ignoreHoliday) return !WeekSchedule.isScheduledWorkday(d, r);
                 return WeekSchedule.dayType(d, r) == WeekSchedule.DayType.REST;
             case CUSTOM:
             case ROSTER:
@@ -540,8 +578,13 @@ public final class Alarm {
                 // 加班 = 用户亲手说「这天要去上班」，比班表更晚更具体，冲突时听他的
                 return WeekSchedule.isWorkday(d, r) || overtime;
             case WORKDAY:
-            default:
-                if (!(WeekSchedule.isWorkday(d, r) || overtime)) return false;
+            default: {
+                // 关掉「跳过节假日」时改用「只看班表」的判据，其余分支完全一致——
+                // 两条路只差「这天算不算上班」，班次勾选那段不分岔。
+                boolean work = ignoreHoliday
+                        ? WeekSchedule.isScheduledWorkday(d, r)
+                        : WeekSchedule.isWorkday(d, r);
+                if (!(work || overtime)) return false;
                 // v1.8.0：挂了班次的还要看「这天是不是我勾的那几个班」。
                 // 不判这一句，一条只勾白班的午休闹钟会在夜班那天也响
                 //
@@ -558,6 +601,7 @@ public final class Alarm {
                     return containsShift(shiftIds, s.id);
                 }
                 return true;
+            }
         }
     }
 
@@ -592,8 +636,12 @@ public final class Alarm {
                     o.put("cycleLen", a.cycleLen);
                     o.put("cycleMask", a.cycleMask);
                     if (a.cycleStart != null) o.put("cycleStart", a.cycleStart.toString());
-                    if (a.cycleHoliday) o.put("cycleHoliday", true);
                 }
+                // 2026-12-09：不再只在自带班表时写。这条闹钟自己的「跳过法定节假日」
+                // 现在对所有模式都生效（见 appliesTo），所以「跟随我的班表 / 每天 /
+                // 仅休息日 / 仅一次」也必须存住它——否则保存后重开就变回去，
+                // 用户以为设了、实际没设。默认 false 仍不落盘，老备份行为不变。
+                o.put("cycleHoliday", a.cycleHoliday);
                 // v1.8.0：挂在班次上的闹钟。空数组不落盘，老备份读不到这两个键时
                 // shiftIds 为空 → 退回逐日时刻，行为与 v1.7 一致
                 if (a.shiftIds != null && a.shiftIds.length > 0) {
@@ -655,7 +703,11 @@ public final class Alarm {
                             ? (o.optLong("cycleMask", 0L) & WeekSchedule.Rule.maskOf(a.cycleLen))
                             : 0L;
                     a.cycleStart = parseDate(o.optString("cycleStart", null));
-                    a.cycleHoliday = o.optBoolean("cycleHoliday", false);
+                    // 2026-12-09：缺这个键时按模式给默认（老备份行为不变），
+                    // 不能一律 false——那会让老闹钟在春节突然响起来
+                    a.cycleHoliday = o.has("cycleHoliday")
+                            ? o.optBoolean("cycleHoliday")
+                            : defaultHolidayForMode(a.mode);
                     // v1.8.0：挂班次。缺字段 / 空数组 = 不跟轮班，退回上面的老路径
                     a.shiftIds = parseShiftIds(o.optJSONArray("shiftIds"));
                     a.offsetMin = clamp(o.optInt("offsetMin", 0), -1440, 2880);

@@ -8,6 +8,7 @@
   `fnos-cli file acl set --permset '[{"inherit":7,"perm":14287,"uid":1001},{"inherit":7,"perm":14287,"uid":971}]' /vol1/1000/weekday-alarm --yes`。
   **两个坑**：① `acl set` 是**整体替换**，必须把原有条目（尤其 uid 1001）原样带上，漏一条就是撤掉 WebDAV；② 只给根目录加、不加 `--sub`，子目录靠继承即可（探针实测递归与非递归都能读，`--sub` 非必需）。修完 `share info` 仍是 `shareName: weekday-alarm`，共享没被破坏。
   **会复发**：再次改动共享设置（开关共享 / 改共享用户）会重写 trimacl。复发判据就一句——`ls .` 报 `Permission denied` 即中招，按上面那条命令重加。**别把「Gradle 报错」当成代码坏了。**
+  **与后面「2026-11-30 文件 mode 000」那条的区分**：那一条报的是**文件**读不了 / MD5 算不出，`chmod` 对症；这一条报的是**目录** `could not open directory '.'` / `does not contain a Gradle build`，`chmod` 一律无效，只能改 ACL。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全，末尾按「当前缺什么」排序；子命令见 `bash tools/wda help`。**本机已就绪**：JDK 25 / SDK / token / 签名材料都在 `$HOME`（工具链共享在 `$HOME/toolchain`），新会话不用再装。**跑构建前 `export LANG=C.utf8`**（fnOS 权限位坑）；**权限报错先看上面那条 trimacl**，属主不是自己的路径 `chmod -R` 一律 `Operation not permitted`，别白试；纯 git 操作加 `-c safe.directory=/vol1/1000/weekday-alarm`。换机器照 `docs/恢复说明.md`；临时沙箱先判 `/workspace/.../.git`，不在才 `git clone https://gh-proxy.com/...`（直连会卡死）再 `tools/setup-env.sh`。
 - **下一步**（**待办只认这一行**；已结项正文在 `docs/方案存档.md`）：⓪ **【优先】验机 v1.27.12**：本版唯一用户可见改动是 label——**划开最近任务看那个名字是不是「关机闹钟」**（不是「实验功能」）。其余按 `docs/验机清单.md` v1.27.11 节逐条走。备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15），无线 adb（`adb pair`→`connect`，两端口每次重启都变；**锁屏会断无线调试**；`chmod 644 apk/*.apk` 后 `adb install -r`，**10 秒确认窗**超时返 `INSTALL_FAILED_USER_RESTRICTED` 重跑即可）。① **主力机（Android 17）验 Shizuku 授权**。② **README 截图 3 张**（压到 235 宽、改 alt 与图注）——README 2026-12-05 重写过，图注可能要对一遍。③ **【小】两处文案**（越界表有详情）：引导页补「5 分钟后自动停」；`about_disclaimer_body` 与引导页口径对齐。④ **【可选，用户未拍板】两处体积**：`docs/历史-版本记录.md` 621 KB（全仓最大，但被 `DocsConsistencyTest` 读，压缩要改断言）；`docs/social-preview.png` 182 KB（README 不引用，只是 GitHub 社交预览的源文件）。用户 2026-12-05 说「你说不动就不动」。**改完文档先跑 `check_refs.py`**。**出包闸门**：状态须 `已批准`、`> 目标版本：` 只准一个数字、出完包自动改「已出包」。
@@ -81,13 +82,16 @@
 - **2026-11-13 `release.sh` 闸门误命中（已破例修掉）**：A 把 PLAN 里的真实状态行搬走后，闸门仍报「ok 已批准」，
   因为旧写法 `grep -qF '状态：**已批准**'` 匹配的是交接条里那句说明文字。不修就等于这轮瘦身顺手把出包闸门废了，
   所以当轮改成行首匹配并验过红绿两态。**其余范围外的照旧只记不改**——见 `AGENTS.md` 第一节。
-- **2026-11-30 工作区文件权限位被 fnOS `trimacl` 写成 `000`（只记录，不改脚本）**：`git checkout`
+- **2026-11-30 工作区文件权限位被写成 `000`（只记录，不改脚本）**：`git checkout`
   出来的源码在这块盘上 mode 是 `000`，AGP 打资源包按源文件属性复制，输出成了 `--w-------`（0200，只写
   不可读），Gradle 回头算 MD5 报 `Failed to create MD5 hash … as it does not exist`，全量单测跑不起来。
-  处置（每条命令里手工做，不进 `tools/`）：构建前 `chmod -R u+rwX .` + `chmod +x gradlew`；
-  `keys/`、`apk/`、`env/` 属主不是 DSH 用户，改不动也不需要。另：这台机器 `LANG` 为空，JVM 读不了
-  中文文件名（报 `docs/????.md` 不存在），跑 Gradle 要 `export LANG=C.utf8`
-  （2026-12-02 起由 `tools/wda-env.sh` 统一设，只需 chmod）。
+  处置（每条命令里手工做，不进 `tools/`）：构建前 `chmod -R u+rwX .` + `chmod +x gradlew`。
+  **这条 `chmod` 对症**（2026-12-09 实测：属主自己的文件 `chmod 000` 后连属主都读写不了，`chmod 644` 即刻恢复）。
+  **与头里「开共享后目录缺 uid 971」那条不是同一回事**，两者别混：
+  - 报错是**文件读不了 / MD5 算不出** → 文件 mode 位问题 → `chmod`；
+  - 报错是 **`could not open directory '.'` / `does not contain a Gradle build`** → 目录 trimacl 缺授权 → **只能改 ACL，`chmod` 一律无效**。
+  另：这台机器 `LANG` 为空，JVM 读不了中文文件名（报 `docs/????.md` 不存在），跑 Gradle 要 `export LANG=C.utf8`
+  （2026-12-02 起由 `tools/wda-env.sh` 统一设）。
   **成因未确认**，不猜；等它再咬人再出方案。
 - **2026-11-30 `handoff.sh` 有 token 却没装 `gh`（2026-12-02 已修）**：改成没 `gh` 时用 `curl` 直查 `api.github.com`，仍只认 `vX.Y.Z` 真 tag。
 - **2026-12-02 `./gradlew --tests` 跑定向会把「上次测试」基线清掉（只记录，不改脚本）**：

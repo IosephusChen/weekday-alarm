@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""AGENTS.md 自检（2026-12-09）。
+
+为什么要有它：AGENTS.md 拆成「公开的项目规则」（仓库里）和「本机全局约定」
+（`~/.dsh/AGENTS.md`）之后，维护成本从「同一条规则写几处」变成两个具体风险：
+
+  1. 本机事实漏回公开版——token 路径、某台机器的网络/工具链。对外部读者是噪音，
+     换台机器就是错的。要写本机约定，去 `~/.dsh/AGENTS.md`。
+  2. 指针指到不存在的文件——死链比没写更糟，新会话会照着找一个不存在的东西
+     （2026-12-09 就发现过一次 `~/.dsh/AGENTS-细节.md` 是死链）。
+
+两条都做成会自己红的检查，与 `check_version.py` / `check_refs.py` 同构：
+`release.sh`、CI 的 Version consistency job、`tools/wda check` 三处调用。
+
+判据：
+  - 公开 `AGENTS.md` ≤ 100 行；出现 `~/`、`/root/`、`$HOME`、`.dsh`、`本机`、`这台机器`
+    即失败（这些标记只对这台机器成立）
+  - 反引号里的仓库内路径（docs/、tools/、app/、.githooks/、.github/、gradle/ 开头，
+    以及 PLAN.md / README.md / version.json / build.gradle）必须存在
+  - 本机有 `~/.dsh/AGENTS.md` 时，也查它 ≤ 100 行；CI 上没有这个文件，跳过
+
+用法：`python3 tools/check_agents.py`（仓库根，或任意目录——脚本自己找仓库根）
+"""
+
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+AGENTS = ROOT / "AGENTS.md"
+GLOBAL = pathlib.Path.home() / ".dsh" / "AGENTS.md"
+
+LIMIT = 100
+# 只对这台机器成立的标记。公开版里出现任何一条都算漏回。
+MARKERS = ["~/", "/root/", "$HOME", ".dsh", "本机", "这台机器"]
+PREFIXES = ("docs/", "tools/", "app/", ".githooks/", ".github/", "gradle/")
+FILES = ("PLAN.md", "README.md", "version.json", "build.gradle")
+
+fails = []
+oks = []
+
+
+def fail(msg, detail=""):
+    fails.append(msg)
+    print("  FAIL " + msg)
+    if detail:
+        print("       " + detail)
+
+
+def ok(msg):
+    oks.append(msg)
+    print("  ok   " + msg)
+
+
+def check_file(path, label):
+    """查行数；文件不存在返回 None。"""
+    if not path.exists():
+        return None
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
+    if len(lines) > LIMIT:
+        fail(
+            "%s 有 %d 行，超过 %d 行上限" % (label, len(lines), LIMIT),
+            "把细节搬进 docs/协作细节.md，本文件只留一句规则 + 指针",
+        )
+    else:
+        ok("%s %d 行（上限 %d）" % (label, len(lines), LIMIT))
+    return text
+
+
+def main():
+    text = check_file(AGENTS, "AGENTS.md")
+    if text is None:
+        print("  FAIL 仓库根没有 AGENTS.md")
+        return 1
+
+    print("-- 本机事实（只该出现在 ~/.dsh/AGENTS.md）--")
+    hits = []
+    for n, line in enumerate(text.splitlines(), 1):
+        for marker in MARKERS:
+            if marker in line:
+                hits.append((n, marker, line))
+    if hits:
+        for n, marker, line in hits:
+            fail(
+                "AGENTS.md:%d 出现「%s」" % (n, marker),
+                line.strip()[:100],
+            )
+    else:
+        ok("没有 token 路径 / 本机网络 / 沙箱字样")
+
+    print("-- 反引号里的仓库内路径 --")
+    refs = set()
+    for raw in re.findall(r"`([^`]+)`", text):
+        token = raw.split()[0].rstrip(".,;:，。；：）)")
+        if not (token.startswith(PREFIXES) or token in FILES):
+            continue
+        if "*" in token or "<" in token:
+            continue
+        refs.add(token)
+    missing = sorted(r for r in refs if not (ROOT / r).exists())
+    if missing:
+        for r in missing:
+            fail("AGENTS.md 指到不存在的路径：%s" % r)
+    else:
+        ok("%d 个路径都存在" % len(refs))
+
+    print("-- 本机全局文件 --")
+    if GLOBAL.exists():
+        check_file(GLOBAL, "~/.dsh/AGENTS.md")
+    else:
+        print("  -    没有 ~/.dsh/AGENTS.md（跳过；CI 上正常）")
+
+    if fails:
+        print("\n== 不通过：%d 处 ==" % len(fails))
+        return 1
+    print("\n== 通过 ==")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

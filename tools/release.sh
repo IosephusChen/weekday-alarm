@@ -113,6 +113,14 @@ if ! python3 tools/check_refs.py; then
     exit 1
 fi
 
+# 2026-12-09：AGENTS.md 自检。本机事实不许漏回公开版；指针不许指向不存在的文件。
+echo "-- AGENTS.md 自检 --"
+if ! python3 tools/check_agents.py; then
+    echo
+    echo "AGENTS.md 有本机事实或死链，按上面的 FAIL 改（本机约定放 ~/.dsh/AGENTS.md）。"
+    exit 1
+fi
+
 # 2026-11-10：内置节假日数据有没有欠账。2027 年那笔就是被写进交接条「欠账」段、
 # 发版时没人照做，直到用户问「你是不是忘了更新内置数据」才补上（v1.23.22）。
 # 备忘录不算数，挡在出包这一步才算数。11/15 起只 WARN，12 月起 FAIL。

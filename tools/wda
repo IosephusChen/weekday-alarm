@@ -69,6 +69,7 @@ case "$cmd" in
     check)
         python3 tools/check_version.py
         python3 tools/check_refs.py
+        python3 tools/check_agents.py
         python3 tools/check_holiday_horizon.py
         python3 tools/check_test_config.py
         ;;

@@ -68,6 +68,12 @@ jobs:
       - name: Check doc references
         run: python3 tools/check_refs.py
 
+      # 2026-12-09：AGENTS.md 拆成「公开的项目规则」+「本机全局约定」之后，
+      # 两个风险要自己红：本机事实漏回公开版、指针指到不存在的文件。
+      # 与 release.sh / `tools/wda check` 共用同一份实现。
+      - name: Check AGENTS.md hygiene
+        run: python3 tools/check_agents.py
+
       # 2026-11-10：内置节假日数据有没有欠账。与 release.sh 共用一份实现。
       # 平时永远绿（「明年还没公布，催还早」）；每年 12 月起才红，红的意思就是
       # 「国务院安排了，内置层还没有」——v1.23.22 那笔就是这么漏的。

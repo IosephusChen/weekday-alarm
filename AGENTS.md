@@ -30,6 +30,7 @@
 
 - **20 KB 提交钩子**（`.githooks/pre-commit`）：被拒就照报错按功能拆文件再提交；新 clone 先 `git config core.hooksPath .githooks`。已在库的老文件豁免，别动白名单。**`PLAN.md` 贴着 20 KB 上限**：超了把细节搬进 `docs/方案存档.md`，别动白名单。
 - 仓库名全小写；分支 `main`；`version.json` 在根。密钥文件永不入库，`keystore.properties` 已被 `.gitignore` 排除。
+- **AGENTS 维护**：新增规则先判归属（项目 / 全局），只写一处，另一处只加指针；改规则先改出处。公开版不许出现环境专属路径，`tools/check_agents.py` 会拦（接在 `release.sh` / CI / `wda check`）。
 - 发版前跑 `tools/release.sh --check`：校验六处文档版本一致（含 `version.json`）、跑全量测试、跑 lint。
 - **「欠账」不许只写进交接条**：凡是「下次一定」，要么当版做完，要么做成**会自己红**的东西（样板 `tools/check_holiday_horizon.py`，接在 `release.sh` / CI / `handoff.sh` 三处）。交接条「欠账」段只记当前欠什么、什么情况会红。
 - **`PLAN.md` 的 `> 目标版本：` 行只能出现一个数字**（闸门用 `tr -dc '0-9'` 取数，写成 `295 / v1.23.0` 会被读成 `2951230`）。写法：`> 目标版本：295（minor 版）`。
@@ -85,7 +86,7 @@
 
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（只补缺的），之后统一走 `bash tools/wda <命令>`：`status`（＝`tools/handoff.sh`）、`check`（版本 / 引用 / 节假日 / 测试 `@Config`）、`test`、`keys`、`release`、`ship -m`、`push`、`privacy`、`changelog`、`holiday`、`measure`、`setup`。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`；子命令细节看 `bash tools/wda help` 与 `docs/流程规范.md`「多端协作细则」。
+新会话先 `bash tools/setup-env.sh`（只补缺的），之后统一走 `bash tools/wda <命令>`：`status`（＝`tools/handoff.sh`）、`check`（版本 / 引用 / AGENTS / 节假日 / 测试 `@Config`）、`test`、`keys`、`release`、`ship -m`、`push`、`privacy`、`changelog`、`holiday`、`measure`、`setup`。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`；子命令细节看 `bash tools/wda help` 与 `docs/流程规范.md`「多端协作细则」。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

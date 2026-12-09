@@ -300,6 +300,9 @@ final class SettingsReminderSection {
         // 2026-11-17 恢复），不是固定 22:00——「关掉再打开回到原时刻」就是这个意思。
         final int[] pick = {checked};
         final int[] custom = {off ? Prefs.getBedtimeLast(host) : cur};
+        // 用户是否真的动过「其他时间」的滚轮（2026-12-09）。只靠 pick 判断不够：
+        // 选完滚轮又改选「关闭」时，pick 已经不是 LAST 了，那个刚选的时刻就丢了。
+        final boolean[] customPicked = {false};
         final boolean[] workday = {Prefs.isBedtimeWorkdayOnly(host)};
 
         // 「其他时间」选中时把具体时刻写进标题：只写「其他时间…」用户看不出自己设的是几点。
@@ -358,6 +361,7 @@ final class SettingsReminderSection {
                     // 初值就是 custom——关着进来时它已是「上次用的时刻」（v1.49.0）。
                     pickCustomBedtime(custom[0], mins -> {
                         custom[0] = mins;
+                        customPicked[0] = true;
                         DialogKit.setOptionTitle(cards[LAST],
                                 host.getString(R.string.dialog_bedtime_custom_set,
                                         BedtimeReminder.timeText(mins)));
@@ -393,6 +397,15 @@ final class SettingsReminderSection {
                     } else {
                         target = values[pick[0]];
                     }
+                    // 2026-12-09：先记下「这次选的时刻」，再决定开不开。
+                    // 用户可能是「选 21:47 → 改成关闭 → 完成」，那条路径下 target 变成 -1，
+                    // 而 applyBedtime 只在最终开着时才 setBedtimeLast——21:47 就永远丢了，
+                    // 下次打开滚轮回到 22:00（真机按验机清单走出来）。清单那个顺序必然踩中。
+                    int remember = customPicked[0] && custom[0] >= 0
+                            ? custom[0]
+                            : (target != Prefs.BEDTIME_OFF ? target : -1);
+                    if (remember >= 0) Prefs.setBedtimeLast(host, remember);
+
                     boolean workdayChanged = workday[0] != Prefs.isBedtimeWorkdayOnly(host);
                     if (workdayChanged) Prefs.setBedtimeWorkdayOnly(host, workday[0]);
                     if (target != cur) Prefs.setBedtimeMinutes(host, target);

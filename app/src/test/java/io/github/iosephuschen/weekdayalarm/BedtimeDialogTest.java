@@ -365,4 +365,50 @@ public class BedtimeDialogTest {
         assertTrue("选回时刻又可用", sw.isEnabled());
         ctl.pause().stop().destroy();
     }
+
+    /**
+     * 「先设 21:47，再关掉」——关掉之后那个时刻还得记住（2026-12-09 真机查出）。
+     *
+     * <p><b>真机现场</b>：按验机清单走「把其他时间设成 21:47 → 把睡前提醒关掉 →
+     * 再点其他时间」，滚轮回到 <b>22:00</b>。这条正是 v1.27.4 声称修好的行为。
+     *
+     * <p><b>根因</b>：写入点在 {@code applyBedtime}，而它只在<b>最终是开着</b>时才
+     * {@code setBedtimeLast}。用户先挑 21:47 再选「关闭」，「完成」时 target 变成 -1，
+     * 于是 21:47 从来没被记住——清单里那个顺序必然踩中。
+     *
+     * <p>守卫：选中「其他时间」时，无论最后开还是关，都要记住选中的那个时刻。
+     */
+    @Test
+    public void done_customThenOff_stillRecordsTime() {
+        Prefs.setBedtimeMinutes(ctx(), 22 * 60);
+        ActivityController<SettingsActivity> ctl = openHome();
+        AlertDialog main = openDialog(ctl);
+
+        // 1) 点「其他时间」，滚轮设成 21:47，确定
+        list(main).getChildAt(EXPECTED.length - 1).performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog wheel = (AlertDialog) ShadowAlertDialog.getLatestDialog();
+        ((NumberPicker) wheel.findViewById(R.id.np_hour)).setValue(21);
+        ((NumberPicker) wheel.findViewById(R.id.np_minute)).setValue(47);
+        wheel.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+
+        // 2) 改成「关闭」，再点「完成」
+        list(main).getChildAt(0).performClick();          // 关闭
+        main.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+
+        assertEquals("关掉就是关掉", Prefs.BEDTIME_OFF, Prefs.getBedtimeMinutes(ctx()));
+        assertEquals("但刚选的时刻必须记住——否则重开就回到 22:00",
+                21 * 60 + 47, Prefs.getBedtimeLast(ctx()));
+
+        // 3) 重新打开，滚轮要从 21:47 起
+        AlertDialog again = openDialog(ctl);
+        list(again).getChildAt(EXPECTED.length - 1).performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog w2 = (AlertDialog) ShadowAlertDialog.getLatestDialog();
+        assertEquals("重开后小时应是 21", 21, ((NumberPicker) w2.findViewById(R.id.np_hour)).getValue());
+        assertEquals("重开后分钟应是 47", 47, ((NumberPicker) w2.findViewById(R.id.np_minute)).getValue());
+        ctl.pause().stop().destroy();
+    }
 }

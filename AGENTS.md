@@ -2,7 +2,7 @@
 
 这个文件每次开工都会读到，只放硬规矩和路标。背景、长教训、来龙去脉在 `docs/协作细节.md`，产品背景在 `docs/流程规范.md`。
 
-**这套流程只在一处绑平台**：GitHub（token 在 `~/.github_token`；**本机没装 `gh`**，推送走 token URL 或 `tools/push_via_api.py`）。换到别家就 `export GH_TOKEN=<任意 PAT>`，`tools/*.py` 只读环境变量，不认平台。签名材料与 GitHub token 都在本机 `$HOME`，出包不依赖任何外部存储。
+**这套流程只在一处绑平台**：GitHub。推送用长期 PAT（`export GITHUB_TOKEN=<PAT>`，或 `tools/push_via_api.py` 走 API 通道）；`tools/*.py` 只读环境变量，换平台就换 token。签名材料与 token 永不入库，出包不依赖任何外部存储。
 
 ## 一、动代码之前，必须先拿到许可
 
@@ -35,12 +35,12 @@
 - **`PLAN.md` 的 `> 目标版本：` 行只能出现一个数字**（闸门用 `tr -dc '0-9'` 取数，写成 `295 / v1.23.0` 会被读成 `2951230`）。写法：`> 目标版本：295（minor 版）`。
 - 全量测试偶发 exit 134：先删 `app/core.*` 和 `app/hs_err_pid*.log` 再重跑，别当代码 bug。
 - **测试不许依赖「今天是周几 / 几号」**：用当日不敏感的数据，或用同一个 `today` 算期望值，别写死。CI 另有周末 cron 盯这类只在特定日子发生的红。
-- **凭据只有两样，都在 `$HOME`**：签名密钥 `~/keys/`（出包前 `bash tools/fetch-keys.sh` 自动取并核指纹）、GitHub token `~/.github_token`（600）。NAS / WebDAV 已退场——**别再向用户要 NAS 账号**。
-- **推送凭据优先长期 PAT**，别依赖 connector（它发的 `ghu_` 令牌最多活 8 小时）。脚本按 `~/.github_token` → `/root/.github_token` → 环境变量 → connector 找，文件不在就先向用户要，别自己点授权。**临时沙箱不持久**：从 `~/keys/github-token.txt` 复制一份（本机 `~/.github_token` 是持久的）。凭据不入库是硬规则。改 `.github/workflows/` 需 `Workflows` 权限——fine-grained 那把已勾 Read and write，**别为这事新建 classic**。**推地址**必须用 `https://x-access-token:<token>@github.com/IosephusChen/weekday-alarm.git`（`origin` 是只读镜像 `gh-proxy.com`），token 只在当次 URL 出现一次，不写进 `.git/config`。
-- **推 GitHub 卡住**：本机到 github.com 时通时不通（直连 `git push` 与 `wda push` 都超时过）。卡住就直接 `python3 tools/push_via_api.py`，别反复重试——它走 API 通道、内置隐私扫描，不算绕过闸门。推完跑 `tools/post-push.sh` 核对远端 SHA 与 CI；分清链路 / 协议的办法见 `docs/流程规范.md` 第十三条。
+- **凭据只有两样，都不入库**：签名密钥（出包前 `bash tools/fetch-keys.sh` 取回并核指纹）、GitHub token（环境变量 `GITHUB_TOKEN`）。
+- **推送凭据优先长期 PAT**（connector 发的 `ghu_` 令牌最多活 8 小时）。`origin` 是 `gh-proxy.com` 只读镜像，推送要显式指向 `https://github.com/IosephusChen/weekday-alarm.git`，token 只在当次 URL 出现一次，不写进 `.git/config`。改 `.github/workflows/` 需 `Workflows` 权限（fine-grained 已勾 Read and write），**别为这事新建 classic**。凭据不入库是硬规则。
+- **推 GitHub 卡住**：先按 `docs/流程规范.md` 第十三条分清链路 / 协议；直连超时就换 `python3 tools/push_via_api.py`（API 通道、内置隐私扫描，不算绕过闸门），别反复重试。推完跑 `tools/post-push.sh` 核对远端 SHA 与 CI。
 - **同一份数据被两处以上读取，判据只能有一个实现，且必须挂在 `WeekSchedule.Rule` 上。** 禁止各调用点手写 `ov >= 0 && !hasShifts()` 这类判断；新增读取入口调 `rule.effectiveOverride(ov)`。守门 `OverrideConsistencyTest`：7 种班表 × 4 种覆盖值，按规格手写期望值。
 - **引用行号 / 计数，落笔前当场 `grep`**（包括别人写的行号，别顺抄）；`tools/check_refs.py` 兜底，写法 `文件:行号#锚点`。
-- **通用做法不在本文件重复**：修 bug 附「修复前会红」的测试、反向验证针对每一处（提交信息写「哪一行改回去、红几条」）、写新函数前先 `grep`、中间版本必须提交、推荐前先验前提——规则见全局 `~/.dsh/AGENTS.md` 第 4/13/14/15 条，细则与反例在 `docs/协作细节.md` §三。
+- **通用做法不在本文件重复**：修 bug 附「修复前会红」的测试、反向验证针对每一处（提交信息写「哪一行改回去、红几条」）、写新函数前先 `grep`、中间版本必须提交、推荐前先验前提——细则与反例在 `docs/协作细节.md` §三。
 
 ## 四、产品的边界：它是闹钟，不是考勤工具
 
@@ -82,14 +82,6 @@
 - 禁止在功能提交里顺手升 `versionCode`（只在 `release:` 提交里动）。
 - 禁止拿「CI 绿了」当发版依据——批准的证据只有 `PLAN.md` 里那行状态。
 - 禁止一天发多个版，也禁止把一次改动拆成几次推送。
-
-### 跨项目传话：默认自己读写共享区，不经过用户
-
-**`$HOME/toolchain` 是与别的项目会话共用的盘。有事直接写进去、要看直接读，别让用户在中间转述**
-（2026-12-03 用户原话「给你们传话太累了」）。**写**按它的 `README.md` 放（工具 `bin/`、参考 `docs/`、
-任务单 `handoffs/`、往返 `talk/`），开头写清状态 / 执行者 / 前置，别往根目录丢；**读**先看 `talk/README.md` 的结论表。
-只有两种情况要用户：① 要对方**改它仓库里的代码**；② 结论冲突且**影响代码**、需人拍板。其余写进 `talk/` 或放弃——
-判断标准一句话：**这件事会改变哪一行代码？** 答不出来就不该传。
 
 ### 常用命令
 

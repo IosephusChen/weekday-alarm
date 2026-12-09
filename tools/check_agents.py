@@ -106,7 +106,12 @@ def main():
         ok("%d 个路径都存在" % len(refs))
 
     print("-- 本机全局文件 --")
-    if GLOBAL.exists():
+    # 2026-12-09：实体在 $HOME/toolchain/docs/AGENTS-global.md，~/.dsh/AGENTS.md 是软链。
+    # 换机器时只搬 ~/.dsh 不搬 toolchain，软链就会断——断链比没有更糟，要红。
+    if GLOBAL.is_symlink() and not GLOBAL.exists():
+        fail("~/.dsh/AGENTS.md 是软链，但目标不存在（软链断了）",
+             "把实体复制回 ~/.dsh/AGENTS.md，或把 toolchain 一起搬过来再建软链")
+    elif GLOBAL.exists():
         check_file(GLOBAL, "~/.dsh/AGENTS.md")
     else:
         print("  -    没有 ~/.dsh/AGENTS.md（跳过；CI 上正常）")

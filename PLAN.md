@@ -2,7 +2,7 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.12 / 340 已发布**（2026-12-05 14:47，Release #470094505，2,409,072 字节 / MD5 `313d4fd4dca0c0d5782d2884aa9c1152`，匿名下载 200、MD5 与本地一致），**之后落的文档 / 工具侧提交不占版本**，明细见 `docs/方案存档.md`「2026-12-05 README 重写与 docs 清理」；2026-12-09 又修了 3 个真机查出的 bug（通知权限每次冷启动重弹、英文班次名被腰斩、长班次名撑破首页大字），见 `docs/验机-底线链路.md`。全量 **1376 条 / 0 失败 / 3 跳过**（2026-12-09 真机测试后，含新增 `NotifyAskedOnceTest` 2 条、`TodayCardTest` 2 条、`TodayCardLayoutTest` 2 条），CI 绿（`3795716`）。**本会话自己犯过两次错、都已纠正并留档**：出包方案初稿把 v1.27.11 已发的三条又列进 340（出包前自查抓到）；清理 docs 时推荐删 9 份，前提只查了「零代码引用」、漏了文档交叉引用与 `docs/方案存档.md:500` 的「明确不动」结论，发现后缩到 3 份。
+- **做到哪**：**v1.27.12 / 340 已发布**（2026-12-05 14:47，Release #470094505，2,409,072 字节 / MD5 `313d4fd4dca0c0d5782d2884aa9c1152`，匿名下载 200、MD5 与本地一致）。**2026-12-09 一轮真机测试修掉 5 个 bug、全部已推 main、CI 绿**（功能提交按规矩都没升版本，版本号 341 留到发版时动）：① **通知权限每次冷启动重弹**（拒绝过后每次冷启动又弹，用户被逼点「拒绝且不再询问」）→ 守门 `NotifyAskedOnceTest`；② **英文班次名被腰斩**（`night` 首页显示「今天ni」）→ 守门 `TodayCardTest` 2 条；③ **长班次名撑破首页大字**（折成两行把紫卡撑高）→ 布局加 `maxLines=1` + `ellipsize`，守门 `TodayCardLayoutTest`；④ **「跳过法定节假日」对多数模式存不住/不生效**（跟随班表 / 每天 / 仅休息日拨了等于没拨）→ 改成对所有模式生效，给 `fromJson` 按模式兜默认值（不这么做老备份会让所有老闹钟在春节突然响），守门 `HolidayTogglePersistTest` 11 条；⑤ **睡前提醒「先设时刻再关掉」那时刻丢了**（v1.27.4 只修了一半）→ 守门 `BedtimeDialogTest.done_customThenOff_stillRecordsTime`。另修 CI 偶发红：`SettingsPowerOffTest` 缺状态隔离（与改动无关，12-05 也红过一次）。全量 **1388 条 / 0 失败 / 3 跳过**。文档侧：`docs/验机清单.md` 拆成索引 + 三份专项，勾选框与文字对齐（原来 16 条写着 ✅ 却没打勾）。
 - **✅ 工作目录权限异常（2026-12-05 22:50 → 2026-12-09 01:45 已修）**：**成因是用户开了共享**——开共享时 fnOS 重写该目录的 trimacl，只写 `owner` + `uid 1001`（dav-agent / WebDAV），**没写 Harness 的 uid 971**。只有 owner=971 的自身子目录（`app/ tools/ docs/ .git/ build/`）还能读写，根目录与 `apk/ keys/ env/ patches/ verify/` 全被挡（`ls .` / `git status` 报 `could not open directory '.'`；Gradle 报 `Directory ... does not contain a Gradle build`）。
   **`chmod` / `chown` / `setfacl` 救不了这个故障**：挂载带 `trimacl`，本地位与真实权限脱钩（`/vol1` 本地是 `000` 却照样能穿越）。属主是自己的路径 `chmod` 依然生效（`app/ docs/ tools/` 实测 exit 0），**但故障路径属主是 Iosephus / dav-agent，改报 `Operation not permitted`**——而故障要修的恰好是根目录与 `apk/ keys/ env/ patches/ verify/`。**真正的修法**：用 `fnos-cli`（profile `home` 登录的是 Iosephus，管理员）改 ACL——
   `fnos-cli file acl set --permset '[{"inherit":7,"perm":14287,"uid":1001},{"inherit":7,"perm":14287,"uid":971}]' /vol1/1000/weekday-alarm --yes`。
@@ -11,7 +11,14 @@
   **与后面「2026-11-30 文件 mode 000」那条的区分**：那一条报的是**文件**读不了 / MD5 算不出，`chmod` 对症；这一条报的是**目录** `could not open directory '.'` / `does not contain a Gradle build`，`chmod` 一律无效，只能改 ACL。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全，末尾按「当前缺什么」排序；子命令见 `bash tools/wda help`。**本机已就绪**：JDK 25 / SDK / token / 签名材料都在 `$HOME`（工具链共享在 `$HOME/toolchain`），新会话不用再装。**跑构建前 `export LANG=C.utf8`**（fnOS 权限位坑）；**权限报错先看上面那条 trimacl**，属主不是自己的路径 `chmod -R` 一律 `Operation not permitted`，别白试；纯 git 操作加 `-c safe.directory=/vol1/1000/weekday-alarm`。换机器照 `docs/恢复说明.md`；临时沙箱先判 `/workspace/.../.git`，不在才 `git clone https://gh-proxy.com/...`（直连会卡死）再 `tools/setup-env.sh`。
-- **下一步**（**待办只认这一行**；已结项正文在 `docs/方案存档.md`）：⓪ ~~**【优先】验机 v1.27.12**~~ **✅ 2026-12-09 已验完**（Redmi Note 12 Turbo / HyperOS 3.0 / Android 15 / 无线 adb）：label 两处都对（最近任务卡片「打工人闹钟」、卡内页头「关机闹钟」）、v1.27.11 两组文案十项全过、到点响 / 滑动停止 / 5 分钟后再响（次数正确递减）三条真实链路走通、导出导入往返（改坏的「10 分钟×1 次」导入后恢复「5 分钟×3 次」）、adb 授权关机闹钟后 RTC 真写入（`alarm hal setAlarm`）。**同批查出并修掉一个 bug：通知权限每次冷启动重弹**（详见 `docs/验机-底线链路.md` 与守门 `NotifyAskedOnceTest`）。细节与逐条判据在 `docs/验机-v1.27.12.md`、`docs/验机-v1.27.11.md`、`docs/验机-底线链路.md`。**备用机 2026-12-09 03:47 已断连**——屏幕灭后无线调试被系统关掉，三个端口全闭（`41131` / `42461` / `5555`），`adb mdns services` 里也不再有 `192.168.5.35`。要续测得重新配对（`adb pair`，码在手机上，两端口每次重启都变）。**剩下的未验项**：多闹钟（只验了单个）、README 截图 3 张、Shizuku 授权（主力机 Android 17）。① **主力机（Android 17）验 Shizuku 授权**。② **README 截图 3 张**（压到 235 宽、改 alt 与图注）——README 2026-12-05 重写过，图注可能要对一遍。③ **【小】两处文案**（越界表有详情）：引导页补「5 分钟后自动停」；`about_disclaimer_body` 与引导页口径对齐。④ **【可选，用户未拍板】两处体积**：`docs/历史-版本记录.md` 621 KB（全仓最大，但被 `DocsConsistencyTest` 读，压缩要改断言）；`docs/social-preview.png` 182 KB（README 不引用，只是 GitHub 社交预览的源文件）。用户 2026-12-05 说「你说不动就不动」。**改完文档先跑 `check_refs.py`**。**出包闸门**：状态须 `已批准`、`> 目标版本：` 只准一个数字、出完包自动改「已出包」。
+- **下一步**（**待办只认这一行**）：**晚上回家继续真机测试**，清单还剩 **13 条**，逐条状态与判据在 `docs/验机清单.md`（**只改那一份，别在别处抄**）。按优先级：
+  ⓪ **【要用户物理配合】关机闹钟 4 条**（`docs/验机清单.md` v1.27.0 §1 + v1.27.2）：把闹钟设到十几分钟后 → 「设置 → 响铃 → 关机闹钟」打开「关机后也响」→ **彻底关机** → 到点看它响不响；再反向验一次「关掉开关后关机会不会仍响」。这四条我这边做不了（关机后 adb 就断了）。**测完记得把开关关回去**，否则每天都会占 RTC。
+  ① **日期相关 2 条**：`这次不响` 次日是否照常响、跨零点夜班次日一早是否照常响。这台改不了系统时间（`date: cannot set date: Operation not permitted`，无 root），**要么等真实日期，要么你手动改一次手机日期**。
+  ② **换机迁移 3 条**：云端备份恢复 / 导出→新机导入 / 恢复后关机仍能响——需要第二台机器或清数据。
+  ③ **MY_PACKAGE_REPLACED 1 条**：站内更新装完后不重开 App 闹钟是否自动重排。**这台验不了**：HyperOS 3.0 在 MIUI 的「未验证应用」「ICP 备案」两层提示后还要**小米账号登录验证**，涉及账号密码没继续。换台没这层拦截的机器再验。
+  ④ **ROOT 2 条**：没有 root 设备，长期挂着，等有机器再说。
+  ⑤ 顺带一项（不占清单）：`docs/历史-版本记录.md` 621 KB 与 `docs/social-preview.png` 182 KB 两处体积，用户 2026-12-05 说「你说不动就不动」。
+  **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装的是 **1.27.12 / 340**（数据被卸载重装清过，闹钟是新的；通知权限已授予）。无线 adb 断开后要重新 `adb pair`（码在手机上，端口每次都变；**锁屏会断无线调试**）。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），该验哪几组见「下一步」⓪。用户明确「最后统一处理」，不催。
 - **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。
 - 2027 节假日已由 v1.23.22 还清；`check_holiday_horizon.py` 12 月起会让 CI / `release.sh` / `handoff.sh` 一起红。2028 年安排预计 2027-11 公布。
@@ -30,6 +37,7 @@
 > 状态：**已批准**
 > 目标版本：341（patch 版）
 > 批准：用户 2026-12-09 原话「那为什么要隐藏，我们把 bug 修好不就得了」，并选定方案 A（让它对所有模式生效）
+> **实现状态：代码已落地并推 main（`a158c58`），全量 1388 条绿。版本号仍停在 340——按 AGENTS 第七节，`versionCode` 只在 `release:` 提交里动，发版时再改成 341。**
 
 **要修的 bug**：编辑页那一行「跳过法定节假日」，对**不自带班表**的闹钟（跟随我的班表 /
 每天 / 仅休息日 / 仅一次，含默认的那一种）是空转的——拨了存不住、存住也不进排程，

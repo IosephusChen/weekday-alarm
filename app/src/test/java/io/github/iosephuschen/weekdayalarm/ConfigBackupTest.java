@@ -141,6 +141,47 @@ public class ConfigBackupTest {
     }
 
     @Test
+    public void import_roundTrip_restoresPowerOffEnabledAndBedtimeLast() {
+        seed();
+        sp().edit()
+                .putBoolean(Prefs.KEY_POWER_OFF_ENABLED, true)
+                .putInt(Prefs.KEY_BEDTIME_LAST, 21 * 60 + 47)
+                .commit();
+        String json = ConfigBackup.exportJson(ctx());
+
+        // 模拟「换手机 / 清数据」：清空所有设置
+        sp().edit().clear().commit();
+
+        ConfigBackup.Result r = ConfigBackup.importJson(ctx(), json);
+        assertTrue(r.message, r.ok);
+        // 2026-12-09 真机迁移查出来的两个洞：导出白名单里没有这两个键，
+        // 恢复后关机闹钟变「已关闭」、睡前的 21:47 变回 22:00。
+        assertTrue("关机闹钟总开关应随备份恢复", Prefs.powerOffEnabled(ctx()));
+        assertEquals("睡前提醒上次选的时刻应随备份恢复",
+                21 * 60 + 47, Prefs.getBedtimeLast(ctx()));
+    }
+
+    @Test
+    public void import_oldBackupWithoutNewKeys_keepsCurrentValues() throws Exception {
+        // 老备份（2026-12-09 之前导出）没有这两个键：导入时不能把它们冲掉。
+        String json = ConfigBackup.exportJson(ctx());
+        JSONObject root = new JSONObject(json);
+        root.getJSONObject("prefs").remove(Prefs.KEY_POWER_OFF_ENABLED);
+        root.getJSONObject("prefs").remove(Prefs.KEY_BEDTIME_LAST);
+        // 目标机当前：关机闹钟关着、睡前上次 23:00
+        sp().edit()
+                .putBoolean(Prefs.KEY_POWER_OFF_ENABLED, false)
+                .putInt(Prefs.KEY_BEDTIME_LAST, 23 * 60)
+                .commit();
+
+        ConfigBackup.Result r = ConfigBackup.importJson(ctx(), root.toString(2));
+        assertTrue(r.message, r.ok);
+        assertFalse("老备份不含这个键，不该把本机关机闹钟打开/关掉", Prefs.powerOffEnabled(ctx()));
+        assertEquals("老备份不含这个键，不该把本机时刻冲成 22:00",
+                23 * 60, Prefs.getBedtimeLast(ctx()));
+    }
+
+    @Test
     public void import_rejectsBadInput_withoutTouchingSettings() {
         seed();
         int before = Prefs.getAlarms(ctx()).size();

@@ -128,6 +128,14 @@ public final class ConfigBackup {
             p.put(Prefs.KEY_PRE_NOTICE_MINUTES, Prefs.getPreNoticeMinutes(ctx));
 
             p.put(Prefs.KEY_BEDTIME_MINUTES, Prefs.getBedtimeMinutes(ctx));
+            // 2026-12-09：睡前提醒「上次选的时刻」也要跟着走。只带 bedtime_minutes 不够——
+            // 那个是当前值，关掉时是 -1；滚轮要停在上次选的 21:47，靠的是这个键（v1.27.4）。
+            p.put(Prefs.KEY_BEDTIME_LAST, Prefs.getBedtimeLast(ctx));
+            // 2026-12-09：关机闹钟总开关是用户偏好，不是设备状态，得跟着备份走。
+            // 设备专属的是「已交给 vendor 的时刻」（power_off_armed），那个故意不导出。
+            // 这里用 PowerOffAlarm.enabled()：v1.26.x 升级上来的用户还没有这个键，
+            // 它会把「没键 + 已授权」迁移成 true；直接读 Prefs 会把开着的写成关的。
+            p.put(Prefs.KEY_POWER_OFF_ENABLED, PowerOffAlarm.enabled(ctx));
             p.put(Prefs.KEY_BEDTIME_WORKDAY_ONLY, Prefs.isBedtimeWorkdayOnly(ctx));
             p.put(Prefs.KEY_LUNAR_FESTIVALS, Prefs.isLunarFestivals(ctx));
             p.put(Prefs.KEY_SOLAR_TERMS, Prefs.isSolarTerms(ctx));
@@ -360,6 +368,17 @@ public final class ConfigBackup {
                 (bedtime < 0 || bedtime >= 24 * 60) ? Prefs.BEDTIME_OFF : bedtime);
         ed.putBoolean(Prefs.KEY_BEDTIME_WORKDAY_ONLY,
                 p.optBoolean(Prefs.KEY_BEDTIME_WORKDAY_ONLY, Prefs.isBedtimeWorkdayOnly(ctx)));
+        // 2026-12-09：这两个键是后加的，老备份没有。用 has 判断而不是 opt 缺省值——
+        // 缺省值写回会把目标机的开关冲成 false、时刻冲成 22:00。没有就保留本机现值。
+        if (p.has(Prefs.KEY_POWER_OFF_ENABLED)) {
+            ed.putBoolean(Prefs.KEY_POWER_OFF_ENABLED,
+                    p.optBoolean(Prefs.KEY_POWER_OFF_ENABLED, Prefs.powerOffEnabled(ctx)));
+        }
+        if (p.has(Prefs.KEY_BEDTIME_LAST)) {
+            ed.putInt(Prefs.KEY_BEDTIME_LAST,
+                    clamp(p.optInt(Prefs.KEY_BEDTIME_LAST, Prefs.getBedtimeLast(ctx)),
+                            0, 24 * 60 - 1));
+        }
         ed.putBoolean(Prefs.KEY_LUNAR_FESTIVALS,
                 p.optBoolean(Prefs.KEY_LUNAR_FESTIVALS, Prefs.isLunarFestivals(ctx)));
         ed.putBoolean(Prefs.KEY_SOLAR_TERMS,

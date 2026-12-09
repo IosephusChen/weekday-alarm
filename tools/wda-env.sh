@@ -36,8 +36,8 @@ if [ -z "${JAVA_HOME:-}" ]; then
         *) [ -n "${JAVA_HOME:-}" ] && export PATH="$JAVA_HOME/bin:$PATH" ;;
     esac
 fi
-if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/android-sdk/platforms" ]; then
-    export ANDROID_HOME="$HOME/android-sdk"
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/toolchain/android-sdk/platforms" ]; then
+    export ANDROID_HOME="$HOME/toolchain/android-sdk"
     export ANDROID_SDK_ROOT="$ANDROID_HOME"
 fi
 

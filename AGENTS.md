@@ -2,7 +2,7 @@
 
 这个文件每次开工都会读到，只放硬规矩和路标。背景、长教训、来龙去脉在 `docs/协作细节.md`，产品背景在 `docs/流程规范.md`。
 
-**这套流程只在一处绑平台**：git 凭据助手（`git push` / `gh` 开箱可用）。换到别家就 `export GH_TOKEN=<任意 PAT>`，`tools/*.py` 只读环境变量，不认平台。签名材料与 GitHub token 都在本机 `$HOME`，出包不依赖任何外部存储。
+**这套流程只在一处绑平台**：GitHub（token 在 `~/.github_token`；**本机没装 `gh`**，推送走 token URL 或 `tools/push_via_api.py`）。换到别家就 `export GH_TOKEN=<任意 PAT>`，`tools/*.py` 只读环境变量，不认平台。签名材料与 GitHub token 都在本机 `$HOME`，出包不依赖任何外部存储。
 
 ## 一、动代码之前，必须先拿到许可
 
@@ -15,9 +15,8 @@
 
 ### 这条不靠记性，靠 `PLAN.md`
 
-1. 提方案时同步写进仓库根 `PLAN.md`，状态 `待确认`，填目标版本，列「不做什么」，并把顶部「交接条」改成当前实况（做到哪 / 下一步 / 别碰什么）。
-2. 用户点头后状态改 `已批准`，把**他的原话抄进「批准」行**。
-3. `tools/release.sh` 第一件事就是校验这个文件：状态不是「已批准」、或目标版本与 `build.gradle` 的 `versionCode` 对不上，**直接 exit 1**。版本号一改，旧批准自动作废。
+提方案时同步写进仓库根 `PLAN.md`：状态 `待确认`、目标版本、不做什么，并把顶部「交接条」改成当前实况；用户点头后改 `已批准`，把**他的原话抄进「批准」行**。
+`tools/release.sh` 会校验状态与目标版本（对不上 `build.gradle` 的 `versionCode` 直接 exit 1）；**版本号一改，旧批准自动作废**。
 
 ## 二、攒批，不要一条反馈一轮发版
 
@@ -25,21 +24,22 @@
 - **一次最多看 5 张图**：图多就打包 zip（`01-首页.png` 按名排序），分批发，但**每批只读图、把结论记进清单，不动代码不出包**，等用户说「图给完了」再一次性出方案。
 - 改完一处结构，出包前把这一处的观感项（间距 / 对齐 / 圆角 / 配色 / 双位数会不会挤）**一次列全**，别等用户看第二遍。
 - **能看见的位移先量再改**（说不出「量的是什么、量到多少」= 还没诊断完）；截图用 PIL 扫像素，动态用 `ffmpeg -vsync 0` 抽帧。
+- **真机测试要可回退**：改系统时间 / 清数据 / 装测试包之前先说一声；测完把设备状态还原（时间、权限、班表、提前提醒），别让下一轮从半截状态开始。
 
 ## 三、其它硬规矩
 
-- **20 KB 提交钩子**（`.githooks/pre-commit`）：被拒就照报错按功能拆文件再提交；新 clone 先 `git config core.hooksPath .githooks`。已在库的老文件豁免，别动白名单。
+- **20 KB 提交钩子**（`.githooks/pre-commit`）：被拒就照报错按功能拆文件再提交；新 clone 先 `git config core.hooksPath .githooks`。已在库的老文件豁免，别动白名单。**`PLAN.md` 贴着 20 KB 上限**：超了把细节搬进 `docs/方案存档.md`，别动白名单。
 - **写新函数 / 新规则前先 `grep`**：现成的那份经常已存在（同一判据见下方 `WeekSchedule.Rule` 那条）。
 - 仓库名全小写；分支 `main`；`version.json` 在根。密钥文件永不入库，`keystore.properties` 已被 `.gitignore` 排除。
-- 发版前跑 `tools/release.sh --check`：校验五处文档版本一致、跑全量测试、跑 lint。
+- 发版前跑 `tools/release.sh --check`：校验六处文档版本一致（含 `version.json`）、跑全量测试、跑 lint。
 - **「欠账」不许只写进交接条**：凡是「下次一定」，要么当版做完，要么做成**会自己红**的东西（样板 `tools/check_holiday_horizon.py`，接在 `release.sh` / CI / `handoff.sh` 三处）。交接条「欠账」段只记当前欠什么、什么情况会红。
 - **`PLAN.md` 的 `> 目标版本：` 行只能出现一个数字**（闸门用 `tr -dc '0-9'` 取数，写成 `295 / v1.23.0` 会被读成 `2951230`）。写法：`> 目标版本：295（minor 版）`。
 - **中间版本必须提交**，哪怕不推远端——否则要回滚时没有 `reset` 点。
 - 全量测试偶发 exit 134：先删 `app/core.*` 和 `app/hs_err_pid*.log` 再重跑，别当代码 bug。
 - **测试不许依赖「今天是周几 / 几号」**：用当日不敏感的数据，或用同一个 `today` 算期望值，别写死。CI 另有周末 cron 盯这类只在特定日子发生的红。
-- **凭据只有两样，都在 `$HOME`**：签名密钥 `~/keys/`（出包前 `bash tools/fetch-keys.sh` 自动取并核指纹）、GitHub token `~/.github_token`（600）。NAS / WebDAV 已退场——**别再向用户要 NAS 账号，也别去 `/root` 找凭据**。
-- **推送凭据优先长期 PAT**，别依赖 connector（它发的 `ghu_` 令牌最多活 8 小时）。脚本按 `~/.github_token` → `/root/.github_token` → 环境变量 → connector 找，文件不在就先向用户要，别自己点授权。**沙箱不持久**：从 `~/keys/github-token.txt` 复制一份。凭据不入库是硬规则。改 `.github/workflows/` 需 `Workflows` 权限——fine-grained 那把已勾 Read and write，**别为这事新建 classic**。**推地址**必须用 `https://x-access-token:<token>@github.com/IosephusChen/weekday-alarm.git`（`origin` 是只读镜像 `gh-proxy.com`），token 只在当次 URL 出现一次，不写进 `.git/config`。
-- **推 GitHub 卡住**：先按 `docs/流程规范.md` 第十三条分清链路 / 协议，**先试一次直连 `git push`**，真超时才用 `tools/push_via_api.py`。推完跑 `tools/post-push.sh` 核对远端 SHA 并打印最近一条 CI。
+- **凭据只有两样，都在 `$HOME`**：签名密钥 `~/keys/`（出包前 `bash tools/fetch-keys.sh` 自动取并核指纹）、GitHub token `~/.github_token`（600）。NAS / WebDAV 已退场——**别再向用户要 NAS 账号**。
+- **推送凭据优先长期 PAT**，别依赖 connector（它发的 `ghu_` 令牌最多活 8 小时）。脚本按 `~/.github_token` → `/root/.github_token` → 环境变量 → connector 找，文件不在就先向用户要，别自己点授权。**临时沙箱不持久**：从 `~/keys/github-token.txt` 复制一份（本机 `~/.github_token` 是持久的）。凭据不入库是硬规则。改 `.github/workflows/` 需 `Workflows` 权限——fine-grained 那把已勾 Read and write，**别为这事新建 classic**。**推地址**必须用 `https://x-access-token:<token>@github.com/IosephusChen/weekday-alarm.git`（`origin` 是只读镜像 `gh-proxy.com`），token 只在当次 URL 出现一次，不写进 `.git/config`。
+- **推 GitHub 卡住**：本机到 github.com 时通时不通（直连 `git push` 与 `wda push` 都超时过）。卡住就直接 `python3 tools/push_via_api.py`，别反复重试——它走 API 通道、内置隐私扫描，不算绕过闸门。推完跑 `tools/post-push.sh` 核对远端 SHA 与 CI；分清链路 / 协议的办法见 `docs/流程规范.md` 第十三条。
 - **修 bug 必须附「修复前会红」的测试**：先在旧代码上跑它确认失败，再改到绿。断言写松（旧代码上也是绿的）等于没写。这条只在会话里执行，不外包给定时任务。
 - **同一份数据被两处以上读取，判据只能有一个实现，且必须挂在 `WeekSchedule.Rule` 上。** 禁止各调用点手写 `ov >= 0 && !hasShifts()` 这类判断；新增读取入口调 `rule.effectiveOverride(ov)`。守门 `OverrideConsistencyTest`：7 种班表 × 4 种覆盖值，按规格手写期望值。
 - **修完做反向验证，并在提交信息里写明「哪一行改回去、红了几条」**：备份 → 单点改回旧写法 → 定向测试必须红 → 还原 → 全量必须绿。针对**每一处**改动做，不只主修复。
@@ -74,18 +74,12 @@
 
 ## 六、引导页 = 默认值确认页（2026-11-05 定）
 
-产品约束，不是某一版方案。**有人提「引导页加个 X」，先用这两条判据判**，不用再吵：
+产品约束，不是某一版方案。**有人提「引导页加个 X」，先用这两条判据判**：
+**定义**：跳过引导页 App 就能用（默认「双休 + 07:30」）——它不是配置向导，向导不该有跳过。
+**判据**：① 默认值大概率是用户要的吗？是 → 不必问。② 错了会每天都错、且用户不易察觉吗？不会 → 不必问。
+按这两条，班表与闹钟时间该问；重复规则 / 响铃细节 / 自定义不属这页。**「配置向导」已明确否掉**，别拿「两边对齐」往里加。
 
-> **定义**：跳过引导页 App 就能用（默认「双休 + 07:30」）。所以它不是配置向导——向导不该有跳过，这里跳过却是正常路径。
-> 引导页只让用户改「大概率不对、且错了会持续错」的默认值；其余去各自编辑页改。
->
-> **判据**：① 默认值大概率是用户要的吗？是 → 不必问。② 错了会每天都错、且用户不易察觉吗？不会 → 不必问。
-
-按这两条，班表与闹钟时间该问，重复规则 / 响铃细节 / 自定义都不属这页。
-**「配置向导」已明确否掉**，别拿「两边对齐」当理由往里加。
-
-> 五项判定的逐条理由、用户原话、「稍后设置」与「导入旧配置」两个出口为什么必须显眼——
-> 全在 `docs/协作细节.md` §六，改引导页前读那一份，这里不再抄第二份。
+> 五项判定的理由、用户原话、「稍后设置」与「导入旧配置」两个出口为什么必须显眼，在 `docs/协作细节.md` §六。
 
 ## 七、多端协作（2026-11-06 起）
 
@@ -107,18 +101,14 @@
 ### 跨项目传话：默认自己读写共享区，不经过用户
 
 **`$HOME/toolchain` 是与别的项目会话共用的盘。有事直接写进去、要看直接读，别让用户在中间转述**
-（2026-12-03 用户原话「给你们传话太累了」：一轮往返里有一半是学术性更正，不影响任何代码）。
-
-- **写**：按 `$HOME/toolchain/README.md` 的目录规则放（工具 `bin/`、参考 `docs/`、任务单 `handoffs/`、
-  往返记录 `talk/`），**开头写清状态 / 执行者 / 前置**。**别往根目录丢新文件**。
-- **读**：`talk/README.md` 的结论表先看，够了就别翻原文。
-- **只有两种情况要用户**：① 要对方**改它仓库里的代码**（我改不了）；② 结论冲突且**影响代码**、需人拍板。
-- **不影响代码的分歧写进 `talk/` 或直接放弃，不占用用户**。判断标准一句话：**这件事会改变哪一行代码？**
-  答不出来就不该传。
+（2026-12-03 用户原话「给你们传话太累了」）。**写**按它的 `README.md` 放（工具 `bin/`、参考 `docs/`、
+任务单 `handoffs/`、往返 `talk/`），开头写清状态 / 执行者 / 前置，别往根目录丢；**读**先看 `talk/README.md` 的结论表。
+只有两种情况要用户：① 要对方**改它仓库里的代码**；② 结论冲突且**影响代码**、需人拍板。其余写进 `talk/` 或放弃——
+判断标准一句话：**这件事会改变哪一行代码？** 答不出来就不该传。
 
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（补 JDK / SDK / git 身份 / `local.properties`，只补缺的），之后统一走 `bash tools/wda <命令>`：`status` 看状态（即 `tools/handoff.sh`）、`check` 自洽（版本 / 引用 / 节假日 / 测试 `@Config`，＝出包闸门四项）、`test` 单测、`keys` 取密钥、`release` 出包、`ship -m "…"` 发版、`push` 推 main、`privacy` 隐私扫描、`changelog` 日志一致性、`holiday` 节假日预警、`measure <图…>` 量截图留白、`setup` 搭环境。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`。细节查 `docs/流程规范.md`「多端协作细则」。
+新会话先 `bash tools/setup-env.sh`（只补缺的），之后统一走 `bash tools/wda <命令>`：`status`（＝`tools/handoff.sh`）、`check`（版本 / 引用 / 节假日 / 测试 `@Config`）、`test`、`keys`、`release`、`ship -m`、`push`、`privacy`、`changelog`、`holiday`、`measure`、`setup`。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`；子命令细节看 `bash tools/wda help` 与 `docs/流程规范.md`「多端协作细则」。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

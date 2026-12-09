@@ -22,13 +22,18 @@
 用法：`python3 tools/check_agents.py`（仓库根，或任意目录——脚本自己找仓库根）
 """
 
+import os
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 AGENTS = ROOT / "AGENTS.md"
-GLOBAL = pathlib.Path.home() / ".dsh" / "AGENTS.md"
+# 默认是 DSH 自己的 ~/.dsh/AGENTS.md。WSL 里 DSH 装在 Windows 上时，
+# 实体在 /mnt/c/Users/<你>/.dsh/AGENTS.md——用 WDA_GLOBAL_AGENTS 指过去，
+# 否则这条检查在 WSL 侧只会静默跳过。
+_GLOBAL_ENV = os.environ.get("WDA_GLOBAL_AGENTS", "").strip()
+GLOBAL = pathlib.Path(_GLOBAL_ENV) if _GLOBAL_ENV else pathlib.Path.home() / ".dsh" / "AGENTS.md"
 
 LIMIT = 100
 # 只对这台机器成立的标记。公开版里出现任何一条都算漏回。
@@ -106,9 +111,11 @@ def main():
         ok("%d 个路径都存在" % len(refs))
 
     print("-- 本机全局文件 --")
-    # 2026-12-09：实体在 $HOME/toolchain/docs/AGENTS-global.md，~/.dsh/AGENTS.md 是软链。
-    # 换机器时只搬 ~/.dsh 不搬 toolchain，软链就会断——断链比没有更糟，要红。
-    if GLOBAL.is_symlink() and not GLOBAL.exists():
+    # 2026-12-09：全局 AGENTS 必须是真文件（Windows 原生 DSH 用不了 Linux 软链）。
+    # 软链断了比没有更糟，要红；显式指了 WDA_GLOBAL_AGENTS 却找不到，也要红。
+    if _GLOBAL_ENV and not GLOBAL.exists():
+        fail("WDA_GLOBAL_AGENTS 指向的文件不存在：%s" % GLOBAL)
+    elif GLOBAL.is_symlink() and not GLOBAL.exists():
         fail("~/.dsh/AGENTS.md 是软链，但目标不存在（软链断了）",
              "把实体复制回 ~/.dsh/AGENTS.md，或把 toolchain 一起搬过来再建软链")
     elif GLOBAL.exists():

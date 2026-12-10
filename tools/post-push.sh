@@ -50,17 +50,17 @@ echo "本地  $local_sha"
 echo "远端  $remote_sha（origin/$BRANCH）"
 
 if [ "$local_sha" != "$remote_sha" ]; then
-    echo "不一致：origin/$BRANCH（gh-proxy 镜像）还没收到这次提交。" >&2
+    echo "不一致：origin/$BRANCH 还没收到这次提交。" >&2
     echo "先重跑 tools/push.sh；别手工 reset，也别改 remote。" >&2
     exit 1
 fi
-echo "一致（镜像 origin/$BRANCH）。"
+echo "一致（origin/$BRANCH）。"
 
-# 2026-12-05：镜像一致不等于 GitHub 一致。
-# `origin` 的 fetch 地址是 gh-proxy.com 只读镜像，它自己也要从 github.com 同步，
-# 可能滞后几分钟。只比 origin/main 有两个盲区：
-#   ① 镜像滞后时，本地已经推成功、镜像也追上了，看起来「一致」——其实 GitHub 侧没核过；
-#   ② 镜像与 GitHub 分叉时（镜像缓存坏、或有人直接往 GitHub 推），镜像说一致也不算数。
+# 2026-12-05：远端一致不等于 GitHub 一致。
+# 2026-12-10 起 `origin` 直连 github.com（不再经 gh-proxy 镜像），但只比 origin/main
+# 仍有两个盲区：
+#   ① 本地 fetch 缓存旧时 origin/main 可能还没更新——推成功了这里却报「不一致」；
+#   ② 有人直接往 GitHub 推、或本地 remote 与线上分叉时，origin/main 说一致也不算数。
 # 这里直查 GitHub 的真实分支 SHA，作为「推上去了没有」的最终判据。
 # 查不到（无 token / 网络不通）时明说「未核对」，不拿镜像结果冒充。
 TOKEN_SH="${TOKEN_SH:-/root/.codebuddy/skills/github-connector/scripts/get_token.sh}"

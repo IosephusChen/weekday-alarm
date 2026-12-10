@@ -37,7 +37,7 @@
 - 全量测试偶发 exit 134：先删 `app/core.*` 和 `app/hs_err_pid*.log` 再重跑，别当代码 bug。
 - **测试不许依赖「今天是周几 / 几号」**：用当日不敏感的数据，或用同一个 `today` 算期望值，别写死。CI 另有周末 cron 盯这类只在特定日子发生的红。
 - **凭据只有两样，都不入库**：签名密钥（出包前 `bash tools/fetch-keys.sh` 取回并核指纹）、GitHub token（环境变量 `GITHUB_TOKEN`）。
-- **推送凭据优先长期 PAT**（connector 发的 `ghu_` 令牌最多活 8 小时）。`origin` 是 `gh-proxy.com` 只读镜像，推送要显式指向 `https://github.com/IosephusChen/weekday-alarm.git`，token 只在当次 URL 出现一次，不写进 `.git/config`。改 `.github/workflows/` 需 `Workflows` 权限（fine-grained 已勾 Read and write），**别为这事新建 classic**。凭据不入库是硬规则。
+- **推送凭据优先长期 PAT**（connector 发的 `ghu_` 令牌最多活 8 小时）。`origin` 自 2026-12-10 迁到 WSL 后**直连** `https://github.com/IosephusChen/weekday-alarm.git`（不再是 gh-proxy 只读镜像）；直连会间歇超时，卡住就走 `tools/push_via_api.py`。token 只在当次 URL 出现一次，不写进 `.git/config`。改 `.github/workflows/` 需 `Workflows` 权限（fine-grained 已勾 Read and write），**别为这事新建 classic**。凭据不入库是硬规则。
 - **推 GitHub 卡住**：先按 `docs/流程规范.md` 第十三条分清链路 / 协议；直连超时就换 `python3 tools/push_via_api.py`（API 通道、内置隐私扫描，不算绕过闸门），别反复重试。推完跑 `tools/post-push.sh` 核对远端 SHA 与 CI。
 - **同一份数据被两处以上读取，判据只能有一个实现，且必须挂在 `WeekSchedule.Rule` 上。** 禁止各调用点手写 `ov >= 0 && !hasShifts()` 这类判断；新增读取入口调 `rule.effectiveOverride(ov)`。守门 `OverrideConsistencyTest`：7 种班表 × 4 种覆盖值，按规格手写期望值。
 - **引用行号 / 计数，落笔前当场 `grep`**（包括别人写的行号，别顺抄）；`tools/check_refs.py` 兜底，写法 `文件:行号#锚点`。

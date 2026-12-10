@@ -3,6 +3,7 @@
 ## 交接条（换会话先读这几行，其余不用）
 
 - **做到哪**：**v1.27.13 / 341 已发布**（2026-12-09，Release #474663974，2,410,037 字节 / MD5 `4b77eabc3d2528572f8612413d886e58`；asset sha256 与本地一致，`releases/latest` 已是本版）。六项修复：① 通知权限冷启动重弹；② 英文班次名腰斩；③ 长班次名撑破首页大字；④ 「跳过法定节假日」对多数模式失效；⑤ 睡前「先设时刻再关掉」丢时刻；⑥ 「导出配置」漏 `power_off_enabled` / `bedtime_last_minutes`。**2026-12-09 两轮真机**：日期两项（「这次不响」次日仍响、跨零点夜班次日 06:00 仍响）、覆盖安装重排（开自启动后过）、以及六项修复的复核与迁移往返回复验，全部验过；全量 **1390 条 / 0 失败 / 3 跳过**。判据在 `docs/验机清单.md`（v1.23.38 / v1.27.13 节），发布信息与两轮细节在 `docs/方案存档.md`「2026-12-09 真机两轮」。
+- **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。

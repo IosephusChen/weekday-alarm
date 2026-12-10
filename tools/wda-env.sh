@@ -2,14 +2,16 @@
 # 构建环境，唯一出处（2026-12-02；2026-12-03 改为复用共享 toolchain-env.sh）。
 #
 # 分层：
-#   1. 共享层：$HOME/toolchain/toolchain-env.sh —— JDK/Android SDK/Gradle 缓存/Robolectric
-#      都指向 $HOME/toolchain，所有项目/所有 agent 共用一套（放在家目录，DSH 卸载不带走）。
-#   2. 本项目层（本文件）：只做共享层不做的事——找不到共享缓存时，从旧位置复制种子到
-#      工作区 `.gradle/`（旧沙箱写不进 $HOME 时的兜底），并支持 WDA_* 覆盖做反向验证。
+#   1. 共享层：$HOME/toolchain/toolchain-env.sh —— JDK / Android SDK 指向 $HOME/toolchain，
+#      所有项目/所有 agent 共用一套（放在家目录，DSH 卸载不带走）。
+#      Gradle / Robolectric 缓存**不共享**：本项目用工作区 `.gradle/` 下私有的一份（每项目
+#      一份，理由见 docs/恢复说明.md 第九节）；共享区那两份只给显式引用 WELD_SHARED_* 的项目。
+#   2. 本项目层（本文件）：只做共享层不做的事——工作区缓存不在时，从 $HOME/.gradle 复制
+#      种子到 `.gradle/`，并支持 WDA_* 覆盖做反向验证。
 #
 # 用法（source，不要执行）：
 #   . tools/wda-env.sh      # LANG / JAVA_HOME / SDK / GRADLE_USER_HOME，纯变量，无 IO
-#   wda_build_env           # 再准备缓存（共享区没有时才复制种子）
+#   wda_build_env           # 再准备缓存（工作区缓存不在时才复制种子）
 #
 # 覆盖：显式给了 WDA_GRADLE_HOME / WDA_ROBO_HOME 就原样用、不自愈（反向验证靠这个）；
 #       WDA_SEED=0 只算路径不复制。

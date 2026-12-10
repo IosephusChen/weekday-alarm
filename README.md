@@ -138,14 +138,14 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 作者：**追寻的风**（[IosephusChen](https://github.com/IosephusChen)）
 
 我不是程序员，没学过编程语言。这个 App 是我用 AI 辅助一行行做出来的：**878 次提交、
-96 个 Java 文件、约 2.86 万行主源码、1368 条自动化测试**。工具是
+96 个 Java 文件、约 2.86 万行主源码、约 1400 条自动化测试**。工具是
 [WorkBuddy](https://www.workbuddy.cn) 和 [Trae](https://www.trae.ai)，主力模型 DeepSeek-V4.1 Flash。
 
 写在这里是因为它会改变你怎么读这个仓库：`docs/` 里那些逐条记着「为什么这么改」的日志、
 `AGENTS.md` 里「动代码前先拿许可」这类规矩，都是一个看不懂代码的人为了管住 AI 而立的。
 
 正因为看不懂代码，每改一处都得先让测试跑一遍，红了就退回去重来——这些测试是我唯一能确认
-「没改坏」的办法。**1368 条测试、0 失败**，就是每次改动的底线。
+「没改坏」的办法。**约 1400 条测试、0 失败**，就是每次改动的底线。
 
 它开源，所以上面的每个数字你都能自己核：代码可以读，测试可以跑，网络请求只有两处
 （节假日数据、版本号），都在源码里写着。
@@ -173,13 +173,32 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 
 开发日志和版本记录在 [`docs/`](docs/)，写给下一个接手的人，也包括未来的自己。
 
+## 仓库结构
+
+```
+weekday-alarm/
+├── app/                     # 唯一模块。96 个类全在 io.github.iosephuschen.weekdayalarm 一个包里
+│   └── src/test/java/…      # 163 个 Robolectric 测试类，与主代码同包
+├── docs/                    # 文档（19 份 + 索引），入口 docs/README.md
+├── tools/                   # 23 个脚本，统一用 bash tools/wda <命令> 调
+├── .githooks/pre-commit     # 20 KB 文件闸门：单文件超限拒绝提交
+├── .github/workflows/       # CI：单测 + lint + 文档版本一致性
+├── AGENTS.md                # 给 AI 助手的硬规矩（每个会话必读）
+├── PLAN.md                  # 交接条 + 未归档方案 + 越界表
+├── version.json             # 更新检查的数据源（release.sh 生成）
+└── gradlew / build.gradle / settings.gradle / gradle.properties
+```
+
+- `local.properties`、`keystore.properties` 是本机文件（已 gitignore）：前者写 SDK 路径，后者写签名口令，**别提交**。
+- 找文档看 [`docs/README.md`](docs/README.md)；找规矩看 `AGENTS.md`；看「现在做到哪」看 `PLAN.md` 的交接条。
+
 ## 自己构建
 
 环境：**JDK 17–25**（项目用 25）、**Android SDK 37**（`compileSdk 37` + minor 2，build-tools `37.0.0`）。
 Gradle 9.9.3 由 wrapper 自动取，AGP 9.5.3 由 Gradle 从 Maven 拉，不用单独装。
 
 ```bash
-# 单元测试（1368 条，Robolectric + JUnit）
+# 单元测试（约 1400 条，Robolectric + JUnit）
 ./gradlew testDebugUnitTest
 
 # lint
@@ -240,7 +259,7 @@ This app computes actual workdays from three inputs:
 …and only rings on days you actually work. Bedtime reminder → pre-alarm notice → alarm →
 snooze, each configurable. Three home-screen widgets (next alarm, full month, compact month).
 
-**Facts**: single-module Java, 96 source files / ~28.6k lines, 1368 unit tests. Runtime deps are
+**Facts**: single-module Java, 96 source files / ~28.6k lines, ~1,400 unit tests. Runtime deps are
 only AndroidX / Material plus Shizuku API (MIT, for granting the power-off alarm permission via
 shell). No account, no ads, no analytics, all data stays on device, MIT licensed.
 Android 8.0+ (API 26), ~2.3 MB.
@@ -257,7 +276,7 @@ translate cleanly into English, and a half-translated UI reads worse than an hon
 
 ```bash
 ./gradlew assembleRelease      # JDK 25, Android SDK 37
-./gradlew testDebugUnitTest    # 1368 unit tests
+./gradlew testDebugUnitTest    # ~1,400 unit tests
 ```
 
 ## License

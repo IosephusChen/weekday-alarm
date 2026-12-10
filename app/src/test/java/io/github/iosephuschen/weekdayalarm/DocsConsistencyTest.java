@@ -688,7 +688,11 @@ public class DocsConsistencyTest {
     }
 
     /**
-     * `docs/项目状态.md` 的文档索引表必须与实际 docs 目录下的 md 文件一一对应（2026-12-05）。
+     * `docs/README.md` 的文档索引表必须与实际 docs 目录下的 md 文件一一对应。
+     *
+     * <p>2026-12-05 起守这条；2026-12-10 把索引表从 `docs/项目状态.md` 第 1 节搬到
+     * `docs/README.md`（单独成文，唯一出处），这条守门跟着改读新文件，"README.md" 本身
+     * 是索引、不登记自己，所以要从「实际文件」里排除。
      *
      * <p><b>为什么补这条</b>：2026-12-05 清理 docs 时发现，索引表漏登记了 3 份文件
      * （`协作细节.md`、`方案存档.md`、`验机清单.md`）——它们早就在仓库里，
@@ -705,7 +709,7 @@ public class DocsConsistencyTest {
      */
     @Test
     public void docsIndexTable_matchesActualFiles() throws Exception {
-        String status = read(new File(docs(), "项目状态.md"));
+        String status = read(new File(docs(), "README.md"));
 
         // 索引表：连续的 `| \`xxx.md\` | 职责 | 谁看 |` 行。
         // 只认第一列是反引号包住的 .md 名的行，避免把正文里其它表格算进来。
@@ -713,14 +717,14 @@ public class DocsConsistencyTest {
         Matcher row = Pattern.compile("(?m)^\\|\\s*`([^`]+\\.md)`\\s*\\|").matcher(status);
         while (row.find()) indexed.add(row.group(1));
 
-        assertTrue("docs/项目状态.md 里一条 `| `xxx.md` | …` 形式的索引行都没扫到——"
+        assertTrue("docs/README.md 里一条 `| `xxx.md` | …` 形式的索引行都没扫到——"
                 + "表格格式可能改了，这条守门已失效", !indexed.isEmpty());
 
         Set<String> actual = new TreeSet<>();
         File[] fs = docs().listFiles();
         assertTrue("读不到 docs/ 目录", fs != null);
         for (File f : fs) {
-            if (f.isFile() && f.getName().endsWith(".md")) actual.add(f.getName());
+            if (f.isFile() && f.getName().endsWith(".md") && !f.getName().equals("README.md")) actual.add(f.getName());
         }
         assertTrue("docs/ 下一个 md 都没有，路径判断可能出错", !actual.isEmpty());
 
@@ -736,11 +740,11 @@ public class DocsConsistencyTest {
         for (String s : missing) {
             problems.add("  文件存在、表里没登记：" + s + "（新增文档时漏加索引行）");
         }
-        assertTrue("docs/项目状态.md 的文档索引表与实际文件对不上：\n"
+        assertTrue("docs/README.md 的文档索引表与实际文件对不上：\n"
                         + String.join("\n", problems)
                         + "\n索引表是「docs 里有什么、什么时候读」的唯一入口，"
                         + "漂了不会报错，只会让人找不到该读的文档。"
-                        + "\n修法：同步 docs/项目状态.md 那张表（文件 / 职责 / 谁看 三列）",
+                        + "\n修法：同步 docs/README.md 那张表（文件 / 职责 / 谁看 三列）",
                 problems.isEmpty());
     }
 

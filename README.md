@@ -73,7 +73,7 @@
 
 ## 下载与安装
 
-**v1.27.13（2026-12-09）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest) · 最新版
+**v1.27.14（2026-12-12）**：[下载 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest) · 最新版
 
 每个版本都建了 tag 与 Release，APK 与 `mapping.txt`（崩溃栈反混淆用）一起放，历史版本都在
 [Releases](https://github.com/IosephusChen/weekday-alarm/releases) 里。

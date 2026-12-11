@@ -1,14 +1,12 @@
 {
-  "versionCode": 341,
-  "versionName": "1.27.13",
-  "published": "2026-12-09",
-  "title": "六处修复",
+  "versionCode": 342,
+  "versionName": "1.27.14",
+  "published": "2026-12-12",
+  "title": "内部整理",
   "notes": [
-    "「跳过法定节假日」跟随班表、每天等模式也生效",
-    "通知权限拒绝过后，冷启动不再反复弹框",
-    "英文或较长的班次名，首页不再截断、撑高",
-    "导出配置带上关机闹钟开关与睡前上次时刻"
+    "更新日志数据改为随包配置，App 内显示不变",
+    "广播收尾、星期表、版本解析三处重复合并"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.13/weekday-alarm-1.27.13.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.13"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.14/weekday-alarm-1.27.14.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.14"
 }

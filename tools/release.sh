@@ -145,26 +145,41 @@ fi
 echo "-- version.json --"
 # 版本清单（v0.89.0）：仓库根目录的 version.json 是「检查更新」唯一的数据源。
 # 手写它必然会在某次发版时忘改——忘了的后果是「提示有新版本，下载到旧包」，
-# 或者干脆永远不提示。所以这里从 Changelog 首条自动生成：版本号、日期、要点全在一处。
+# 或者干脆永远不提示。所以这里从 changelog 数据首条自动生成：版本号、日期、要点全在一处。
 python3 - "$NAME" "$CODE" <<'PY'
-import json, pathlib, re, sys
+import json, pathlib, sys
 name, code = sys.argv[1], int(sys.argv[2])
 repo = "IosephusChen/weekday-alarm"
-src = pathlib.Path("app/src/main/java/io/github/iosephuschen/weekdayalarm/Changelog.java") \
-    .read_text(encoding="utf-8")
-start = src.index("new Entry(%d," % code)
-end = src.find("new Entry(", start + 10)
-if end < 0:
-    end = len(src)
-args = re.findall(r'"([^"]*)"', src[start:end])
-if len(args) < 4:
-    sys.exit("Changelog 首条解析失败（只取到 %d 个字符串）" % len(args))
+# 2026-12-12：数据从 Changelog.java 搬到 res/raw/changelog_*.txt（按 20 KB 分段），这里跟着改解析。
+raw_dir = pathlib.Path("app/src/main/res/raw")
+parts = sorted(raw_dir.glob("changelog_*.txt"), key=lambda p: int(p.stem.split("_")[1]))
+lines = [l for p in parts for l in p.read_text(encoding="utf-8").splitlines()]
+entries, cur = [], None
+for raw in lines:
+    line = raw.strip()
+    if not line or line.startswith("#"):
+        continue
+    if line.startswith("- "):
+        if cur is None:
+            sys.exit("changelog 数据里要点出现在版本行之前：" + line)
+        cur["notes"].append(line[2:].strip())
+        continue
+    f = line.split("|", 3)
+    if len(f) != 4:
+        sys.exit("changelog 数据行格式不对（要 code|version|date|title）：" + line)
+    cur = {"code": int(f[0]), "version": f[1].strip(), "date": f[2].strip(),
+           "title": f[3].strip(), "notes": []}
+    entries.append(cur)
+if not entries or entries[0]["code"] != code:
+    sys.exit("changelog 数据首条不是 v%s / %d（实际 %s）"
+             % (name, code, entries[0]["code"] if entries else "空"))
+first = entries[0]
 data = {
     "versionCode": code,
     "versionName": name,
-    "published": args[1].replace("/", "-"),
-    "title": args[2],
-    "notes": args[3:],
+    "published": first["date"].replace("/", "-"),
+    "title": first["title"],
+    "notes": first["notes"],
     "apk": "https://github.com/%s/releases/download/v%s/weekday-alarm-%s.apk"
            % (repo, name, name),
     "page": "https://github.com/%s/releases/tag/v%s" % (repo, name),

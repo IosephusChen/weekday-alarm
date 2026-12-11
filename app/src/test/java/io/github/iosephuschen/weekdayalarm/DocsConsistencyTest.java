@@ -9,6 +9,8 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,7 +22,7 @@ import java.util.regex.Pattern;
  * 文档与代码的一致性（v0.58.6）。
  *
  * <p>为什么要有这个测试：发版最容易漏的不是代码，是「同一个版本号写着四个地方」——
- * `build.gradle`、`Changelog.java`、`更新日志.md`、`使用说明.md` 头部，外加交接文档的现状表。
+ * `build.gradle`、`res/raw/changelog_*.txt`、`更新日志.md`、`使用说明.md` 头部，外加交接文档的现状表。
  * 这一天里就因为漏同步，被抓到过三次（使用说明头部、日志条数、技术债数字）。
  *
  * <p>与其在清单里写「记得改」，不如让漏改直接变红。所以这里把「人肉记得」换成机器检查：
@@ -82,11 +84,15 @@ public class DocsConsistencyTest {
         return Integer.parseInt(m.group(1));
     }
 
-    /** 从 Changelog.java 抽「版本名@code」列表，顺序即声明顺序（新到旧）。 */
+    /** 从 res/raw/changelog_*.txt 抽「版本名@code」列表，顺序即段号顺序（新到旧）。 */
     private static List<String> javaEntries() throws Exception {
-        String src = read(new File(root(), "app/src/main/java/io/github/iosephuschen/weekdayalarm/Changelog.java"));
-        Matcher m = Pattern.compile("new Entry\\((\\d+),\\s*\"([\\d.]+)\"")
-                .matcher(src);
+        File dir = new File(root(), "app/src/main/res/raw");
+        File[] parts = dir.listFiles((d, n) -> n.matches("changelog_\\d+\\.txt"));
+        assertTrue("没找到 res/raw/changelog_*.txt", parts != null && parts.length > 0);
+        Arrays.sort(parts, Comparator.comparingInt(f -> Integer.parseInt(f.getName().replaceAll("\\D", ""))));
+        StringBuilder all = new StringBuilder();
+        for (File f : parts) all.append(read(f)).append('\n');
+        Matcher m = Pattern.compile("(?m)^(\\d+)\\|([\\d.]+)\\|").matcher(all);
         List<String> out = new ArrayList<>();
         while (m.find()) out.add(m.group(2) + "@" + m.group(1));
         return out;
@@ -111,8 +117,8 @@ public class DocsConsistencyTest {
     public void changelogMd_hasSameVersionsAsCode() throws Exception {
         List<String> java = javaEntries();
         List<String> md = mdEntries();
-        assertTrue("Changelog.java 里没解析到任何条目", java.size() > 100);
-        assertEquals("更新日志.md 与 Changelog.java 的版本数不一致", java.size(), md.size());
+        assertTrue("changelog 数据里没解析到任何条目", java.size() > 100);
+        assertEquals("更新日志.md 与 changelog 数据的版本数不一致", java.size(), md.size());
         // 顺序也要一致：两边都是新到旧，错位说明有人插错了位置
         for (int i = 0; i < java.size(); i++) {
             assertEquals("第 " + (i + 1) + " 条版本对不上（新到旧）",

@@ -110,7 +110,7 @@ public class ChangelogTest {
 
     @Test
     public void entries_areNewestFirstWithUniqueCodes() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         assertTrue("至少要收录一版", all.size() > 1);
         Set<Integer> codes = new HashSet<>();
         int prev = Integer.MAX_VALUE;
@@ -123,7 +123,7 @@ public class ChangelogTest {
 
     @Test
     public void everyEntry_hasTitleAndAtLeastOnePoint() {
-        for (Changelog.Entry e : Changelog.all()) {
+        for (Changelog.Entry e : Changelog.all(ctx())) {
             assertFalse("版本标题不能为空：" + e.version, e.title.trim().isEmpty());
             assertTrue("每版至少一条要点：" + e.version, e.points.length >= 1);
             for (String p : e.points) {
@@ -148,7 +148,7 @@ public class ChangelogTest {
      */
     @Test
     public void latestEntries_stayShort() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         for (Changelog.Entry e : all.subList(0, Math.min(20, all.size()))) {
             assertTrue("标题不超过 18 字（一行放得下），v" + e.version + " 有 "
                             + e.title.length() + " 字：" + e.title,
@@ -177,13 +177,13 @@ public class ChangelogTest {
     @Test
     public void newestEntry_matchesInstalledVersionCode() throws Exception {
         assertEquals("最新一条更新日志的 code 应与 build.gradle 的 versionCode 一致",
-                installedCode(), Changelog.all().get(0).code);
+                installedCode(), Changelog.all(ctx()).get(0).code);
     }
 
     /** 每版都标日期，格式统一 yyyy/MM/dd，方便一眼看出新旧。 */
     @Test
     public void everyEntry_hasIsoLikeDate() {
-        for (Changelog.Entry e : Changelog.all()) {
+        for (Changelog.Entry e : Changelog.all(ctx())) {
             assertTrue("日期格式应为 yyyy/MM/dd：" + e.version + " → " + e.date,
                     e.date.matches("\\d{4}/\\d{2}/\\d{2}"));
         }
@@ -237,7 +237,7 @@ public class ChangelogTest {
      */
     @Test
     public void sameDayEntries_collapseToTongRi() {
-        for (Changelog.Entry e : Changelog.all()) {
+        for (Changelog.Entry e : Changelog.all(ctx())) {
             // code 42~73（v0.22.0 ~ v0.39.0）都是 2026/10/20 那一天赶出来的；
             // 之后的版本按实际日期写，这条断言不该把未来也钉死在那天。
             // 2026-10-26 versionCode 重排后区间跟着变（旧号 42~78 → 新号 42~73）
@@ -247,18 +247,18 @@ public class ChangelogTest {
             }
         }
         LinearLayout box = new LinearLayout(ctx());
-        Changelog.renderInto(ctx(), box, Changelog.all(), installedCode());
-        assertEquals(Changelog.all().size(), box.getChildCount());
+        Changelog.renderInto(ctx(), box, Changelog.all(ctx()), installedCode());
+        assertEquals(Changelog.all(ctx()).size(), box.getChildCount());
         // 按「与上一张卡是否同日」来判断，不写死具体日期，也不写死第几张——
         // 同一天赶出来的版本会连着好几张（v0.39.1 / .3 / .4 都是 10/21），
         // 断言「第 N 张换日」这种写法，下次再加一版同日的就红了
-        Changelog.Entry newest = Changelog.all().get(0);
+        Changelog.Entry newest = Changelog.all(ctx()).get(0);
         // v1.23.6：界面写「2026年11月7日」，数据仍是 yyyy/MM/dd
         assertTrue("最新一版应印完整日期",
                 containsText(box.getChildAt(0), Changelog.displayDate(newest.date)));
         String prevDate = newest.date;
-        for (int i = 1; i < Changelog.all().size(); i++) {
-            Changelog.Entry e = Changelog.all().get(i);
+        for (int i = 1; i < Changelog.all(ctx()).size(); i++) {
+            Changelog.Entry e = Changelog.all(ctx()).get(i);
             // meta 行按内容找（含 versionCode 的那个 TextView），不按下标——
             // v0.76.5 起卡片头部是「版本徽章 + 标题」两列、条目是悬挂缩进行，
             // 子视图不再全是 TextView，写死下标一改结构就红
@@ -285,7 +285,7 @@ public class ChangelogTest {
      */
     @Test
     public void page_rendersOnlyFirstChunkOnOpen() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         assertTrue("条目数应多于一页，否则这条断言没有意义", all.size() > Changelog.PAGE_SIZE);
 
         ActivityController<ChangelogActivity> ctl =
@@ -304,7 +304,7 @@ public class ChangelogTest {
      */
     @Test
     public void cards_carryVersionPill_andOnlyCurrentHasBadge() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         int code = installedCode();
         LinearLayout box = new LinearLayout(ctx());
         Changelog.renderInto(ctx(), box, all, code);
@@ -331,7 +331,7 @@ public class ChangelogTest {
      */
     @Test
     public void pagedAppend_equalsFullRender() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         int code = installedCode();
 
         LinearLayout full = new LinearLayout(ctx());
@@ -397,7 +397,7 @@ public class ChangelogTest {
 
     @Test
     public void appendInto_returnsEndIndexAndStopsAtTail() {
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(ctx());
         LinearLayout box = new LinearLayout(ctx());
 
         int next = Changelog.appendInto(ctx(), box, all, 0, 3, installedCode());
@@ -428,7 +428,7 @@ public class ChangelogTest {
         assertEquals("2026年1月5日", Changelog.displayDate("2026/01/05"));
 
         LinearLayout box = new LinearLayout(ctx());
-        Changelog.renderInto(ctx(), box, Changelog.all(), installedCode());
+        Changelog.renderInto(ctx(), box, Changelog.all(ctx()), installedCode());
         assertFalse("整页不许出现 yyyy/MM/dd", hasSlashDate(box));
     }
 

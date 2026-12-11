@@ -44,10 +44,10 @@ public class ChangelogActivity extends AppCompatActivity {
         // 语序也换成「最近更新 … · 共 N 个版本」——有用的在前。
         // v1.23.6：日期按界面写法显示（2026年11月7日）。数据仍存 yyyy/MM/dd，
         // 那是给排序和「同日」比对用的；屏幕上跟随 App 其它日期。
-        sub.setText("最近更新 " + Changelog.displayDate(Changelog.all().get(0).date)
-                + " · 共 " + Changelog.all().size() + " 个版本");
+        sub.setText("最近更新 " + Changelog.displayDate(Changelog.all(this).get(0).date)
+                + " · 共 " + Changelog.all(this).size() + " 个版本");
 
-        List<Changelog.Entry> all = Changelog.all();
+        List<Changelog.Entry> all = Changelog.all(this);
         LinearLayout box = findViewById(R.id.ll_changelog);
         ScrollView scroller = findViewById(R.id.sv_changelog);
         final int[] next = {Changelog.appendInto(this, box, all, 0,

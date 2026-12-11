@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""检查 `docs/更新日志.md`（含归档到 `历史-版本记录.md` 的旧条目）的版本行与 `Changelog.java` 是否对得上。
+"""检查 `docs/更新日志.md`（含归档到 `历史-版本记录.md` 的旧条目）的版本行与 `res/raw/changelog_*.txt` 是否对得上。
 
 ## 比什么、不比什么
 
@@ -8,7 +8,7 @@
 
 两边标题本来就不该一样：
 
-- `Changelog.java` 是 App 内显示的，受 18 字上限（`ChangelogTest.latestEntries_stayShort`
+- `changelog_*.txt`（App 内显示的数据）受 18 字上限（`ChangelogTest.latestEntries_stayShort`
   守着），只能写成短句；
 - `更新日志.md` 是仓库里看的，没有长度限制，标题写得详细才有用。
 
@@ -31,22 +31,25 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JAVA = ROOT / 'app/src/main/java/io/github/iosephuschen/weekdayalarm/Changelog.java'
+RAW_DIR = ROOT / 'app/src/main/res/raw'
 MD = ROOT / 'docs/更新日志.md'
 # 2026-11-13 起 v1.22.2 及更早的条目归档在历史文件末尾，两份按顺序拼起来才是完整列表
 MD_FILES = [MD, ROOT / 'docs/历史-版本记录.md']
 
-ENTRY = re.compile(r'new Entry\((\d+),\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]*)"')
+ENTRY = re.compile(r'^(\d+)\|([^|]+)\|([^|]+)\|([^|\n]*)$', re.M)
 # 第 1 组版本、第 2 组 code、第 3 组「— 标题」剩下的部分（原样保留）
 HEAD = re.compile(r'^### v([\d.]+)（versionCode (\d+)）(.*)$', re.M)
 
 
 def read_entries():
-    src = JAVA.read_text(encoding='utf-8')
+    # 数据按 20 KB 切成 changelog_1..N，按段号拼起来才是完整列表（新到旧）
+    files = sorted(RAW_DIR.glob('changelog_*.txt'),
+                   key=lambda p: int(p.stem.split('_')[1]))
+    src = ''.join(p.read_text(encoding='utf-8') + '\n' for p in files)
     rows = ENTRY.findall(src)
     if not rows:
-        sys.exit('Changelog.java 里没解析到条目，正则过期了？')
-    # (code, version, date, title)，Changelog 里是从新到旧
+        sys.exit('res/raw/changelog_*.txt 里没解析到条目，正则过期了？')
+    # (code, version, date, title)，数据文件是从新到旧
     return [(int(c), v, d, t) for c, v, d, t in rows]
 
 

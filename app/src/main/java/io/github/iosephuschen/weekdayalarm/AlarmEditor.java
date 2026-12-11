@@ -789,21 +789,16 @@ final class AlarmEditor {
         for (int i = 0; i < count; i++) {
             LocalDate d = today.plusDays(i);
             dates[i] = d;
-            String abs = d.getMonthValue() + "月" + d.getDayOfMonth() + "日";
-            String head = i < rel.length ? rel[i] : weekdayOf(d);
+            String abs = TimeText.monthDay(d);
+            String head = i < rel.length ? rel[i] : TimeText.week(d);
             names[i] = head;
-            subs[i] = abs + " " + weekdayOf(d);
+            subs[i] = abs + " " + TimeText.week(d);
         }
         int checked = indexOfDate(dates, current);
         // 存的日期不在未来七天里（很旧，或用户手动改过系统日期）时不预选，
         // 免得打开就看到一个自己没选过的项被高亮——checked < 0 就是这个意思
         DialogKit.showPick(activity, "哪一天响？", "只排未来七天，临时闹钟都是近事",
                 names, subs, checked, which -> cb.accept(dates[which]));
-    }
-
-    private static String weekdayOf(LocalDate d) {
-        String[] w = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
-        return w[d.getDayOfWeek().getValue() - 1];
     }
 
     private static int indexOfDate(LocalDate[] arr, LocalDate want) {

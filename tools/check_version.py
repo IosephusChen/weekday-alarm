@@ -15,6 +15,7 @@ release.sh——漏改一处，只有到下次出包才炸，或者更糟：CI �
 用法：
   python3 tools/check_version.py          # 在仓库根跑
   python3 tools/check_version.py --quiet  # 只输出 FAIL/WARN
+  python3 tools/check_version.py --version  # 只打「版本名 versionCode」，给 tools/handoff.sh 读
 """
 
 import json
@@ -139,13 +140,19 @@ if not m_code or not m_name:
     fail("app/build.gradle 里读不到 versionCode / versionName")
     sys.exit(1)
 CODE, NAME = int(m_code.group(1)), m_name.group(1)
+
+# 2026-12-12：版本号解析只留这一处。tools/handoff.sh 原来自己 sed 一遍 build.gradle，
+# 与这里的正则迟早不同步（两处口径漂移过一次：清单统计）。加个只读输出给它用。
+if "--version" in sys.argv:
+    print("%s %d" % (NAME, CODE))
+    sys.exit(0)
+
 print("== 版本 v%s / %d ==" % (NAME, CODE))
 
 # ---------------------------------------------------------------- 六处文档
 print("-- 一处源头 + 六处引用 --")
 need("app/build.gradle", "versionCode %d" % CODE, "versionCode 源头")
-need("app/src/main/java/io/github/iosephuschen/weekdayalarm/Changelog.java",
-     'new Entry(%d, "%s"' % (CODE, NAME), "Changelog 首条")
+need("app/src/main/res/raw/changelog_1.txt", "%d|%s|" % (CODE, NAME), "Changelog 首条")
 need("docs/更新日志.md", "### v%s（versionCode %d）" % (NAME, CODE), "更新日志首条标题")
 need("docs/打工人闹钟-使用说明.md", "当前版本：**v%s**" % NAME, "使用说明版本头")
 need("docs/打工人闹钟-使用说明.md", "weekday-alarm-%s.apk" % NAME, "使用说明安装包名")

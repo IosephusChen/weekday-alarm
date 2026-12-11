@@ -46,9 +46,20 @@ else
     row "分支" "$branch（工作区有 $dirty 个未提交改动）"
 fi
 
-code=$(sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' app/build.gradle | head -1)
-name=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -1)
-row "版本" "v$name / $code"
+# 2026-12-12：版本号解析收敛到 check_version.py 一处。原来这里 sed 一遍 build.gradle、
+# 那边 check_version.py 正则一遍，两处口径迟早不同步（清单统计就漂过一次）。
+if ver_line=$(python3 tools/check_version.py --version 2>/dev/null); then
+    name=${ver_line% *}
+    code=${ver_line#* }
+else
+    name=""
+    code=""
+fi
+if [ -n "$name" ] && [ -n "$code" ]; then
+    row "版本" "v$name / $code"
+else
+    row "版本" "读取失败 —— 跑 python3 tools/check_version.py 看原因"
+fi
 
 # 2026-11-09：凭据是比密钥更早的一道门。新会话没凭据时 push 不了、NAS 也连不上，
 # 而 handoff 原来只报密钥——读到「密钥不在」会顺手去 fetch-keys，可 fetch-keys

@@ -6,8 +6,6 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Handler;
-import android.os.Looper;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.widget.RemoteViews;
@@ -335,25 +333,9 @@ public class PreNoticeReceiver extends BroadcastReceiver {
         }
         // 界面开着时点了通知，卡片上的「下次闹钟」和列表里的开关必须当场变，
         // 否则要等用户退出去再进来（刷新只在 onResume 发生）。
-        // 和 BedtimeReceiver 的「明天请假」同一个位置、同一个理由：改完 Prefs 立刻发，
-        // 后面的重排只是对齐 AlarmManager 实例，界面读的是 Prefs，不用等它。
+        // 后台重排与刷组件的时序见 AsyncReschedule：与「明天请假」共用同一份实现。
         UiRefresh.request(ctx);
-        final PendingResult pending = goAsync();
-        final Context app = ctx.getApplicationContext();
-        new Thread(() -> {
-            try {
-                ScheduleManager.rescheduleAll(app);
-                // 2026-12-02：Widgets.updateAll 会调 AppWidgetManager.updateAppWidget，
-                // AGP9 的 ThreadConstraint 要求它在主线程（广播回调本身可能在后台）。
-                // 重排留在后台线程（上百次 IPC 不能占主线程），只有刷组件甩回主线程。
-                new Handler(Looper.getMainLooper()).post(() -> Widgets.updateAll(app));
-            } catch (Throwable ignore) {
-                // 对齐失败不影响「这次不响」本身：实例与通知已撤、标记已记，
-                // 下一次重排仍会认标记
-            } finally {
-                if (pending != null) pending.finish();   // 直接调用（测试）时为 null
-            }
-        }, "prenotice-cancel-reschedule").start();
+        AsyncReschedule.afterPrefsChanged(this, ctx, "prenotice-cancel-reschedule");
     }
 
     /**

@@ -12,8 +12,6 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 
 /**
  * 「N 天一轮」的编辑表（v1.4.0）。
@@ -36,12 +34,6 @@ public final class ScheduleSheet {
 
     /** 上班日的默认时刻：07:30，与首次安装预置的「起床」同一时刻。 */
     static final int DEFAULT_MIN = 7 * 60 + 30;
-
-    private static final DateTimeFormatter MD =
-            DateTimeFormatter.ofPattern("M月d日", Locale.CHINA);
-
-    private static final String[] WEEK_NAMES =
-            {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
 
     /** v1.19.0 ⑥：横排七格的单字，和引导页第一页「自定义」卡一致（周一 → 周日）。 */
     private static final String[] CELL_NAMES = {"一", "二", "三", "四", "五", "六", "日"};
@@ -246,7 +238,7 @@ public final class ScheduleSheet {
     }
 
     private static String startText(LocalDate d) {
-        return d.equals(LocalDate.now()) ? "今天（" + d.format(MD) + "）" : d.format(MD);
+        return d.equals(LocalDate.now()) ? "今天（" + TimeText.monthDay(d) + "）" : TimeText.monthDay(d);
     }
 
     /**
@@ -310,12 +302,12 @@ public final class ScheduleSheet {
 
             // 自定义：「周一」；轮班：「第 3 天 · 周三」——后者要让人能核对起点对不对
             label.setText(role.rotation
-                    ? "第 " + (i + 1) + " 天 · " + weekName(s.start.plusDays(i))
-                    : WEEK_NAMES[i]);
+                    ? "第 " + (i + 1) + " 天 · " + TimeText.week(s.start.plusDays(i))
+                    : TimeText.weekAt(i));
             tag.setVisibility(i == todayIdx ? View.VISIBLE : View.GONE);
 
             time.setVisibility(role.withTimes ? View.VISIBLE : View.GONE);
-            time.setText(work && s.times != null && i < s.times.length ? clock(s.times[i]) : "");
+            time.setText(work && s.times != null && i < s.times.length ? TimeText.clockOfMinutes(s.times[i]) : "");
 
             paintState(ctx, state, work);
 
@@ -375,14 +367,6 @@ public final class ScheduleSheet {
         scroll.setLayoutParams(lp);
     }
 
-    private static String weekName(LocalDate d) {
-        return WEEK_NAMES[d.getDayOfWeek().getValue() - 1];
-    }
-
-    private static String clock(int minutes) {
-        return String.format(Locale.CHINA, "%02d:%02d", minutes / 60, minutes % 60);
-    }
-
     // ================= 单天：时间 + 休息 =================
 
     /** 改这一天的时刻，或把它标成休息。只有 withTimes 那张表走这里。 */
@@ -422,7 +406,7 @@ public final class ScheduleSheet {
         });
 
         new RoundedDialog.Builder(ctx)
-                .setTitle(role.rotation ? "第 " + (idx + 1) + " 天" : WEEK_NAMES[idx])
+                .setTitle(role.rotation ? "第 " + (idx + 1) + " 天" : TimeText.weekAt(idx))
                 .setView(view)
                 .setNegativeButton(ctx.getString(R.string.button_cancel), null)
                 .setPositiveButton(ctx.getString(R.string.button_ok), (d, w) -> {

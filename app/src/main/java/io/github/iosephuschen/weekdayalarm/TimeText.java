@@ -82,7 +82,18 @@ final class TimeText {
 
     /** 星期几：「周三」。 */
     static String week(LocalDate d) {
-        return DOW[d.getDayOfWeek().getValue() - 1];
+        return weekAt(d.getDayOfWeek().getValue() - 1);
+    }
+
+    /**
+     * 星期几（0 = 周一 … 6 = 周日）。
+     *
+     * <p>2026-12-12：{@code AlarmEditor} 与 {@code ScheduleSheet} 各自内联过一份同样的七项表，
+     * 这次收进来——本类文件头说的「四份星期表」到那天才真正只剩一份。越界返回空串，
+     * 调用方不用自己防。
+     */
+    static String weekAt(int index) {
+        return index >= 0 && index < DOW.length ? DOW[index] : "";
     }
 
     /** 月日：「10月7日」。 */

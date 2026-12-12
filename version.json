@@ -1,12 +1,12 @@
 {
-  "versionCode": 342,
-  "versionName": "1.27.14",
+  "versionCode": 343,
+  "versionName": "1.27.15",
   "published": "2026-12-12",
-  "title": "内部整理",
+  "title": "音量刻度统一",
   "notes": [
-    "更新日志数据改为随包配置，App 内显示不变",
-    "广播收尾、星期表、版本解析三处重复合并"
+    "音量条最小档写「静音」，不再显示「0%」",
+    "引导页和设置页这一处文案现在一致"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.14/weekday-alarm-1.27.14.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.14"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.15/weekday-alarm-1.27.15.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.15"
 }

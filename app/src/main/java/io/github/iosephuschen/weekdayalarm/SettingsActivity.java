@@ -708,13 +708,6 @@ public class SettingsActivity extends AppCompatActivity {
      * <p>最低档就是 0 时（部分 ROM 允许）这个刻度就是「静音」，直说，不要写成
      * 「最小 0%」让用户自己换算——0% 在音量语境里本来就等于没声。
      */
-    private String volumeFloorText() {
-        int pct = AlarmVolume.minPercent(this);
-        return pct == 0
-                ? getString(R.string.settings_volume_floor_mute)
-                : getString(R.string.settings_volume_floor, pct);
-    }
-
     /**
      * 音量行：文字与滑块都跟系统 STREAM_ALARM 走（v0.91.0），百分比见 {@link AlarmVolume}。
      *
@@ -736,7 +729,7 @@ public class SettingsActivity extends AppCompatActivity {
             sbVolume.setMax(Math.max(1, max - min));
             sbVolume.setProgress(Math.max(0, AlarmVolume.level(this) - min));
             TextView floor = findViewById(R.id.tv_volume_floor);
-            if (floor != null) floor.setText(volumeFloorText());
+            if (floor != null) floor.setText(VolumeDialog.floorText(this, AlarmVolume.minPercent(this)));
         }
     }
 
@@ -778,38 +771,7 @@ public class SettingsActivity extends AppCompatActivity {
      * 触发系统音量音效，连续拖听起来像卡带。
      */
     private void showVolumeDialog() {
-        View view = getLayoutInflater().inflate(R.layout.dialog_volume, null);
-        android.widget.SeekBar seek = view.findViewById(R.id.seek_volume);
-        TextView value = view.findViewById(R.id.tv_volume_value);
-        TextView floor = view.findViewById(R.id.tv_volume_floor);
-        int min = AlarmVolume.min(this);
-        seek.setMax(Math.max(1, AlarmVolume.max(this) - min));
-        seek.setProgress(Math.max(0, AlarmVolume.level(this) - min));
-        value.setText(AlarmVolume.percent(this) + "%");
-        if (floor != null) floor.setText(volumeFloorText());
-        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
-                value.setText(AlarmVolume.percentOf(SettingsActivity.this,
-                        progress + AlarmVolume.min(SettingsActivity.this)) + "%");
-            }
-
-            @Override
-            public void onStartTrackingTouch(android.widget.SeekBar sb) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(android.widget.SeekBar sb) {
-            }
-        });
-        new RoundedDialog.Builder(this)
-                .setView(view)
-                .setPositiveButton(this.getString(R.string.button_ok), (d, w) -> {
-                    AlarmVolume.setLevel(this, seek.getProgress() + AlarmVolume.min(this));
-                    updateVolumeText();
-                })
-                .setNegativeButton(this.getString(R.string.button_cancel), null)
-                .show();
+        VolumeDialog.show(this, this::updateVolumeText);
     }
 
     /** 铃声行文案：系统默认 / 自定义铃声名（v0.19.0）。 */

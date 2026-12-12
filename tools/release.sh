@@ -259,9 +259,14 @@ s = p.read_text(encoding="utf-8")
 # v1.0.10：原来只匹配「N 字节 / MD5 `…`」或占位符两种写法，一旦这里被手改成
 # 「大小与 MD5 见下方出包记录」就匹配不上，只能手工回填。改成「括号里到第一个
 # 分号为止」，写的是什么都覆盖得到。
-pat = re.compile(r"(`打工人闹钟-v)[\d.]+(\.apk`（)([^；]*)")
+# 2026-12-12：两处一起修——
+# ① 文档「安装包」行写的是 weekday-alarm-x.y.z.apk，本地出包叫 打工人闹钟-vx.y.z.apk，
+#    原来只认后者，每次出包都走「没找到」、只能手工填；
+# ② 放宽后不能只按文件名找：「线上」行同样以 weekday-alarm-x.y.z.apk（ 开头，
+#    先命中它会把 sha256 那一段覆盖成 MD5。所以锚定到「| 安装包 |」这一行。
+pat = re.compile(r"(?m)^(\| 安装包 \| `)((?:打工人闹钟-v|weekday-alarm-))[\d.]+(\.apk`（)([^；]*)")
 new = "{:,} 字节 / MD5 `{}`".format(int(size), md5)
-s2, n = pat.subn(lambda m: m.group(1) + name + m.group(2) + new, s, count=1)
+s2, n = pat.subn(lambda m: m.group(1) + m.group(2) + name + m.group(3) + new, s, count=1)
 if n == 0:
     print("  ! 没找到安装包那一行，手工填：v%s / %s" % (name, new))
 elif s2 == s:

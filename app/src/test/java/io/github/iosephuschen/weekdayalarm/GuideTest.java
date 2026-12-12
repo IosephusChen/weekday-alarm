@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
+import android.app.Dialog;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -30,6 +31,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
@@ -2476,5 +2478,31 @@ public class GuideTest {
         tap(a, R.id.btn_notify_try);
 
         assertEquals("没发出去不能打勾", "发一条 ›", text(a, R.id.try_state_notify));
+    }
+
+    /**
+     * 音量条左端刻度与设置页同一套写法（2026-12-12）。
+     *
+     * <p>两份实现原来各写各的：设置页在最小档换算为 0 时写「静音」，引导页直接拼
+     * {@code minPercent + "%"}——同一台设备上两页显示「静音」和「0%」。现在都走
+     * {@code VolumeDialog.floorText}。反向验证：把引导页换回旧写法，本条第一句就红。
+     */
+    @Test
+    public void volumeDialog_floorTextMatchesSettings() {
+        GuideActivity a = fresh();
+        View body = a.openRingDetailForTest();
+        assertNotNull("响铃详情应在（row_volume 绑在这上面）", body);
+        body.findViewById(R.id.row_volume).performClick();
+        ShadowLooper.idleMainLooper();
+
+        Dialog d = ShadowAlertDialog.getLatestDialog();
+        assertNotNull("点「响铃音量」应弹出音量对话框", d);
+        TextView floor = d.findViewById(R.id.tv_volume_floor);
+        assertNotNull("音量对话框要有左端刻度（tv_volume_floor）", floor);
+
+        int pct = AlarmVolume.minPercent(a);
+        String expected = pct == 0 ? "静音" : "最小 " + pct + "%";
+        assertEquals("音量条左端刻度要和设置页用同一套写法：",
+                expected, floor.getText().toString());
     }
 }

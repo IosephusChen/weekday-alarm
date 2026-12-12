@@ -812,38 +812,7 @@ public class GuideActivity extends AppCompatActivity {
      * 听不到时他自己按音量键也能对上。
      */
     private void showVolumeDialog() {
-        View view = getLayoutInflater().inflate(R.layout.dialog_volume, null);
-        android.widget.SeekBar seek = view.findViewById(R.id.seek_volume);
-        TextView value = view.findViewById(R.id.tv_volume_value);
-        TextView floor = view.findViewById(R.id.tv_volume_floor);
-        int min = AlarmVolume.min(this);
-        seek.setMax(Math.max(1, AlarmVolume.max(this) - min));
-        seek.setProgress(Math.max(0, AlarmVolume.level(this) - min));
-        value.setText(AlarmVolume.percent(this) + "%");
-        if (floor != null) floor.setText(AlarmVolume.minPercent(this) + "%");
-        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
-                value.setText(AlarmVolume.percentOf(GuideActivity.this,
-                        progress + AlarmVolume.min(GuideActivity.this)) + "%");
-            }
-
-            @Override
-            public void onStartTrackingTouch(android.widget.SeekBar sb) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(android.widget.SeekBar sb) {
-            }
-        });
-        new RoundedDialog.Builder(this)
-                .setView(view)
-                .setPositiveButton(this.getString(R.string.button_ok), (d, w) -> {
-                    AlarmVolume.setLevel(this, seek.getProgress() + AlarmVolume.min(this));
-                    refreshRing(ringDetailRoot);
-                })
-                .setNegativeButton(this.getString(R.string.button_cancel), null)
-                .show();
+        VolumeDialog.show(this, () -> refreshRing(ringDetailRoot));
     }
 
     // ================= 第 3 页：权限清单 =================

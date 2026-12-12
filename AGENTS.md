@@ -86,7 +86,7 @@
 
 ### 常用命令
 
-新会话先 `bash tools/setup-env.sh`（只补缺的），之后统一走 `bash tools/wda <命令>`：`status`（＝`tools/handoff.sh`）、`check`（版本 / 引用 / AGENTS / 节假日 / 测试 `@Config`）、`test`、`keys`、`release`、`ship -m`、`push`、`privacy`、`changelog`、`holiday`、`measure`、`setup`。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`；子命令细节看 `bash tools/wda help` 与 `docs/流程规范.md`「多端协作细则」。
+新会话先 `./wda setup`（＝`tools/setup-env.sh`，只补缺的），之后统一走 `./wda <命令>`（转发到 `tools/wda`）：`status`（＝`tools/handoff.sh`）、`check`（版本 / 引用 / AGENTS / 节假日 / 测试 `@Config`）、`doctor`（环境自检）、`test`、`keys`、`release`、`ship -m`、`push`、`pushapi`、`postpush`、`apk`、`privacy`、`changelog`、`holiday`、`measure`、`device`、`setup`。它自己备好 `JAVA_HOME` / `LANG` / `GITHUB_TOKEN`；子命令细节看 `./wda help` 与 `docs/流程规范.md`「多端协作细则」。
 
 ## 八、封版验收（只在准备长期停工前做一次）
 

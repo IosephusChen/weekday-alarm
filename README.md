@@ -180,7 +180,7 @@ weekday-alarm/
 ├── app/                     # 唯一模块。97 个类全在 io.github.iosephuschen.weekdayalarm 一个包里
 │   └── src/test/java/…      # 163 个 Robolectric 测试类，与主代码同包
 ├── docs/                    # 文档（19 份 + 索引），入口 docs/README.md
-├── tools/                   # 23 个脚本，统一用 bash tools/wda <命令> 调
+├── tools/                   # 26 个脚本，统一用 ./wda <命令> 调（＝bash tools/wda）
 ├── .githooks/pre-commit     # 20 KB 文件闸门：单文件超限拒绝提交
 ├── .github/workflows/       # CI：单测 + lint + 文档版本一致性
 ├── AGENTS.md                # 给 AI 助手的硬规矩（每个会话必读）

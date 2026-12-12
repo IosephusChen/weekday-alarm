@@ -6,6 +6,7 @@
 # 每个子命令背后还是原来那个脚本，逻辑一行没搬。
 #
 # 用法：
+#   ./wda <命令> [参数…]             （根目录短入口；等价于 bash tools/wda）
 #   bash tools/wda status            看状态
 #   bash tools/wda check             版本 / 引用 / 节假日 / @Config 自洽（＝出包闸门那四项）
 #   bash tools/wda test [文件…]      单测（带文件＝定向，不带＝全量）
@@ -38,27 +39,69 @@ if [ -z "${GITHUB_TOKEN:-}" ] && [ -r "$HOME/.github_token" ]; then
 fi
 
 usage() {
-    cat <<'EOF'
-用法：bash tools/wda <命令> [参数…]
+    cat <<'USAGE'
+用法：./wda <命令> [参数…]        （等价于 bash tools/wda <命令>）
 
+日常
   status          看状态：HEAD / 远端差 / 版本 / 密钥 / 上次测试基线
-  check           版本 / 引用 / 节假日 / 测试 @Config 自洽（出包闸门那四项）
+  check           版本 / 引用 / AGENTS / 节假日 / 测试 @Config 自洽
   test [文件…]    单测：带文件走定向，不带跑全量
+  changelog       日志两份的版本 / versionCode / 顺序是否一致（只读）
+  holiday         节假日内置数据预警（只读，缺明年数据就红）
+  doctor          环境自检：JDK / SDK / 密钥指纹 / token / adb / 连通性
+
+发版
   keys            取签名密钥并核指纹（默认从 ~/keys 取）
   release [参数…] 出包：批准闸门 + 全量测试 + lint + assembleRelease
   ship [参数…]    七步发版，例如 -m "release: vX 一句话"
-  push            推 main（推送前自动隐私扫描）
-  postpush        推送后核对远端 SHA + 打印最近一条 CI（tools/post-push.sh）
+  push            推 main（直连，推送前自动隐私扫描）
+  pushapi         推 main（API 通道，直连不通时用）
+  postpush        推送后核对远端 SHA + 打印最近一条 CI
+  apk [包]        最新包的大小 / MD5 / SHA-256 / 签名指纹
   privacy         推送前隐私扫描（只读，不推送）
-  changelog       日志两份的版本 / versionCode / 顺序是否一致（只读）
-  holiday         节假日内置数据预警（只读，缺明年数据就红）
+
+设备
+  device <子命令> devices / install / logcat / shot / pull / dumpsys
+
+其它
   measure <图…>   量截图「内容底 → 按钮顶」留白 dp（参数透传 measure_lay.py）
   setup           新会话搭环境：补 JDK / SDK / git 身份 / local.properties（只补缺的）
-  help            这张表
+  help [命令]     这张表；带命令名时只打那一条
 
-环境由本脚本准备好：JAVA_HOME=$HOME/toolchain/jdk/25（共享工具链，见 tools/toolchain-env.sh）、LANG=C.utf8、GITHUB_TOKEN=~/.github_token。
+环境由本脚本准备好：JAVA_HOME=$HOME/toolchain/jdk/25、LANG=C.utf8、GITHUB_TOKEN=~/.github_token。
 每个子命令背后都是原来的脚本，本文件不复制它们的逻辑。
-EOF
+USAGE
+}
+
+# help <命令>：从上面的表里只取那一行，再指出实现文件（描述与实现在各自的一处出处）
+usage_one() {
+    local line
+    line=$(usage | grep -E "^  $1( |$)" | head -1 || true)
+    if [ -z "$line" ]; then
+        printf '没有这个命令：%s\n\n' "$1" >&2
+        usage >&2
+        exit 2
+    fi
+    printf '%s\n' "$line"
+    case "$1" in
+        status)   echo "  实现：tools/handoff.sh" ;;
+        check)    echo "  实现：tools/check_version.py + check_refs.py + check_agents.py + check_holiday_horizon.py + check_test_config.py" ;;
+        test)     echo "  实现：tools/test.sh（定向）；不带文件时直接跑 Gradle 全量" ;;
+        changelog) echo "  实现：tools/sync_changelog.py" ;;
+        holiday)  echo "  实现：tools/check_holiday_horizon.py" ;;
+        doctor)   echo "  实现：tools/doctor.sh" ;;
+        keys)     echo "  实现：tools/fetch-keys.sh" ;;
+        release)  echo "  实现：tools/release.sh" ;;
+        ship)     echo "  实现：tools/ship.sh" ;;
+        push)     echo "  实现：tools/push.sh" ;;
+        pushapi)  echo "  实现：tools/push_via_api.py" ;;
+        postpush) echo "  实现：tools/post-push.sh" ;;
+        apk)      echo "  实现：tools/apk-info.sh" ;;
+        privacy)  echo "  实现：tools/check_privacy.py" ;;
+        device)   echo "  实现：tools/device.sh" ;;
+        measure)  echo "  实现：tools/measure_lay.py" ;;
+        setup)    echo "  实现：tools/setup-env.sh" ;;
+    esac
 }
 
 cmd="${1:-help}"
@@ -106,10 +149,14 @@ case "$cmd" in
     release)  wda_build_env; exec bash tools/release.sh "$@" ;;
     ship)     exec bash tools/ship.sh "$@" ;;
     push)     exec bash tools/push.sh "$@" ;;
+    pushapi)  exec python3 tools/push_via_api.py "$@" ;;
     postpush) exec bash tools/post-push.sh "$@" ;;
     privacy)  exec python3 tools/check_privacy.py "$@" ;;
     changelog) exec python3 tools/sync_changelog.py "$@" ;;
     holiday)  exec python3 tools/check_holiday_horizon.py "$@" ;;
+    doctor)   exec bash tools/doctor.sh "$@" ;;
+    apk)      exec bash tools/apk-info.sh "$@" ;;
+    device)   exec bash tools/device.sh "$@" ;;
     measure)
         # measure_lay.py 依赖 PIL + numpy，沙箱默认没有。缺时别让它抛 traceback，
         # 直接给安装命令（--break-system-packages 是 Debian/Ubuntu 的 PEP 668 要求）。
@@ -128,7 +175,9 @@ case "$cmd" in
         exec python3 tools/measure_lay.py "$@"
         ;;
     setup)    exec bash tools/setup-env.sh "$@" ;;
-    help|-h|--help) usage ;;
+    help|-h|--help)
+        if [ $# -gt 0 ]; then usage_one "$1"; else usage; fi
+        ;;
     *)
         printf '✗ 未知命令：%s\n\n' "$cmd" >&2
         usage >&2

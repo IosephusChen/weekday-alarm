@@ -1,6 +1,7 @@
 package io.github.iosephuschen.weekdayalarm;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -283,12 +284,25 @@ public class DocsConsistencyTest {
         assertTrue("缺少 tools/wda：" + cli, cli.isFile());
         assertTrue("tools/wda 要能直接跑（chmod +x）：" + cli, cli.canExecute());
         String text = read(cli);
-        for (String c : new String[]{"status", "check", "test", "keys", "release", "ship", "push"}) {
+        for (String c : new String[]{"status", "check", "test", "keys", "release", "ship", "push",
+                "pushapi", "postpush", "apk", "privacy", "changelog", "holiday",
+                "doctor", "device", "measure", "setup"}) {
             assertTrue("tools/wda 的 help 没列 " + c, text.contains("  " + c + " "));
             assertTrue("tools/wda 没接 " + c + " 子命令", text.contains(c + ")"));
         }
         assertTrue("AGENTS.md 没把 tools/wda 当常用入口",
                 read(new File(root(), "AGENTS.md")).contains("tools/wda"));
+
+        // 2026-12-12：根目录短入口 ./wda 只许转发，不许长出第二份逻辑——
+        // 两处各写一份 help / case，迟早一个改了一个没改。
+        File shortEntry = new File(root(), "wda");
+        assertTrue("缺少根目录 wda 短入口：" + shortEntry, shortEntry.isFile());
+        assertTrue("根目录 wda 要能直接跑（chmod +x）：" + shortEntry, shortEntry.canExecute());
+        String shortText = read(shortEntry);
+        assertTrue("根目录 wda 必须是转发（exec bash …/tools/wda）",
+                shortText.contains("tools/wda"));
+        assertFalse("根目录 wda 里不许自己实现子命令（出现了 case 分支）",
+                shortText.contains("case \""));
     }
 
     /**

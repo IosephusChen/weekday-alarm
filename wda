@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# 仓库根目录的短入口：./wda <命令> ＝ bash tools/wda <命令>（2026-12-12）。
+#
+# 只做转发：子命令表、环境准备、每个命令背后的脚本都在 tools/wda 一处维护。
+exec bash "$(dirname "$0")/tools/wda" "$@"

@@ -169,6 +169,10 @@ tasks.withType(Test).configureEach {
     inputs.file(rootProject.file("version.json"))
             .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
             .optional()
+    // 2026-12-12：根目录的 ./wda 短入口也被 DocsConsistencyTest 读（断言它只转发）。
+    inputs.file(rootProject.file("wda"))
+            .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+            .optional()
     // CI 配置：docsOnlyRegex_staysInSyncBetweenTestShAndCi 直接读它比对判据
     inputs.file(rootProject.file(".github/workflows/android.yml"))
             .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)

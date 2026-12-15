@@ -28,7 +28,7 @@ tag `v1.27.17` 指向 release 提交；`version.json` raw 源 345 / 1.27.17；�
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
 - **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ① **非 HyperOS 机型**那条（不显示提示、开关照常可用）要换机 / 另一台机再验；`docs/验机-历史版本.md` 另有 4 条挂条件的（ROOT 2、云备份 1、签名不符 1）。
+  ① **非 HyperOS 机型**那条（不显示提示、开关照常可用）要换机 / 另一台机再验；`docs/验机-历史版本.md` 另有 4 条挂条件的：ROOT 2 条（要 root 机，本机无 su）、云备份 1 条（2026-12-16 用 `bmgr` 本地通道验到框架层：主 prefs 进备份集、restore 反向覆盖生效；还差云端 + 新机恢复）、签名不符 1 条（等真有人报再记机型与原文；`ApkUpdaterTest` 已盖三条例外）。
   ② **候选优化（未定、未批准，等用户说做）**：无障碍（contentDescription 84 处、≤11sp 203 处）、两个小组件布局（2,274 + 2,206 行；lint TooManyViews 5 / NestedWeights 14）、`GuideActivity` 1,741 行 / `Prefs` 1,571 行拆分。
   ③ **只记录未修**：开机后重排进程被 lowmemorykiller 杀（见越界表 2026-12-16 条）。
   **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）已装 **v1.27.17 / 345**（Release 包覆盖安装）；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关（2026-12-16 02:20 验完复原，验覆盖安装时临时开过 01:50）；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）；无线 adb 重开机后要重新 `adb pair` 或等 mDNS 发现（**锁屏会断无线调试**）。

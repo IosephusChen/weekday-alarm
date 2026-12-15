@@ -381,8 +381,6 @@ public class SettingsPowerOffTest {
                 labTip.contains("不会响"));
         assertTrue("飞行模式那句要限定在普通闹钟上，实际：" + labTip,
                 labTip.contains("普通闹钟"));
-        assertTrue("要写明关机时间距响铃不少于 10 分钟（系统时钟的说明），实际：" + labTip,
-                labTip.contains("10 分钟"));
     }
 
     /** 只挑发给 vendor 的广播——系统里还有别的。 */

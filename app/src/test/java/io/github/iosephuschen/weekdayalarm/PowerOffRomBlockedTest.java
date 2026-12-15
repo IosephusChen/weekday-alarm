@@ -107,7 +107,6 @@ public class PowerOffRomBlockedTest {
         String text = note.getText().toString();
         assertTrue("提示要写明 HyperOS：" + text, text.contains("HyperOS"));
         assertTrue("要引导到系统时钟：" + text, text.contains("系统「时钟」"));
-        assertTrue("要写明关机距响铃不少于 10 分钟：" + text, text.contains("10 分钟"));
 
         assertFalse("系统不接收时开关不该可点",
                 ((SwitchCompat) a.findViewById(R.id.sw_lab_power_off)).isEnabled());

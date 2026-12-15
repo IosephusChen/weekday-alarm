@@ -6,7 +6,7 @@
   "notes": [
     "「已交给系统」改成「已请求系统」",
     "小米 HyperOS 上标出「系统不支持」，开关置灰",
-    "提示用系统「时钟」的关机闹钟（距响铃不少于 10 分钟）"
+    "提示用系统「时钟」的关机闹钟或「定时开机」"
   ],
   "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.16/weekday-alarm-1.27.16.apk",
   "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.16"

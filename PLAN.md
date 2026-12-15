@@ -1,38 +1,45 @@
 # 当前方案
 
-> 状态：**已出包 · 批准已作废**
-> 发布：2026-12-12（`ship --from=2`，Release #479261338，tag `v1.27.15`）
-> 目标版本：343（patch）
-> 批准：2026-12-12「发布」——**用户明确要求同日发第二版**（v1.27.14 于同日 04:09 发布）。
-> 按 `AGENTS.md` 第七节「禁止一天发多个版」，这次是用户指令覆盖，记录备查：v1.27.14 带的
-> 音量刻度文案 bug 已在 343 修掉，用户选择当天替换而不是等一天。
-> 出包：2026-12-12 15:26（本次不再出包，直接 `ship --from=2` 发布）
+> 状态：**待确认**
+> 目标版本：344（patch）
+> 批准：（待用户）
+> 方案提出：2026-12-16（用户选「4：诚实标注 + 引导系统时钟 / 定时开机」）
 
-## 本轮方案 · v1.27.15（音量刻度统一）
+## 本轮方案 · v1.27.16（HyperOS 上的关机闹钟：标注不可用 + 引导系统时钟）
 
-**做什么**：① 引导页与设置页各一份音量对话框收成 `VolumeDialog`，左端刻度「静音 / 最小 N%」
-只剩一处——引导页原来在最小档为 0 时显示「0%」，设置页显示「静音」；② `tools/release.sh`
-的安装包信息回填锚定到「安装包」行（原来永远不命中；只放宽文件名又会先命中「线上」行、
-把 sha256 覆盖成 MD5）。工具改动不进包。
+**背景（2026-12-16 真机 + 外部证据）**：Redmi Note 12 Turbo / HyperOS 3.0 上三轮实测（设闹钟 →
+开关开着 → 彻底关机 → 到点）都不响：bootreason 是 `shutdown,userrequested`（手动开机），
+手机没被唤醒。日志证明 App 四层全对（`POWER_OFF_ALARM`=granted、开关开、vendor 收到
+`SET_ALARM`、AIDL 没服务后回退 HIDL 并调到 `setAlarm`）。外部同样结论：BlackyHawky/Clock #88
+的 Redmi Note 12 用户也失败，维护者说小米已弃用 Qualcomm PowerOffAlarm、只有 custom ROM 能用。
+系统时钟走 MIUI 私有 `miui.security.SecurityManager.setWakeUpTime`，要
+`com.miui.permission.MANAGE_BOOT_TIME`（signature|privileged，`com.miui.rom` 声明）——
+shell 调服务和 `pm grant` 都被拒；每次开机系统还会给 vendor 发 `SET_ALARM(time=0)` 清空。
+**用户选 4：诚实标注 + 引导到系统时钟的「关机闹钟」/「定时开机」。**
 
-**不做什么**：不动排程、响铃、通知、备份与任何存储键；不拆 `GuideActivity` / 小组件布局 /
-`Prefs`；不碰今晚真机 8 条（等验完再定）；无障碍与小组件布局按上一轮结论攒批 / 等真机。
+**做什么**：
+1. `PowerOffAlarm` 加只读判断 `romBlocksThirdParty()`：`Build.VERSION.INCREMENTAL` 以 `OS` 开头
+   （这台 = `OS3.0.5.0.VMRCNXM`，HyperOS）→ 视为系统不接收第三方关机闹钟；拆分纯函数便于测试。
+2. 关机闹钟页（`LabActivity` + `activity_lab.xml` + `strings.xml`）：命中时页顶加提示「这台手机的
+   系统（MIUI / HyperOS）不接收第三方应用的关机闹钟，开了也不会在关机时响。要关机后响铃，
+   请用系统「时钟」App 的「关机闹钟」，或先用系统「定时开机」把手机叫醒。」；「关机后也响」
+   开关置灰不可点；「已请求系统」行写「不适用」；设置页那一行状态写「系统不支持」且不可点。
+   未命中机型原样不动。
+3. 文案去误导（全机型）：`lab_row_armed`「已交给系统」→「已请求系统」（它只表示发出了请求）。
+4. 文档：`docs/方案存档.md` 记这次诊断（三轮实测、日志、反编译、外链）；`docs/验机清单.md`
+   的关机 4 条改判「机型限制 · HyperOS 3.0 第三方关机闹钟不可用」并加 v1.27.16 节；
+   `docs/打工人闹钟-使用说明.md:190`、`README.md` 权限表加同名结论；`docs/项目状态.md` 同步；
+   升 344 / 1.27.16（六处版本 + `changelog`）。
+5. 测试：`PowerOffAlarm` 判定纯函数用例（`OS3.0.5.0.VMRCNXM` → 命中；`eng.xxx` / `V14...` → 不命中）；
+   `LabActivity` / `SettingsPowerOffTest` 命中时提示出现、开关不可点、行写「不适用」；
+   反向验证：判定恒 false → 新用例红。
 
-**验收**：全量 1391 / 0 失败 / 3 跳过；lint 0 errors；`volumeDialog_floorTextMatchesSettings`
-反向验证过（旧写法红：`expected:<静音> but was:<0%>`）。
+**不做什么**：不改 `PowerOffAlarm.sync` / 广播 / 授权 / `Prefs`，不删关机闹钟入口；不代用户改系统
+时钟的闹钟或「定时开机」设置、不发 `AlarmClock.ACTION_SET_ALARM`；不碰 root / 刷机方案；
+不动其他待验项与 `docs/历史-版本记录.md`。
 
-**做什么**：把 2026-12-12 的两笔清理打成正式包——① 三处重复收进 `AsyncReschedule` / `TimeText` /
-`check_version.py --version`；② 338 条更新日志数据从 `Changelog.java` 搬到 `res/raw/changelog_1..6.txt`。
-另把 `流程规范.md` §16（preview）与 §18（NAS）两节退役历史压成结论。**不改任何行为**：
-功能、文案、界面、排程逻辑、存储键一律没动。
-
-**不做什么**：不拆 `GuideActivity`（1,741 行）/ 两个小组件布局（2,274 + 2,206 行）/ `Prefs`（1,571 行）——
-手机不在手，改完无法真机回验，留到真机可用；不动 `历史-版本记录.md` 等归档（`sync_changelog.py` 的解析源）；
-不顺手改真机 8 条的结论；不新增/删除任何权限与资源名。
-
-**验收**：全量 1390 条 / 0 失败 / 3 跳过；lint 0 errors；`sync_changelog.py` 338 条一致；
-`release.sh` 的 `version.json` 生成器输出与仓库文件一致。**真机复核缺席**：本版无行为变化，
-但仍建议装上确认「更新日志页能打开、排程仍在」，记进 `docs/验机清单.md` v1.27.14 节。
+**验收**：全量单测 0 失败、lint 0 errors、`tools/check_version.py` 绿；装 1.27.16 看关机闹钟页
+提示出现、开关灰、状态「不适用」。
 
 ## 交接条（换会话先读这几行，其余不用）
 
@@ -41,15 +48,9 @@
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
-- **下一步**（**待办只认这一行**）：**继续真机测试**，清单还剩 **8 条**（12-09 已验完 4 条；迁移那组「开关仍是开」修好后已真机复验通过），逐条状态与判据在 `docs/验机清单.md`（**只改那一份，别在别处抄**）。按优先级：
-  ⓪ **【要用户物理配合】关机相关 4 条**（`docs/验机清单.md` v1.27.0 §1/§2 + v1.27.2）：开开关关一次、关开关再关一次、时钟 App 那条 RTC 开关关掉后本 App 是否仍生效、换机恢复后关机仍响；再加「备份到云 / 云端恢复」2 条（要小米云或第二台机器）。方法：闹钟设到十几分钟后 →「设置 → 响铃 → 关机闹钟」开「关机后也响」→ **彻底关机** → 到点看响不响；**测完把开关关回去**，否则每天占 RTC。**注意**：这台 HyperOS 3.0 上 vendor 收到 `SET_ALARM` 后 `setAlarmToRtc` 抛「AIDL service 未声明」异常，界面照样写「已交给系统」——别把这句当成必响，关机实测才算数。
-  ① **自启动已由 2026-12-09 这轮打开**（设置 → 应用管理 → 打工人闹钟），`MY_PACKAGE_REPLACED` 已验过；若系统重置或重装 App，这条要重新打开再验。
-  ② **云端备份 1 条**（v1.27.0 §2「备份到云」）：要小米云或第二台机器；「导出配置 → 导入」那条已修好并真机复验通过。
-  ③ **签名不符 1 条**：要一份签名不同的包，暂不主动造。
-  ④ **ROOT 2 条**：没有 root 设备，长期挂着。
-  ⑤ 顺带一项（不占清单）：`docs/历史-版本记录.md` 621 KB 与 `docs/social-preview.png` 182 KB 两处体积，用户 2026-12-05 说「你说不动就不动」。
-  **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装的是**本地从 main 打的 340 包**（含 12-09 五个修复，版本号未升；不是仓库里的正式 340 包）。班表已恢复双休、闹钟 07:30 跟随班表、通知权限已授予、**自启动已开**（`pm clear` 后会被系统重置回禁止，本轮又开了一次）、**关机闹钟已授权且开启**（已交给系统 12月10日 07:30，vendor 侧有 AIDL 异常，关机实测才算数）、系统时间已同步真实时间；本轮建的测试班次已删；迁移测试做过一次 `pm clear` 并从导出文件导入恢复；现在装的就是 **v1.27.13 / 341 的正式发布包**（覆盖升级，数据没清）。无线 adb 断开后要重新 `adb pair`（码在手机上，端口每次都变；**锁屏会断无线调试**）。
-- **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），该验哪几组见「下一步」⓪。用户明确「最后统一处理」，不催。
+- **下一步**（**待办只认这一行**）：**关机闹钟诊断已完成，方案 4（诚实标注 + 引导系统时钟）待确认**——见本页「本轮方案」。结论与证据（三轮真机、外网 BlackyHawky/Clock #88、反编译 `miui.security.SecurityManager.setWakeUpTime` 与 `MANAGE_BOOT_TIME`）在 `docs/验机清单.md` 与 `docs/方案存档.md`。**关机相关 4 条不再算待验**（Redmi Note 12 Turbo / HyperOS 3.0 上第三方关机闹钟不可用，2026-12-16 实测）。其余未勾以 `docs/验机清单.md` 为准：云备份 1、签名不符 1、ROOT 2、v1.27.14 / v1.27.15 两节补测 5。
+  **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）装 **v1.27.15 / 343 正式包**；班表双休、闹钟 01:50 每天、通知/精确闹钟/自启动已开、关机闹钟已授权且开关开（**该机 HyperOS 不接收第三方关机闹钟**）；无线 adb 重开机后要重新 `adb pair` 或等 mDNS 发现（**锁屏会断无线调试**）。
+- **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
 - **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。
 - 2027 节假日已由 v1.23.22 还清；`check_holiday_horizon.py` 12 月起会让 CI / `release.sh` / `handoff.sh` 一起红。2028 年安排预计 2027-11 公布。
 - **清单**：41 条正文在 `docs/待裁决清单.md`，**状态列只在那份文件改**。已做 24 条、部分已做 0 条、复核不成立 7 条、判定不改 10 条；剩 0 条待裁决，第二次清空。这行数字由 `tools/check_version.py` 校验，对不上直接红。
@@ -61,6 +62,10 @@
 - **11-15 ~ 11-17 的 8 笔**（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）：文档整理三轮、外部摘要复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处、隐私闸门自动发现、死代码清理、恢复 `get/setBedtimeLast` 真读真写。
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
+
+## 上一版方案 · v1.27.15（已出包）
+
+正文已搬进 `docs/方案存档.md`「v1.27.15 · 音量刻度统一」。
 
 ## 上一版方案 · v1.27.13（已出包）
 

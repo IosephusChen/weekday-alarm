@@ -1,29 +1,24 @@
 # 当前方案
 
 > 状态：**已出包 · 批准已作废**
-> 出包：2026-12-16 03:25（再出包须重写方案并重新确认）
-> 目标版本：344（patch）
-> 批准：2026-12-16「按你建议来」（选中上一条给的三选一里的 A：行恢复可点、不升版本）
-> 方案提出：2026-12-16（同版重建，不升版本）
+> 出包：2026-12-16 07:24（再出包须重写方案并重新确认）
+> 目标版本：345（patch）
+> 批准：2026-12-16「正常发」（选「升 1.27.17 / 345 正常发」，覆盖「一天一版」）
+> 方案提出：2026-12-16（把已验过的入口修复按正常发版流程发成 1.27.17）
 
-## 本轮方案 · v1.27.16 恢复 HyperOS 上的关机闹钟页入口（同版重建）
+## 本轮方案 · v1.27.17 正常发（HyperOS 关机闹钟页入口恢复）
 
-**背景**：2026-12-16 真机验收发现，上一轮把设置页那一行改成「系统不支持」且不可点后，
-`LabActivity` 只剩这一个入口（`exported=false`，shell `am start` 被 SecurityException 拒）——
-页顶红字 / 开关灰 /「不适用」和那句「引导系统时钟 / 定时开机」**普通用户看不到**。
+**做什么**：把 v1.27.16 / 344 同版重建里已经改好并真机验过的修复（见 `a9fd96a`），
+按正常发版流程发成 **v1.27.17 / 345**：`app/build.gradle` 升版本；`docs/更新日志.md` 与
+`app/src/main/res/raw/changelog_1.txt` 加 1.27.17 条目；README / 使用说明 / 项目状态 的版本号同步；
+`version.json` 由 `release.sh` 从 changelog 首条生成；`./wda ship` 出包、提交、推 main、
+打 tag `v1.27.17`、建 Release、核对匿名下载 MD5。
 
-**做什么**：`SettingsActivity.refreshPowerOffValue()` 的 `row.setClickable(supported && !blocked)`
-改回 `row.setClickable(supported)`——HyperOS 上仍写「系统不支持」，但能点进页看说明；
-没有 vendor 应用的机型仍不可点。`PowerOffRomBlockedTest` 那条改成「写着系统不支持、可点、
-点了打开 LabActivity」；`docs/更新日志.md` 里「不可点」那句改成「可点进去看说明」。
-**不升版本**（同版重建）。
+**不做什么**：除版本号与 changelog 条目外不再改代码；不移动 / 重写已发布的 `v1.27.16` tag 与
+Release 资产；不动 `PowerOffAlarm` 判定 / 开关 / 授权 / `Prefs`；不碰其他待办。
 
-**不做什么**：不动 `PowerOffAlarm` 判定 / 开关 / 授权 / `Prefs`；不改红字与各状态文案；
-不发布（发版另等用户话）。
-
-**验收**：全量 1395 / 0 失败 / 3 跳过；lint 0 errors；反向验证：把 `setClickable` 改回
-`supported && !blocked`，新断言红（`PowerOffRomBlockedTest.java:143`）；
-真机：设置 → 响铃 → 关机闹钟可点，页顶红字 / 开关灰 /「这台设备」系统不支持 /「已请求系统」不适用。
+**验收**：全量 1395 / 0 失败 / 3 跳过；lint 0 errors；`releases/latest` = v1.27.17；
+tag `v1.27.17` 指向 release 提交；`version.json` raw 源 345 / 1.27.17；匿名下载 MD5 与本地一致。
 
 ## 交接条（换会话先读这几行，其余不用）
 
@@ -49,6 +44,10 @@
 - **11-15 ~ 11-17 的 8 笔**（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）：文档整理三轮、外部摘要复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处、隐私闸门自动发现、死代码清理、恢复 `get/setBedtimeLast` 真读真写。
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
+
+## 上一版方案 · v1.27.16 恢复 HyperOS 关机闹钟页入口（已出包）
+
+正文已搬进 `docs/方案存档.md`「v1.27.16 · 同版重建：恢复 HyperOS 关机闹钟页入口」。
 
 ## 上一版方案 · v1.27.16 文案收短（已出包）
 

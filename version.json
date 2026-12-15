@@ -1,13 +1,13 @@
 {
-  "versionCode": 344,
-  "versionName": "1.27.16",
+  "versionCode": 345,
+  "versionName": "1.27.17",
   "published": "2026-12-16",
-  "title": "HyperOS 关机闹钟标注",
+  "title": "HyperOS 关机闹钟入口恢复",
   "notes": [
-    "「已交给系统」改成「已请求系统」",
-    "小米 HyperOS 上标出「系统不支持」，开关置灰",
-    "提示用系统「时钟」的关机闹钟或「定时开机」"
+    "设置里那一行写「系统不支持」，现在点得进",
+    "页顶红字：用系统「时钟」或「定时开机」",
+    "HyperOS 上第三方关机闹钟仍不可用"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.16/weekday-alarm-1.27.16.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.16"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.17/weekday-alarm-1.27.17.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.17"
 }

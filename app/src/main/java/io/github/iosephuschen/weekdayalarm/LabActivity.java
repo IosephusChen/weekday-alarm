@@ -29,6 +29,7 @@ public class LabActivity extends AppCompatActivity {
     private TextView tvArmed;
     private TextView tvMode;
     private SwitchCompat swPowerOff;
+    private TextView tvBlockedNote;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,6 +44,7 @@ public class LabActivity extends AppCompatActivity {
         tvArmed = findViewById(R.id.tv_lab_armed);
         tvMode = findViewById(R.id.tv_lab_mode);
         swPowerOff = findViewById(R.id.sw_lab_power_off);
+        tvBlockedNote = findViewById(R.id.tv_lab_blocked_note);
 
         View rowPowerOff = findViewById(R.id.row_lab_power_off);
         if (rowPowerOff != null) rowPowerOff.setOnClickListener(v -> togglePowerOff());
@@ -66,12 +68,17 @@ public class LabActivity extends AppCompatActivity {
 
     /** 把这一页所有状态重算一遍。探测很轻，每次刷新都重做，不缓存。 */
     private void refresh() {
+        boolean blocked = PowerOffAlarm.romBlocksThirdParty();
         boolean supported = PowerOffAlarm.supported(this);
         boolean granted = PowerOffAlarm.granted(this);
 
-        tvSupport.setText(supported
-                ? getString(R.string.lab_support_yes)
-                : getString(R.string.lab_support_no));
+        if (tvBlockedNote != null) {
+            tvBlockedNote.setVisibility(blocked ? View.VISIBLE : View.GONE);
+        }
+
+        tvSupport.setText(blocked
+                ? getString(R.string.power_off_rom_blocked)
+                : getString(supported ? R.string.lab_support_yes : R.string.lab_support_no));
 
         if (granted) {
             tvGrantState.setText(R.string.lab_grant_yes);
@@ -79,8 +86,9 @@ public class LabActivity extends AppCompatActivity {
             tvGrantState.setText(R.string.lab_grant_no);
         }
 
-        // 开关只在「支持且已授权」时可操作：没授权时点它没有意义（发不出广播）
-        boolean canToggle = supported && granted;
+        // 开关只在「系统接收、支持且已授权」时可操作：没授权时点它没有意义（发不出广播）；
+        // 系统不接收（HyperOS）时开了也不会在关机时响，开关不该还能点。
+        boolean canToggle = supported && granted && !blocked;
         if (swPowerOff != null) {
             swPowerOff.setEnabled(canToggle);
             swPowerOff.setChecked(canToggle && PowerOffAlarm.enabled(this));
@@ -88,7 +96,9 @@ public class LabActivity extends AppCompatActivity {
 
         // 已交给 RTC 的时刻。0 = 还没交出去（没闹钟 / 没授权 / 开关关着）
         long armed = Prefs.getPowerOffArmed(this);
-        if (armed > 0) {
+        if (blocked) {
+            tvArmed.setText(R.string.lab_armed_not_applicable);
+        } else if (armed > 0) {
             java.time.LocalDateTime t = java.time.Instant.ofEpochMilli(armed)
                     .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime();
             tvArmed.setText(getString(R.string.lab_armed_yes,
@@ -114,6 +124,7 @@ public class LabActivity extends AppCompatActivity {
     /** 点整行：已授权就在开 / 关之间切；没授权就去授权。 */
     private void togglePowerOff() {
         if (!PowerOffAlarm.supported(this)) return;
+        if (PowerOffAlarm.romBlocksThirdParty()) return;
         if (!PowerOffAlarm.granted(this)) {
             doGrant();
             return;

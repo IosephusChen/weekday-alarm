@@ -3,6 +3,7 @@ package io.github.iosephuschen.weekdayalarm;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 
 /**
  * 关机闹钟（v1.26.0）：把「下一次响铃」交给 Qualcomm 的 vendor 应用，由它在关机后
@@ -43,6 +44,34 @@ final class PowerOffAlarm {
     static boolean granted(Context c) {
         if (c == null) return false;
         return c.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * 这台机器的系统是不是「不接收第三方关机闹钟」的那一类（2026-12-16 查清）。
+     *
+     * <p>HyperOS 的构建号（{@link Build.VERSION#INCREMENTAL}）以 {@code OS} 开头——
+     * 实测这台是 {@code OS3.0.5.0.VMRCNXM}。它不认 Qualcomm PowerOffAlarm 的
+     * {@code SET_ALARM} 广播：系统时钟改走 MIUI 私有的 {@code setWakeUpTime}，
+     * 那条要 {@code com.miui.permission.MANAGE_BOOT_TIME}（signature|privileged），
+     * 第三方拿不到；每次开机系统还会给 vendor 发 {@code SET_ALARM(time=0)} 清空。
+     * LineageOS / AOSP 派生 ROM 与不少骁龙原厂 ROM 仍认这条广播——
+     * 证据与三轮实测在 {@code docs/方案存档.md}「关机闹钟在 HyperOS 上不可用」。
+     */
+    static boolean romBlocksThirdParty() {
+        if (blockedForTest != null) return blockedForTest;
+        return romBlocksThirdParty(Build.VERSION.INCREMENTAL);
+    }
+
+    /** 测试用：覆盖判定结果；null = 按真实 Build 判断。 */
+    private static Boolean blockedForTest;
+
+    static void setBlockedForTest(Boolean blocked) {
+        blockedForTest = blocked;
+    }
+
+    /** 纯函数：incremental 以 {@code OS} 开头即 HyperOS（小米的构建号约定）。 */
+    static boolean romBlocksThirdParty(String incremental) {
+        return incremental != null && incremental.startsWith("OS");
     }
 
     /**

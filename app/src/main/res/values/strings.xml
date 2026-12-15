@@ -60,9 +60,18 @@
     <string name="lab_mode_current">当前可用：%1$s</string>
     <string name="lab_mode_granted">已授权</string>
     <string name="lab_row_switch">关机后也响</string>
-    <string name="lab_row_armed">已交给系统</string>
+    <!-- 2026-12-16：原来写「已交给系统」——它只代表我们发出了广播，系统收没收下、
+         到点响不响我们并不知道（HyperOS 上就收下了但不醒）。改成只陈述我们做了的事。 -->
+    <string name="lab_row_armed">已请求系统</string>
     <string name="lab_armed_yes">%1$s</string>
     <string name="lab_armed_no">还没有</string>
+    <string name="lab_armed_not_applicable">不适用</string>
+    <string name="power_off_rom_blocked">系统不支持</string>
+    <!-- 2026-12-16：HyperOS 不接收第三方关机闹钟（实测 Redmi Note 12 Turbo /
+         HyperOS 3.0 三轮不响，系统时钟改走 MIUI 私有 setWakeUpTime，要
+         MANAGE_BOOT_TIME 签名权限）。命中时 LabActivity 把这条置为可见。
+         10 分钟那句来自系统时钟的关机闹钟说明（shutdown_alarm_alert_enable_summary_new）。 -->
+    <string name="lab_blocked_note">这台手机的系统（MIUI / HyperOS）不接收第三方应用的关机闹钟，开了也不会在关机时响。要关机后响铃，请用系统「时钟」App 的「关机闹钟」——它的说明要求关机时间距响铃时间不少于 10 分钟；或先用系统「定时开机」把手机叫醒。</string>
     <!-- 2026-12-05：原 settings_shutdown_tip 那段并进来（设置页那行改成纯入口后，
          说明放在入口页没有意义）。两句合成一句，说的还是同一件事：
          谁在执行、本应用管什么、没授权会怎样、想躲开又不想漏响怎么办。
@@ -71,7 +80,7 @@
          「谁在做事」。改成先说谁做（系统），再说本应用做什么，一句一件事。
          末尾那句「闹钟照响」原来没有前提——它只在「这条关机闹钟已授权且开着」时才成立，
          关机闹钟本身没开的时候关机就是不会响。改成把前提写出来。 -->
-    <string name="lab_tip">关机时由系统负责响铃：本应用把下一次响铃的时刻交给它，到点由它把手机叫醒。没开这个开关、没授权，或机型不支持，关机期间都不会响。不想被打扰又怕漏响，可以开飞行模式与勿扰——普通闹钟照样会响。</string>
+    <string name="lab_tip">关机时由系统负责响铃：本应用把下一次响铃的时刻交给它，到点由它把手机叫醒。没开这个开关、没授权，或机型不支持，关机期间都不会响。关机时间距响铃时间建议不少于 10 分钟（系统时钟的说明）。不想被打扰又怕漏响，可以开飞行模式与勿扰——普通闹钟照样会响。</string>
     <string name="lab_btn_grant">授权</string>
     <string name="lab_btn_copy">复制命令</string>
     <string name="lab_already_granted">已经授权过了</string>

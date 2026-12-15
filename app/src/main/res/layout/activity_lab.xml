@@ -54,6 +54,18 @@
         <!-- 分组标题「关机闹钟」2026-12-05 删掉：页面标题已经是「关机闹钟」，
              上下两行同一个词，只占高度不说话。 -->
 
+        <!-- 2026-12-16：HyperOS 不接收第三方关机闹钟（实测不响）。命中时
+             LabActivity 把它置为可见；文案只说事实与下一步，不写「请点此」。 -->
+        <TextView
+            android:id="@+id/tv_lab_blocked_note"
+            style="@style/SettingsSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_12"
+            android:text="@string/lab_blocked_note"
+            android:textColor="@color/danger"
+            android:visibility="gone" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -284,10 +284,12 @@ public class SettingsActivity extends AppCompatActivity {
         if (tvPowerOff == null) return;
         android.view.View row = findViewById(R.id.row_power_off);
         boolean supported = PowerOffAlarm.supported(this);
-        // 2026-12-16：HyperOS 不接收第三方关机闹钟——整行写「系统不支持」、不可点，
-        // 与关机闹钟页那条提示同一出处（PowerOffAlarm.romBlocksThirdParty）。
+        // 2026-12-16：HyperOS 不接收第三方关机闹钟——整行写「系统不支持」。
+        // 但行要留着可点：红字说明与「用系统时钟 / 定时开机」的引导只在关机闹钟页里，
+        // 行不可点就把那段说明一起藏掉了（同天真机验收发现）。没有 vendor 应用的
+        // 机型仍然不可点——那一页没有任何能给的。
         boolean blocked = PowerOffAlarm.romBlocksThirdParty();
-        if (row != null) row.setClickable(supported && !blocked);
+        if (row != null) row.setClickable(supported);
 
         boolean granted = PowerOffAlarm.granted(this);
         boolean on = PowerOffAlarm.enabled(this);

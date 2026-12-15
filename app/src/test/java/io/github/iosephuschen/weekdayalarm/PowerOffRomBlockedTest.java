@@ -2,11 +2,13 @@ package io.github.iosephuschen.weekdayalarm;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.view.View;
@@ -119,9 +121,16 @@ public class PowerOffRomBlockedTest {
         assertTrue("系统不接收时点行不该改开关偏好", Prefs.powerOffEnabled(app));
     }
 
-    /** 系统不接收时：设置页那一行写「系统不支持」，点不动。 */
+    /**
+     * 系统不接收时：设置页那一行写「系统不支持」，但仍能点进关机闹钟页。
+     *
+     * <p>2026-12-16 真机验收发现：行不可点之后，HyperOS 上 {LabActivity} 没有任何入口
+     * （它只从这里进），页顶那段「用系统时钟 / 定时开机」的引导普通用户根本看不到。
+     * 修复是让这一行恢复可点；未支持的机型仍然不可点（见
+     * {@code SettingsPowerOffTest.unsupported_saysSoAndIsNotClickable}）。
+     */
     @Test
-    public void blockedSettingsRow_saysUnsupportedAndIsNotClickable() {
+    public void blockedSettingsRow_saysUnsupportedAndOpensExplanation() {
         installVendor();
         grantPermission();
         PowerOffAlarm.setBlockedForTest(true);
@@ -130,7 +139,13 @@ public class PowerOffRomBlockedTest {
 
         assertEquals(app.getString(R.string.power_off_rom_blocked),
                 ((TextView) a.findViewById(R.id.tv_power_off)).getText().toString());
-        assertFalse(a.findViewById(R.id.row_power_off).isClickable());
+        View row = a.findViewById(R.id.row_power_off);
+        assertTrue("HyperOS 上这一行必须还能点——红字与系统时钟引导只在关机闹钟页里",
+                row.isClickable());
+        row.performClick();
+        Intent next = shadowOf(a).getNextStartedActivity();
+        assertNotNull("点行应打开关机闹钟页", next);
+        assertEquals(LabActivity.class.getName(), next.getComponent().getClassName());
     }
 
     /** 普通系统（不是 HyperOS）不显示那条提示，开关照常可用。 */

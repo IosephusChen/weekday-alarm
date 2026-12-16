@@ -1,40 +1,47 @@
 # 当前方案
 
-> 状态：**已批准**
-> 目标版本：未定（先在 main 上修，发版另批）
-> 批准：2026-12-16「能做的都做掉」（对应上一条建议：修开机 / 覆盖安装后重排被进程杀的缺口）
-> 方案提出：2026-12-16
+> 状态：**待确认**
+> 目标版本：未定（发版另批）
+> 批准：（待用户）
+> 方案提出：2026-12-16（候选优化第 1 批：无障碍）
 
-## 本轮方案 · 开机 / 覆盖安装后的重排：先落标记、预挂重试（2026-12-16）
+## 本轮方案 · 候选优化第 1 批：无障碍（2026-12-16）
 
-**背景**：2026-12-16 01:39 开机重排进程被 lowmemorykiller 杀掉（01:38:51 起、01:39:34 死）。
-`RescheduleGuard.run` 原来只在 catch 里才写欠账标记、挂 60 秒重试；进程在 `work` 中途被杀时
-catch 不会跑，标记和重试都不存在，`runIfPending` 看到 false 不会补排。
+**实测（2026-12-16 刚量的）**：两份月视图小组件（`widget_month_compact.xml` /
+`widget_week_schedule_month.xml`）里 42 + 42 个 `m_dot_*`（5/6dp 法定假小圆点 ImageView）
+没有 `contentDescription`；全仓缺描述的 ImageView/ImageButton 就这 84 个。非小组件的页面 /
+弹窗里另有 **22 处 11sp 字号**（`activity_guide` 11、`activity_settings` 2、`dialog_volume` 2，
+`activity_main` / `activity_about` / `activity_help` / `dialog_alarm` / `dialog_cycle_day` /
+`dialog_schedule_sheet` / `item_sheet_day` 各 1）。小组件里还有 204 处 ≤11sp（94 + 93 + 17），
+Java 里 6 处 `setTextSize(11)`。
 
-**做什么**：`RescheduleGuard.run` 在 `work` 之前（`allowRetry=true` 时）先
-`Prefs.setReschedulePending(true)` 并 `scheduleRetry(app)`；成功后清标记，并用新增的
-`cancelRetry(app)` 撤掉预挂的重试；catch 路径维持「留标记 + 重挂重试」。
-守门两条（`RescheduleGuardTest`）：`pendingMarkAndRetryAreInPlaceBeforeWorkRuns`、
-`success_cancelsPreArmedRetry`。
+**做什么**：
+1. 两份月视图 layout 的 84 个 `m_dot_*` 加 `android:contentDescription="法定假"`（点 `GONE`
+   时不读；不改可见像素）。
+2. 页面 / 弹窗的 22 处 11sp → 12sp（按 `docs/协作细节.md` §四先验算最紧那屏；改后真机 / 截图
+   核对不挤不截断）。
+3. 新增一条静态守门测试扫 `res/layout`：`m_dot_*` 都有 `contentDescription`；三个 widget
+   layout 以外的 TextView 不再有 ≤11sp。反向验证：各删一处 → 红。
 
-**不做什么**：不改重试次数（仍只续一次，重试再失败只留标记）；不动排程算法 / 睡前提醒 /
-桌面组件 / `Prefs` 键名；不改 `BootReceiver`；不升版本、不发布。
+**不做什么**：小组件里 204 处 ≤11sp 不动（42 格月历受组件合同尺寸约束，`WidgetTextFit` 会按
+格高缩字）；Java 里 6 处 11sp 不动（分组小标题 / 本月外日期 / 更新日志 meta，刻意的次级层级）；
+不动两个小组件布局结构（2,274 + 2,206 行）与 lint 的 TooManyViews / NestedWeights（第 2 批）；
+不拆 `GuideActivity` / `Prefs`（第 3 批）；不改配色 / 间距 / 文案 / 行为；不升版本、不发版。
 
-**验收**：反向验证——旧写法（只在 catch 记）`pendingMarkAndRetryAreInPlaceBeforeWorkRuns` 红
-（1 failed）；去掉 `cancelRetry(app)` 那一行 `success_cancelsPreArmedRetry` 红（1 failed）；
-全量 1397 / 0 失败 / 3 跳过；lint 0 errors；本地 release 包装机后正常重排、不残留重试。
+**验收**：全量 + 新守门 0 失败；lint 0 errors；真机 / 截图确认 22 处不挤不截断；读屏在法定假日格
+能读到「法定假」。
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，Release #484027981，tag `v1.27.17`，release 提交 `36b4d07`；asset `weekday-alarm-1.27.17.apk` 2,403,825 字节 / sha256 `343b7e2a…a8ca`，匿名下载 MD5 `e72192ed…` 与本地一致；`version.json` 已到 345）。内容是 **HyperOS 上恢复关机闹钟页入口**：v1.27.16 把设置页那一行改成「系统不支持」且不可点后，`LabActivity` 没了入口，红字与「用系统时钟 / 定时开机」的引导普通用户看不到；真机验收发现 → 同版重建 → 因为 344 已发布，按正常流程发成 1.27.17（代码即 `a9fd96a`）。**v1.27.16 / 344 同日也已发布**（Release #483678281，asset 2,403,744 字节 / sha256 `91abc54d…458c`）——344 的页面入口是死的，已装 344 的用户升 345 即可；明细在 `docs/方案存档.md`「关机闹钟在 HyperOS 上不可用」「v1.27.16 · 同版重建：恢复 HyperOS 关机闹钟页入口」「v1.27.17 · 正常发」。**2026-12-16 另在 main 修了开机 / 重装后的重排被进程杀的缺口**（`RescheduleGuard` 开跑前先落标记、预挂重试，成功后清标记并撤重试）——全量 1397 / 0 / 3、lint 0 errors；本地 release 包已出但**未真机复验**（无线 adb 掉线）、**未升版未发布**（提交见 `git log`）。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，Release #484027981，tag `v1.27.17`，release 提交 `36b4d07`；asset `weekday-alarm-1.27.17.apk` 2,403,825 字节 / sha256 `343b7e2a…a8ca`，匿名下载 MD5 `e72192ed…` 与本地一致；`version.json` 已到 345）。内容是 **HyperOS 上恢复关机闹钟页入口**：v1.27.16 把设置页那一行改成「系统不支持」且不可点后，`LabActivity` 没了入口，红字与「用系统时钟 / 定时开机」的引导普通用户看不到；真机验收发现 → 同版重建 → 因为 344 已发布，按正常流程发成 1.27.17（代码即 `a9fd96a`）。**v1.27.16 / 344 同日也已发布**（Release #483678281，asset 2,403,744 字节 / sha256 `91abc54d…458c`）——344 的页面入口是死的，已装 344 的用户升 345 即可；明细在 `docs/方案存档.md`「关机闹钟在 HyperOS 上不可用」「v1.27.16 · 同版重建：恢复 HyperOS 关机闹钟页入口」「v1.27.17 · 正常发」。**2026-12-16 另在 main 修了开机 / 重装后的重排被进程杀的缺口**（`RescheduleGuard` 开跑前先落标记、预挂重试，成功后清标记并撤重试）——全量 1397 / 0 / 3、lint 0 errors；本地 release 包已出但**未真机复验**（无线 adb 掉线）、**未升版未发布**（提交见 `git log`）。**候选优化第 1 批（无障碍）方案已写进「本轮方案」，状态待确认。**
 - **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
-- **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ① **开机重排修复的收尾**：已改在 main（`RescheduleGuard` 开跑前落标记 + 预挂重试，成功撤），全量 1397 / 0 / 3、lint 0 errors；本地 release 包 `app/build/outputs/apk/release/app-release.apk`（仍是 345）**还没装真机**（无线 adb 掉线，屏幕休眠）。要先解锁手机重连 `adb pair`，装包覆盖 v1.27.17 → 开闹钟 → 再 `adb install -r` 触发 `MY_PACKAGE_REPLACED` → 首页仍有下次闹钟、`dumpsys alarm` 有 ALARM 且没有 `RESCHEDULE_RETRY` 残留 → 关回闹钟。**要不要发版（升 1.27.18 / 346）等用户说。**
-  ② **非 HyperOS 机型**那条（不显示提示、开关照常可用）要换机 / 另一台机再验；`docs/验机-历史版本.md` 另有 4 条挂条件的：ROOT 2 条（要 root 机，本机无 su）、云备份 1 条（2026-12-16 用 `bmgr` 本地通道验到框架层：主 prefs 进备份集、restore 反向覆盖生效；还差云端 + 新机恢复）、签名不符 1 条（等真有人报再记机型与原文）。
-  ③ **候选优化（未定、未批准，等用户说做）**：无障碍（contentDescription 84 处、≤11sp 203 处）、两个小组件布局（2,274 + 2,206 行；lint TooManyViews 5 / NestedWeights 14）、`GuideActivity` 1,741 行 / `Prefs` 1,571 行拆分。
+- **下一步**（**待办只认这一行**）：按优先级：
+  ① **候选优化第 1 批（无障碍）待用户确认**：见「本轮方案」——84 个 `m_dot_*` 加 contentDescription；页面 / 弹窗 22 处 11sp → 12sp；小组件 204 处与 Java 6 处不动。用户点头后改「已批准」再开工；后续第 2 批（小组件布局：2,274 + 2,206 行、NestedWeights 14 / TooManyViews 5）、第 3 批（拆 `GuideActivity` / `Prefs`）等第 1 批做完再出方案。
+  ② **开机重排修复的收尾**：已改在 main（`RescheduleGuard` 开跑前落标记 + 预挂重试，成功撤），全量 1397 / 0 / 3、lint 0 errors；本地 release 包 `app/build/outputs/apk/release/app-release.apk`（仍是 345）**还没装真机**（无线 adb 掉线，屏幕休眠）。要先解锁手机重连 `adb pair`，装包覆盖 v1.27.17 → 开闹钟 → 再 `adb install -r` 触发 `MY_PACKAGE_REPLACED` → 首页仍有下次闹钟、`dumpsys alarm` 有 ALARM 且没有 `RESCHEDULE_RETRY` 残留 → 关回闹钟。**要不要发版（升 1.27.18 / 346）等用户说。**
+  ③ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；`docs/验机-历史版本.md` 的 ROOT 2 条要 root 机（本机无 su）、云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。
   **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关（2026-12-16 02:20 验完复原，验覆盖安装时临时开过 01:50）；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）；无线 adb **已断线**（屏幕休眠 / 锁屏会掉，重连要 `adb pair` 或等 mDNS 发现）。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
 - **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。
@@ -48,6 +55,10 @@ catch 不会跑，标记和重试都不存在，`runIfPending` 看到 false 不�
 - **11-15 ~ 11-17 的 8 笔**（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）：文档整理三轮、外部摘要复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处、隐私闸门自动发现、死代码清理、恢复 `get/setBedtimeLast` 真读真写。
 - **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
 
+
+## 上一版方案 · 开机 / 重装后的重排先落标记（已修，未发布）
+
+正文已搬进 `docs/方案存档.md`「开机 / 覆盖安装后的重排：先落标记、预挂重试（2026-12-16，未发版）」。
 
 ## 上一版方案 · v1.27.17 正常发（已出包）
 

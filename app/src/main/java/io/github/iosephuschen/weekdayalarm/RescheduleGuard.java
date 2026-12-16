@@ -16,8 +16,10 @@ import android.os.SystemClock;
  *
  * <p>守卫做的两件事：
  * <ol>
- *   <li>失败时在 Prefs 里留一个持久标记，并挂一次 60 秒后的一次性重试
- *       （显式 Intent 回 {@link BootReceiver}，不进 manifest）；</li>
+ *   <li>开始干活之前就在 Prefs 里留一个持久标记，并挂一次 60 秒后的一次性重试
+ *       （显式 Intent 回 {@link BootReceiver}，不进 manifest）；成功后清标记、撤掉重试。
+ *       2026-12-16：原来只在 catch 里才记，进程中途被 lowmemorykiller 杀掉时 catch
+ *       不会跑，标记和重试都不存在；提前挂上，被杀也能续上；</li>
  *   <li>提供 {@link #runIfPending}，用户下次打开 App 时若有旧标记就补排一次——
  *       这是「设备不重启、也没有新闹钟」时唯一还能自愈的入口。</li>
  * </ol>
@@ -50,7 +52,7 @@ final class RescheduleGuard {
     private RescheduleGuard() {
     }
 
-    /** 跑一次全量重排；失败留标记并挂重试。返回是否成功。 */
+    /** 跑一次全量重排；开跑前先落标记并挂重试，成功清标记、撤重试。返回是否成功。 */
     static boolean runTracked(Context c) {
         return run(c, FULL, true);
     }
@@ -58,11 +60,20 @@ final class RescheduleGuard {
     /**
      * 跑 {@code work}，成功清标记，失败留标记。
      *
-     * @param allowRetry 失败后是否再挂一次 60 秒重试。重试路径自己传 false，避免链式续挂。
+     * @param allowRetry 是否挂一次 60 秒重试（开跑前挂、成功后撤）。重试路径自己传 false，
+     *                   避免链式续挂。
      */
     static boolean run(Context c, Work work, boolean allowRetry) {
         if (c == null) return false;
         final Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        // 2026-12-16：先把欠账标记与 60 秒重试挂上，再干活。原来的写法只在 catch 里
+        // 记——进程在重排中途被 lowmemorykiller 杀掉时 catch 永远不会跑，标记和重试
+        // 都不存在，下次进首页的 runIfPending 看到 false 也不会补排（01:39 开机重排
+        // 真机日志就是这么断的）。成功后再清标记、撤掉预挂的那条重试。
+        if (allowRetry) {
+            Prefs.setReschedulePending(app, true);
+            scheduleRetry(app);
+        }
         try {
             if (work != null) work.run(app);
         } catch (Throwable failed) {
@@ -71,6 +82,7 @@ final class RescheduleGuard {
             return false;
         }
         Prefs.setReschedulePending(app, false);
+        if (allowRetry) cancelRetry(app);
         return true;
     }
 
@@ -94,6 +106,25 @@ final class RescheduleGuard {
             am.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + RETRY_DELAY_MS, pi);
         } catch (Throwable noAlarmManager) {
             // 标记已经写了，补排还有别的入口
+        }
+    }
+
+    /**
+     * 撤掉预挂的那次重试（2026-12-16）。重排成功了就不该 60 秒后再跑一遍。
+     *
+     * <p>用 {@code FLAG_NO_CREATE}：本来就没挂上（比如上次失败后的重试已经响过）时
+     * 不该顺手再建一个。撤不掉也不影响正确性——到了那条重试，没欠账就白跑一次。
+     */
+    private static void cancelRetry(Context app) {
+        try {
+            AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            Intent i = new Intent(app, BootReceiver.class).setAction(ACTION_RETRY);
+            PendingIntent pi = PendingIntent.getBroadcast(app, REQUEST_CODE, i,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pi != null) am.cancel(pi);
+        } catch (Throwable noAlarmManager) {
+            // 撤不了就让它到时白跑一次；结果一样
         }
     }
 }

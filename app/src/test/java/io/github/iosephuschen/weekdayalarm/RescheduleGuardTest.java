@@ -110,6 +110,38 @@ public class RescheduleGuardTest {
     }
 
     /**
+     * 2026-12-16：开始干活时，「欠账」标记与 60 秒重试必须已经在。
+     *
+     * <p>原来是「只在 catch 里才写标记 / 挂重试」——进程在重排中途被 lowmemorykiller
+     * 杀掉时 catch 根本不会跑，标记和重试都不存在，下次进首页的 runIfPending 看到
+     * false 也不会补排（2026-12-16 01:39 的开机重排真机日志就是这么断的）。
+     *
+     * <p>反向验证：把 run 改回「只在 catch 里 setPending / scheduleRetry」，下面两条
+     * 断言都会红。
+     */
+    @Test
+    public void pendingMarkAndRetryAreInPlaceBeforeWorkRuns() {
+        final boolean[] seen = new boolean[2];
+        boolean ok = RescheduleGuard.run(ctx(), app -> {
+            seen[0] = Prefs.isReschedulePending(app);
+            seen[1] = findRetry() != null;
+        }, true);
+
+        assertTrue(ok);
+        assertTrue("开始干活时就该有欠账标记——进程被杀时 catch 不会跑", seen[0]);
+        assertTrue("开始干活时就该挂着 60 秒重试——进程被杀也还在", seen[1]);
+        assertFalse("成功排上了就不该还欠着", Prefs.isReschedulePending(ctx()));
+    }
+
+    /** 成功要把预挂的那条重试撤掉，否则 60 秒后会多跑一遍。 */
+    @Test
+    public void success_cancelsPreArmedRetry() {
+        boolean ok = RescheduleGuard.run(ctx(), app -> { }, true);
+        assertTrue(ok);
+        assertNull("成功后预挂的重试必须撤掉", findRetry());
+    }
+
+    /**
      * 重试再失败就只留标记，不再续挂。
      *
      * <p>不这么剪的话，一个必然失败的排程会变成每 60 秒醒一次的后台闹钟——

@@ -367,7 +367,7 @@
                             android:layout_marginTop="1dp"
                             android:text="对所有闹钟都生效"
                             android:textColor="@color/sub"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <!-- v1.18.0：五行搬回弹层，这里只剩一个 ›。
@@ -523,7 +523,7 @@
                                     android:layout_marginTop="1dp"
                                     android:text="不开不影响响铃，只是通知栏没有入口，要到 App 里关。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_notif"
@@ -583,7 +583,7 @@
                                     android:layout_marginTop="1dp"
                                     android:text="不开的话，响铃时顶部不弹横幅，退回整屏或只剩声音。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_overlay"
@@ -637,7 +637,7 @@
                                     android:layout_marginTop="1dp"
                                     android:text="不开的话，响铃时不会自动弹出界面。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_fsi"
@@ -692,7 +692,7 @@
                                     android:layout_marginTop="1dp"
                                     android:text="不开的话，到点可能晚最多 1 分钟，状态栏也没有闹钟图标。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_exact"
@@ -766,7 +766,7 @@
                                     android:layout_marginTop="1dp"
                                     android:text="不开的话，重启手机后闹钟不会自动恢复。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_autostart"
@@ -827,7 +827,7 @@
                                     android:lineSpacingExtra="2dp"
                                     android:text="要「锁屏显示」和「后台弹出界面」都开，\n少一个锁屏都看不到响铃界面。"
                                     android:textColor="@color/sub"
-                                    android:textSize="11sp" />
+                                    android:textSize="12sp" />
 
                                 <TextView
                                     android:id="@+id/st_lock"
@@ -904,7 +904,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="响一声并弹出响铃页，点「结束测试」就停"
                                 android:textColor="@color/sub"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <TextView
@@ -951,7 +951,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="锁屏上能不能看到响铃页，当场试出来"
                                 android:textColor="@color/sub"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <TextView
@@ -1001,7 +1001,7 @@
                                 android:layout_marginTop="1dp"
                                 android:text="不响铃，只看通知栏收不收得到"
                                 android:textColor="@color/sub"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
                         <TextView
@@ -1060,7 +1060,7 @@
                             android:layout_marginTop="1dp"
                             android:text="不用点开 App，桌面直接看下次响铃"
                             android:textColor="@color/sub"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <TextView

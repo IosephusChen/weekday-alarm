@@ -120,7 +120,7 @@
                 android:layout_marginTop="2dp"
                 android:text="这天不上班，闹钟不响"
                 android:textColor="@color/sub"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat

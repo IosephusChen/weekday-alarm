@@ -304,6 +304,6 @@
             android:lineSpacingExtra="3dp"
             android:text="@string/about_footer"
             android:textColor="@color/sub"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 </ScrollView>

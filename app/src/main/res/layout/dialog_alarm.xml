@@ -296,7 +296,7 @@
                 android:layout_marginTop="3dp"
                 android:text="春节、国庆自动标成「休」，只对这一条生效"
                 android:textColor="@color/sub"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <androidx.appcompat.widget.SwitchCompat

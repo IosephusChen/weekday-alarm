@@ -178,5 +178,5 @@
         android:layout_marginTop="8dp"
         android:text="点哪天，改那天几点上班；不上班就标休息。"
         android:textColor="@color/sub"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 </LinearLayout>

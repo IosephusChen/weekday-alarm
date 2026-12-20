@@ -6,7 +6,7 @@
 
 ![CI](https://github.com/IosephusChen/weekday-alarm/actions/workflows/android.yml/badge.svg?branch=main)
 
-`Android 8.0+` · `MIT` · 约 2.3 MB · 全部数据留在本机
+`Android 8.0+` · `MITNC-1.0` · 约 2.3 MB · 全部数据留在本机
 
 **[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)** · **[使用说明](docs/打工人闹钟-使用说明.md)** · **[更新日志](docs/更新日志.md)**
 
@@ -147,7 +147,7 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 正因为看不懂代码，每改一处都得先让测试跑一遍，红了就退回去重来——这些测试是我唯一能确认
 「没改坏」的办法。**约 1400 条测试、0 失败**，就是每次改动的底线。
 
-它开源，所以上面的每个数字你都能自己核：代码可以读，测试可以跑，网络请求只有两处
+源码公开，所以上面的每个数字你都能自己核：代码可以读，测试可以跑，网络请求只有两处
 （节假日数据、版本号），都在源码里写着。
 
 我不承诺它没有 bug，也不承诺每个都能修好——手上只有一台小米手机，很多问题出在别人
@@ -157,7 +157,7 @@ App 备案库，查不到就弹这个提示——系统提示原文里就写着�
 
 ## 项目状态
 
-**定位**：解决自己需求的工具，顺手开源给有同样问题的人。不做国际化（大小周、调休是
+**定位**：解决自己需求的工具，顺手把源码公开给有同样问题的人。不做国际化（大小周、调休是
 中文职场的概念），不上应用商店（一个人维护，付不起备案和每次过审的注意力）。
 
 **关于 PR**：issue 欢迎，PR 也欢迎，但有三个前提——说清你在什么设备上验过、带上测试、
@@ -261,7 +261,7 @@ snooze, each configurable. Three home-screen widgets (next alarm, full month, co
 
 **Facts**: single-module Java, 96 source files / ~28.6k lines, ~1,400 unit tests. Runtime deps are
 only AndroidX / Material plus Shizuku API (MIT, for granting the power-off alarm permission via
-shell). No account, no ads, no analytics, all data stays on device, MIT licensed.
+shell). No account, no ads, no analytics, all data stays on device, MITNC-1.0 licensed.
 Android 8.0+ (API 26), ~2.3 MB.
 
 The only network calls are holiday data and one static version file for the update check — each
@@ -281,4 +281,6 @@ translate cleanly into English, and a half-translated UI reads worse than an hon
 
 ## License
 
-[MIT](LICENSE) —— 可自由使用、修改、分发，保留版权声明即可。
+[MITNC-1.0（MIT + NO CLAUDE）](LICENSE) —— 除 Anthropic, PBC 及其关联方等排除对象外，可自由使用、修改、分发、商用；须保留版权声明、许可声明和排除条款。
+
+这是 **source-available** 许可（不是 OSI 认可的开源协议）。已发布的旧版本仍按其原来的 MIT 许可授权，不能撤回；从本提交起按 MITNC-1.0 发布。

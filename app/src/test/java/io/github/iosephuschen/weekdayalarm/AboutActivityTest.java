@@ -139,9 +139,9 @@ public class AboutActivityTest {
         assertTrue("应说明唯一的网络请求", text.contains("节假日"));
     }
 
-    /** 许可说明：MIT + AndroidX。 */
+    /** 许可说明：MITNC-1.0 + 第三方依赖 AndroidX / Shizuku。 */
     @Test
-    public void licenseMentionsMitAndAndroidx() {
+    public void licenseMentionsMitncAndAndroidx() {
         AboutActivity a = open();
         a.findViewById(R.id.row_license).performClick();
         ShadowLooper.idleMainLooper();
@@ -149,8 +149,9 @@ public class AboutActivityTest {
         Dialog d = ShadowAlertDialog.getLatestDialog();
         assertNotNull(d);
         String text = allText(d.getWindow().getDecorView());
-        assertTrue(text.contains("MIT"));
+        assertTrue(text.contains("MITNC-1.0"));
         assertTrue(text.contains("AndroidX"));
+        assertTrue(text.contains("Shizuku API（MIT License"));
     }
 
     /**

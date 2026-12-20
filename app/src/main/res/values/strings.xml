@@ -241,8 +241,8 @@
          教训：条款页上多一段介绍，读者真正要找的东西反而被推下去了。 -->
     <string name="about_source">源代码</string>
     <string name="about_source_value">GitHub</string>
-    <string name="about_license">开源许可</string>
-    <string name="about_license_value">MIT</string>
+    <string name="about_license">许可协议</string>
+    <string name="about_license_value">MITNC-1.0</string>
     <string name="about_disclaimer">免责声明</string>
     <string name="about_privacy">隐私说明</string>
     <string name="about_export_crash">导出崩溃日志</string>
@@ -250,7 +250,7 @@
     <!-- 2026-12-05 修正：原来写「没有第三方依赖」——v1.27.7 引入 Shizuku 后这句就不成立了。
          改成说清依赖是什么。用户 2026-12-05 截图指出这处漏改（当时只改了 README / 使用说明 /
          恢复说明，漏了关于页这一行）。 -->
-    <string name="about_footer">追寻的风 · © 2026\n用 Java 写的，依赖只有 AndroidX 与 Shizuku API\nMIT License · 无账号 · 无统计 · 无广告</string>
+    <string name="about_footer">追寻的风 · © 2026\n用 Java 写的，依赖只有 AndroidX 与 Shizuku API\nMITNC-1.0 · 无账号 · 无统计 · 无广告</string>
 
     <!-- 检查更新（v0.89.0） -->
     <string name="about_check_update">检查更新</string>
@@ -290,7 +290,7 @@
 
     <!-- 2026-12-05：补 Shizuku。v1.27.7 引入后这里一直只写 AndroidX，漏了它——
          MIT 许可要求保留版权声明，漏写是许可证合规问题，不是文案问题。 -->
-    <string name="about_license_body">源码公开在 GitHub，可以自由使用、修改、分发。\n\n使用了 AndroidX（Apache License 2.0）与 Shizuku API（MIT License，Copyright © 2021 RikkaW，用于借 shell 身份授予关机闹钟权限；不装 Shizuku 也能用 adb 授权）。Robolectric 只在开发期跑单元测试，不打包进安装包。\n\n见仓库根目录的 LICENSE 文件。</string>
+    <string name="about_license_body">源码公开在 GitHub，按 MITNC-1.0（MIT + NO CLAUDE）授权：除 Anthropic, PBC 及其关联方等排除对象外，可自由使用、修改、分发、商用；须保留版权声明、许可声明和排除条款。这是源码可用许可，不是 OSI 认可的开源协议。\n\n使用了 AndroidX（Apache License 2.0）与 Shizuku API（MIT License，Copyright © 2021 RikkaW，用于借 shell 身份授予关机闹钟权限；不装 Shizuku 也能用 adb 授权）。Robolectric 只在开发期跑单元测试，不打包进安装包。\n\n见仓库根目录的 LICENSE 文件。</string>
 
     <string name="about_disclaimer_body">考试、航班、面试、就医请另设一个备用闹钟。\n\n本应用通过系统闹钟接口触发提醒，实际还能不能响，取决于系统的后台管理策略、厂商省电设置与权限状态。\n\n不上传、不备份到云端。卸载应用或清除数据即永久丢失，换机前请先用「导出配置」存一份。</string>
 
@@ -428,7 +428,7 @@
         <item>数据只存在本机</item>
     </string-array>
     <string-array name="about_license_heads">
-        <item>MIT 许可</item>
+        <item>MITNC-1.0 许可</item>
         <item>用到的组件</item>
         <item>许可证全文</item>
     </string-array>

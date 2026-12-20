@@ -1,31 +1,27 @@
 # 当前方案
 
-> 状态：**已批准**（本轮：切换开源协议到 MITNC-1.0，已完成，未发版）
-> 目标版本：未定（不单独升版本）
+> 状态：**已批准**（上一轮：切换开源协议到 MITNC-1.0，已完成并归档）
+> 目标版本：未定（发版另批）
 > 批准：用户 2026-12-20：「帮我把我们这个 app 的开源协议从 MIT 切换成 MITNC」，并确认是「MITNC-1.0（MIT + NO CLAUDE）」
 > 方案提出：2026-12-20（切换开源协议到 MITNC-1.0）
 
-## 本轮方案 · 切换开源协议到 MITNC-1.0（2026-12-20，已批准，已完成）
+## 上一版方案 · 切换开源协议到 MITNC-1.0（已完成，未发版）
 
-**做什么**：根 `LICENSE` 换成 MITNC-1.0（MIT + NO CLAUDE License；SPDX `LicenseRef-MITNC-1.0`；版权行 `Copyright (c) 2026 IosephusChen`；保留排除 Anthropic 的第 2 节）。README 的状态行、License 节和「开源」措辞改 source-available 口径。App 关于页（`strings.xml` 的标题 / 值 / 页脚 / 正文 / 分段抬头）改 MITNC-1.0，保留 AndroidX（Apache-2.0）与 Shizuku API（MIT）的第三方声明；`AboutActivityTest` 断言新许可。`docs/项目状态.md` 的 F-Droid 段注明当时是 MIT。
-
-**不做什么**：不动第三方依赖许可 / 版权声明；不改历史版本、更新日志、历史方案存档里「当时是 MIT」的记载；不撤回已发布版本（v1.27.17 / 345 及更早、已有 fork 的 MIT 授权收不回）；不升版本、不出包、不发版；不碰其它待办；不提供法律意见。
-
-**验收**：`wda check` + 定向测试（`AboutActivityTest`、`MessageSectionsTest` 等）；关于页中文断言含 MITNC-1.0、AndroidX、Shizuku API（MIT）。
+正文已搬进 `docs/方案存档.md`「切换开源协议到 MITNC-1.0（2026-12-20，已完成，未发版）」。
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有两笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）。当前全量 **1399 / 0 / 3**、lint 0 errors，`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。引导页用户 2026-12-20 说不用管（越界表）。2026-12-20 另按用户批准把 App 协议从 MIT 切到 **MITNC-1.0**（根 LICENSE / README / 关于页文案；source-available，排除 Anthropic；未升版本未发布，见「本轮方案」）。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。
 - **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
 - **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ⓪ **本轮 MITNC-1.0 协议切换已完成**：待用户验收；不单独发版，随下个版本带出（见「本轮方案」）。
-  ① **引导页（用户 2026-12-20 说「引导页你不用管」）**：不再跟进，不改代码；实测记录留在越界表备查。
-  ② **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
-  ③ **真机补验（模拟器能覆盖的已于 2026-12-20 做完，见 `docs/验机清单.md`「2026-12-20 模拟器补验」）**：模拟器（Android 14 / API 34，AOSP，非 HyperOS）验证了 `761fcba` 覆盖安装 / 重启重排（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）、`0685bf6` 月小组件 `m_dot_*` 的 `content-desc=法定假`；剩余真机 HyperOS 抽验（低内存杀进程、读屏语音）仍等无线 adb 连上备用机。本地 release 包（2,403,995 字节，345）是 `761fcba` 时出的、**不含 `0685bf6`**。**要不要发版（升 1.27.18 / 346）等用户说。**
-  ④ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；`docs/验机-历史版本.md` 的 ROOT 2 条仍要能真正 root 的环境——`adb root` 只给 adbd root（2026-12-20 在 AVD 实测：app 的 `which su` 看不到 `/system/xbin/su`，且 AOSP 的 su 不认 `su -c`），默认模拟器不等于 ROOT 机；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。
+  ① **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
+  ② **真机 HyperOS 抽验（模拟器能覆盖的已于 2026-12-20 做完，见 `docs/验机清单.md`「2026-12-20 模拟器补验」）**：模拟器（Android 14 / API 34，AOSP，非 HyperOS）已验证 `761fcba` 覆盖安装 / 重启重排（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）与 `0685bf6` 月小组件 `m_dot_*` 的 `content-desc=法定假`；剩余低内存杀进程、读屏语音等真机 HyperOS 抽验，等无线 adb 连上备用机再做。
+  ③ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。
+  **已关闭，不再跟**：引导页（用户 2026-12-20「引导页你不用管」）；ROOT 2 条（用户 2026-12-20「从待办里面移除，我没有条件做这个，我也不太在意」；实测默认 AVD 的 `adb root` 不等于 app 的 ROOT 分支）。
+  **发版**：main 上三笔未发版改动（`761fcba` / `0685bf6` / `d38c186`）；本地 release 包是 `761fcba` 时出的、**不含 `0685bf6`**；**要不要发版（升 1.27.18 / 346）等用户说。**
   **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关（2026-12-16 02:20 验完复原）；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）；无线 adb **已断线**（2026-12-17 09:07 复查仍无设备；锁屏会掉，重连要 `adb pair` 或等 mDNS 发现）。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
 - **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。

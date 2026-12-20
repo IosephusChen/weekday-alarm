@@ -7,15 +7,15 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有两笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）。当前全量 **1399 / 0 / 3**、lint 0 errors，`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；无障碍第 1 批把引导第 3 页挤到需下滚 34dp，待用户定（越界表）。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有两笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）。当前全量 **1399 / 0 / 3**、lint 0 errors，`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。引导第 3 页 34dp 只在 Robolectric 复现，Android 14 模拟器 400×832dp 默认字号完整显示，待用户定（越界表）。
 - **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
 - **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ① **等用户定**：引导第 3 页改 12sp 后需下滚 34dp（改前 -6dp，见越界表）；回退这 6 处到 11sp（守门加豁免）还是压间距 / 文案，用户没说之前不动代码。
+  ① **等用户定**：引导第 3 页 34dp 滚动只见于 Robolectric；Android 14 模拟器 400×832dp 默认字号实测完整显示（精确闹钟行因 `USE_EXACT_ALARM` 隐藏，见越界表）。是否 / 如何修 Android 12 精确闹钟行可见的场景待用户定；未改代码。
   ② **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
-  ③ **真机补验（设备连上时一起做）**：开机重排修复（`761fcba`）用本地 release 包覆盖 v1.27.17 → 开闹钟 → `adb install -r` 触发 `MY_PACKAGE_REPLACED` → 首页仍有下次闹钟、`dumpsys alarm` 有 ALARM 且无 `RESCHEDULE_RETRY` 残留 → 关回闹钟；无障碍第 1 批读屏在法定假日格读到「法定假」、引导第 3 页截图。现有 `app/build/outputs/apk/release/app-release.apk`（2,403,995 字节，345）是 `761fcba` 时出的，**不含 `0685bf6`**；要一起验需重新出包。**要不要发版（升 1.27.18 / 346）等用户说。**
+  ③ **真机补验（模拟器能覆盖的已于 2026-12-20 做完，见 `docs/验机清单.md`「2026-12-20 模拟器补验」）**：模拟器（Android 14 / API 34，AOSP，非 HyperOS）验证了 `761fcba` 覆盖安装 / 重启重排（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）、`0685bf6` 月小组件 `m_dot_*` 的 `content-desc=法定假`、引导第 3 页截图；剩余真机 HyperOS 抽验（低内存杀进程、读屏语音、引导第 3 页）仍等无线 adb 连上备用机。本地 release 包（2,403,995 字节，345）是 `761fcba` 时出的、**不含 `0685bf6`**。**要不要发版（升 1.27.18 / 346）等用户说。**
   ④ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；`docs/验机-历史版本.md` 的 ROOT 2 条要 root 机（本机无 su）、云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。
   **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关（2026-12-16 02:20 验完复原）；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）；无线 adb **已断线**（2026-12-17 09:07 复查仍无设备；锁屏会掉，重连要 `adb pair` 或等 mDNS 发现）。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
@@ -65,7 +65,7 @@
 
 ## 越界表（执行中撞见、但不属于本轮的问题）
 
-**2026-12-16 改 12sp 后引导第 3 页出现 34dp 滚动（只记录，未修）**：Robolectric 400×832dp（NATIVE）同法渲染，引导第 3 页内容高 1632px / 视口 1530px（改前 1548px / 1530px，本来只差 6dp）；改后锁屏卡底部「去开启」落在折叠下方，且「精确闹钟」说明从 1 行变 2 行。这是方案里「22 处 11sp→12sp」的副产物；修法要么把这 6 处回退 11sp（与守门规则冲突，需加豁免）、要么压缩间距 / 文案（本轮「不做什么」明确不动）。真机无线 adb 掉线，未复核；等用户定。
+**2026-12-16 改 12sp 后引导第 3 页出现 34dp 滚动（只记录，未修）**：Robolectric 400×832dp（NATIVE）同法渲染，引导第 3 页内容高 1632px / 视口 1530px（改前 1548px / 1530px，本来只差 6dp）；改后锁屏卡底部「去开启」落在折叠下方，且「精确闹钟」说明从 1 行变 2 行。这是方案里「22 处 11sp→12sp」的副产物；修法要么把这 6 处回退 11sp（与守门规则冲突，需加豁免）、要么压缩间距 / 文案（本轮「不做什么」明确不动）。真机无线 adb 掉线，未复核；等用户定。**2026-12-20 AVD 实测补充**：当前 main debug 包在 `weldtest`（Android 14 / API 34，AOSP）`wm size 1050x2184`（400×832dp / 420 dpi）下第 3 页从标题到锁屏卡「去开启 · 在「其他权限」里」及底部按钮全部在屏内，无需下滚；但该机 `USE_EXACT_ALARM granted=true`，「精确闹钟」行 GONE，与 Robolectric（该行可见）不是同一状态；Android 12 尚无镜像，未验。证据 `/tmp/weekday-emu-probe/main-400x832-guide3.png`（临时）。
 
 **2026-12-16 开机后重排进程被 lowmemorykiller 杀（✅ 已修，见 `docs/方案存档.md`「开机 / 覆盖安装后的重排：先落标记、预挂重试（2026-12-16，未发版）」）**：01:39 那次开机，App 的 `BootReceiver` 进程 01:38:51 起、01:39:34 被 lowmemorykiller 杀掉；vendor 没收到开机后的 `SET_ALARM`，重排可能没跑完（`RescheduleGuard` 靠线程里成功/失败记账，进程被杀就留不下标记）。修法：开跑前先落欠账标记并预挂 60 秒重试，成功后清标记、撤重试（守门见 `RescheduleGuardTest`）。
 

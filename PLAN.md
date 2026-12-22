@@ -11,30 +11,25 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。**README 重写**已于 2026-12-22 完成并推送（286 行 / 17,476 B → 124 行 / 9,672 B；不占版本、未出包；正文见 `docs/方案存档.md`「README 重写」）。**规则与文档审计**也于 2026-12-23 完成（`AGENTS.md` 93 → 42 行、发版闸门收紧、纯文档测试补 `WordingTest`；不占版本、未出包；正文见 `docs/方案存档.md`「规则与文档审计」）。
-- **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
-- **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
-
-- **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 在 `f026d25`（2026-12-23），已推送、CI 绿，工作区干净；相对 v1.27.17 有：
+  - 三笔**未升版本、未发布**的改动：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。
+  - 文档：`c9990f7` README 重写；`f026d25` 规则与文档审计（`AGENTS.md` 42 行分层、发版闸门收紧、纯文档测试补 `WordingTest`）；都没升版本、没出包。
+  - `761fcba` / `0685bf6` 的模拟器补验已做（见 `docs/验机清单.md`「2026-12-20 模拟器补验」），真机 HyperOS 未验；其余验证状态见下方待办。
 - **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ① **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
-  ② **真机 HyperOS 抽验（模拟器能覆盖的已于 2026-12-20 做完，见 `docs/验机清单.md`「2026-12-20 模拟器补验」）**：模拟器（Android 14 / API 34，AOSP，非 HyperOS）已验证 `761fcba` 覆盖安装 / 重启重排（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）与 `0685bf6` 月小组件 `m_dot_*` 的 `content-desc=法定假`；剩余低内存杀进程、读屏语音等真机 HyperOS 抽验，等无线 adb 连上备用机再做。
-  ③ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。
-  **已关闭，不再跟**：引导页（用户 2026-12-20「引导页你不用管」）；ROOT 2 条（用户 2026-12-20「从待办里面移除，我没有条件做这个，我也不太在意」；实测默认 AVD 的 `adb root` 不等于 app 的 ROOT 分支）。
-  **发版**：main 上三笔未发版改动（`761fcba` / `0685bf6` / `d38c186`）；本地 release 包是 `761fcba` 时出的、**不含 `0685bf6`**；**要不要发版（升 1.27.18 / 346）等用户说。**
-  **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关（2026-12-16 02:20 验完复原）；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）；无线 adb **已断线**（2026-12-17 09:07 复查仍无设备；锁屏会掉，重连要 `adb pair` 或等 mDNS 发现）。
-- **验收**：真机项按版本集中在 `docs/验机清单.md` 及其三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
-- **欠账**：无。三笔已结清（GitHub 工单、安全接口读权限、WebDAV 退场），正文见 `docs/方案存档.md`「欠账三笔结清」。
-- 2027 节假日已由 v1.23.22 还清；`check_holiday_horizon.py` 12 月起会让 CI / `release.sh` / `handoff.sh` 一起红。2028 年安排预计 2027-11 公布。
+  ① **发版决定（等用户说）**：要不要把 main 上三笔未发版改动发成 **v1.27.18 / 346**。要发的话先让用户批准本次版本，写进 PLAN（`> 状态：**已批准**` + `> 目标版本：346`），再 `./wda ship -m "release: v1.27.18 ..."`；本地旧 release 包是 `761fcba` 时出的，**不含 `0685bf6`**，不能拿去当本次发布包。不占版本的 README / AGENTS 改动可一起带走。
+  ② **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
+  ③ **真机 HyperOS 抽验**：剩余低内存杀进程、读屏语音等真机抽验；无线 adb 已断线（2026-12-17 09:07 复查无设备，重连要 `adb pair` 或等 mDNS）。模拟器（Android 14 / API 34，AOSP）已验证 `761fcba` 覆盖安装 / 重启重排通过（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）、`0685bf6` 月小组件 `m_dot_*` 读到「法定假」；HyperOS 真机仍未验。
+  ④ **挂条件**：非 HyperOS 机型换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）；签名不符 1 条等真有人报再记机型与原文。
+  **已关闭，不再跟**：引导页（用户 2026-12-20「引导页你不用管」）；ROOT 2 条（用户 2026-12-20 移除）；实测默认 AVD 的 `adb root` 不等于 app 的 ROOT 分支。
+  **真机设备状态**：备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）。下次真机前先 `./wda device devices` 重连。
+- **开工**：先跑 `bash tools/handoff.sh` 看状态；缺环境跑 `bash tools/setup-env.sh`；之后统一 `./wda`（`./wda help`）。规则先读 `AGENTS.md`，文档按 `docs/README.md` 查，别通读。WSL 侧仓库 `/home/iosephus/weekday-alarm`、工具链 `~/toolchain`、`~/keys`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`；`LANG` 由 `tools/wda-env.sh` 设。
+- **验收**：真机项按版本集中在 `docs/验机清单.md` 及三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
+- **欠账**：无。
 - **清单**：41 条正文在 `docs/待裁决清单.md`，**状态列只在那份文件改**。已做 24 条、部分已做 0 条、复核不成立 7 条、判定不改 10 条；剩 0 条待裁决，第二次清空。这行数字由 `tools/check_version.py` 校验，对不上直接红。
-- **确认「推上去了没有」看三处 SHA**（2026-12-05 起）：`bash tools/wda status` 的「远端」行读的是 **gh-proxy 只读镜像**，镜像自己也要从 github.com 同步、可能滞后——**它说「已最新」不等于 GitHub 已确认**。要确认 GitHub 真收到了，跑 `bash tools/wda postpush`：它打「本地 / origin / GitHub（api.github.com 真实分支）」三处 SHA，以第三处为准，查不到就明说「未核对」，不拿镜像冒充。守门 `DocsConsistencyTest.postPush_verifiesRealGitHubNotJustMirror`。
-- **分发链路**：包在本地出（`fetch-keys.sh` → `release.sh` → `ship.sh`），CI 只跑单测 + lint，`release:` 提交只是发布边界标记。改 `.github/workflows/` 需 `Workflows` 权限（fine-grained 已勾）。详见 `AGENTS.md` 第七节。
-- **历史已重写（11-13 ~ 11-14，五次）**：651 个提交 SHA 全变，84 tag / Release 保留；其他端 `git fetch && git reset --hard origin/main`。见存档「文档整理 · 2026-11-15」。
-- **源码灾备 bundle**：`env/wd-source-<日期>.bundle`，只留最新一份，**只在用户说「刷了吧」才刷**。
-- **别碰**：密钥安全（别主动提）。**美丑不许凭代码猜**，看不到屏幕就等截图。**「还没保存」弹窗跳帧**是 2026-11-07 明确放弃的。**文案里别写「闹钟照响」这种没前提的结论**（一句只说一项开关管什么）。**别给新装用户预置闹钟**（「稍后设置」就是真没设）。**别为「查权限」另建页面**，那页上「系统读不到」的两行不许改成假勾。**别再提「引导页加一页日历」**。**引导页「看过」标记不能退回「只有点按钮才写」**，补课卡判据不许换回 `onboard_done`。**别再让「保存第一条闹钟」直接弹系统通知框**。**别用 `JAVA_TOOL_OPTIONS` 掰 `user.home`**。**完整理由**在 `docs/方案存档.md` 与 `AGENTS.md` 第四/六节。
-- **11-15 ~ 11-17 的 8 笔**（都已在 main、不占版本，细节全在 `docs/方案存档.md`，别再翻交接条找）：文档整理三轮、外部摘要复核、docs-only 判据收敛成 `tools/docs-only-re.sh` 一处、隐私闸门自动发现、死代码清理、恢复 `get/setBedtimeLast` 真读真写。
-- **清死代码时别误删的两类**：`day_holiday_bg` / `day_holiday_stroke`（配置备份与老版本回滚要对上名字）、全部 `KEY_*` 常量（迁移要读 + `FrozenKeysTest` 冻结）——lint 的 `UnusedResources` 只剩前两条是预期，不是欠账。
-
+- **发版与核对**：`./wda ship -m "release: vX..."` 七步（内部走 `release.sh` → 隐私扫描 → tag / Release 等）；只有 PLAN 顶部精确 `**已批准**` + 唯一数字目标版本才放行，批准按版本一次有效，出包即作废。CI 只跑单测 + lint，不是发版批准。推成功以 GitHub 真实 main SHA 为准：推完跑 `bash tools/wda postpush`（直连不通先 `bash tools/wda pushapi`）。
+- **其他交接事实**：2027 节假日已由 v1.23.22 还清；12 月起 `check_holiday_horizon.py` 会让 CI / `release.sh` / `handoff.sh` 一起红，2028 年安排预计 2027-11 公布。源码灾备 bundle `env/wd-source-<日期>.bundle` 只在用户说「刷了吧」才刷。旧迁移 / 权限故障 / 历史重写等已完成记录都在 `docs/方案存档.md` 与 git 历史里，别翻交接条找。
+- **别碰**：密钥安全（别主动提）。美丑不许凭代码猜，看不到屏幕就等截图；「还没保存」弹窗跳帧已放弃；文案里别写没前提的「闹钟照响」；别给新装用户预置闹钟；别为查权限另建页面；别再提引导页加日历；引导页「看过」标记不能退回；保存第一条闹钟别直接弹通知框；别用 `JAVA_TOOL_OPTIONS` 改 `user.home`。完整理由在 `docs/方案存档.md` 与 `docs/协作细节.md`。
+- **清死代码时别误删**：`day_holiday_bg` / `day_holiday_stroke`、全部 `KEY_*` 常量（迁移与 `FrozenKeysTest` 依赖）——lint `UnusedResources` 剩前两条是预期，不是欠账。
 
 ## 上一版方案 · 候选优化第 1 批：无障碍（已完成，未发布）
 

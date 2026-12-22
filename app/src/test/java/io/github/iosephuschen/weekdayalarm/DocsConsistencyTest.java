@@ -553,6 +553,11 @@ public class DocsConsistencyTest {
                         + "任务 UP-TO-DATE 时一条都不跑，结果还是绿的，等于没修。实际："
                         + branch,
                 branch.contains("--rerun-tasks"));
+        assertTrue("纯文档分支还必须跑 WordingTest——它读根 README 的权限表；"
+                        + "2026-12-23 前只跑 DocsConsistencyTest，改 README 不会触发权限检查。实际："
+                        + branch,
+                branch.contains("--tests '*WordingTest*'")
+                        || branch.contains("--tests \"*WordingTest*\""));
         assertTrue("纯文档分支不能直接 exit 0（那正是 2026-12-05 的 bug）",
                 !Pattern.compile("(?m)^\\s*exit 0\\s*$").matcher(branch).find());
     }

@@ -21,6 +21,7 @@ release.sh——漏改一处，只有到下次出包才炸，或者更糟：CI �
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -290,6 +291,22 @@ else:
              % (m.group(1), m.group(2), NAME, CODE))
     else:
         ok("项目状态首行与 build.gradle 同版（v%s / %d）" % (NAME, CODE))
+
+# ---------------------------------------------------------------- 发版闸门自测
+# 2026-12-23：release.sh 的方案闸门抽成 tools/check_release_plan.py 单一实现；
+# 自测跟着版本检查跑（CI 的 Version consistency、release.sh、wda check 都会经过）。
+print("-- 发版闸门自测 --")
+try:
+    gate = subprocess.run(
+        [sys.executable, str(ROOT / "tools/check_release_plan.py"), "--self-test"],
+        capture_output=True, text=True, timeout=30)
+except Exception as e:
+    fail("check_release_plan.py --self-test 没跑起来", str(e))
+else:
+    if gate.returncode != 0:
+        fail("发版闸门自测失败", (gate.stdout + gate.stderr).strip())
+    elif not QUIET:
+        print("  " + gate.stdout.strip())
 
 # ---------------------------------------------------------------- 结论
 print()

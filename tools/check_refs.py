@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """校验文档里的代码引用（`文件:行号#锚点`）。
 
-2026-11-09：AGENTS 第三节写了两条规矩——引用行号必须当场 grep、给推荐前先验前提。
+2026-11-09：AGENTS 写了两条规矩——引用行号必须当场 grep、给推荐前先验前提。
 规矩只靠记性不行，长会话一压缩就滑出视野；用户要求「规则能自动生效」，这个脚本执行
 第一条。第二条（推荐依赖的前提）没法机器判，仍靠人。
 
@@ -242,7 +242,7 @@ def main():
     bad += check_doc("PLAN.md", region_plan, "PLAN.md 当前方案节", quiet, fix)
     bad += check_doc("docs/待裁决清单.md", region_list, "清单复核记录与拍板待选", quiet, fix)
     if bad:
-        print("\n有 %d 处引用指不准。按 AGENTS 第三节：行号与锚点当场 grep 确证再写。" % bad)
+        print("\n有 %d 处引用指不准。按 AGENTS.md 的核对规则：行号与锚点当场 grep 确证再写。" % bad)
         return 1
     print("== 通过 ==")
     return 0

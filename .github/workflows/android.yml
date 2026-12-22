@@ -183,10 +183,11 @@ jobs:
         if: ${{ steps.scope.outputs.docs_only != 'true' }}
         run: ./gradlew cleanTestDebugUnitTest testDebugUnitTest --console=plain --stacktrace
 
-      # 文档提交只跑这一条：它读 docs/ 下的更新日志与使用说明，是唯一会被文档影响的测试。
-      - name: Docs consistency only
+      # 文档提交跑这两个：DocsConsistencyTest 读 docs/ 与 PLAN；WordingTest 读根 README 的权限表。
+      # 2026-12-23 补：旧版只跑 DocsConsistencyTest，README 改动不会触发权限检查。
+      - name: Docs consistency + README guards only
         if: ${{ steps.scope.outputs.docs_only == 'true' }}
-        run: ./gradlew cleanTestDebugUnitTest testDebugUnitTest --tests "*DocsConsistencyTest*" --console=plain --stacktrace
+        run: ./gradlew cleanTestDebugUnitTest testDebugUnitTest --tests "*DocsConsistencyTest*" --tests "*WordingTest*" --console=plain --stacktrace
 
       # 只扫 debug。release 变体与 debug 的源码、资源完全一样，差的只有 R8 与
       # BuildConfig 常量，lint 的 fatal 结论不会因此不同；而 release 那一遍要多建

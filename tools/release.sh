@@ -65,31 +65,14 @@ if (( CUR < JDK_MIN || CUR > JDK_MAX )); then
     fi
 fi
 
-# -- 方案闸门（2026-11-05）--
-# 用户反复要求「先出方案、确认之后再动代码」，但写进 AGENTS.md 的规则在长会话里会被
-# 上下文压缩冲掉——那次用户说「在旧版基础上微调」，我顺手多改了顶栏措辞和进度条样式，
-# 都没单列确认。规则靠自觉会失效，挂在唯一的发版出口上才拦得住。
-# 判据是文件，不是记忆：哪怕我全忘了，脚本也会把我弹回去。
+# -- 发版闸门（2026-11-05；2026-12-23 收紧）--
+# 只守发版出口：低风险文档 / 样式改动不再需要先写方案。发版则要用户对本次版本
+# 明确批准——PLAN.md 顶部当前方案只写 `> 状态：**已批准**` 和 `> 目标版本：N`。
+# 旧写法「状态含已批准」+「未定目标版本视为不占版本」会把已完成的文档方案
+# 误当发版许可；现在由 tools/check_release_plan.py 单一实现，自带边界自测。
 echo "-- 方案闸门 --"
-if [ ! -f PLAN.md ]; then
-    echo "  FAIL 仓库根没有 PLAN.md —— 先写方案，等用户点头再补状态"
+if ! python3 tools/check_release_plan.py "$CODE"; then
     exit 1
-fi
-if ! grep -qE '^> 状态：.*已批准' PLAN.md; then
-    echo "  FAIL PLAN.md 状态不是「已批准」"
-    grep -m1 '^> 状态：' PLAN.md || echo "       （连状态行都没有）"
-    echo "       方案没确认就不出包。"
-    exit 1
-fi
-PLAN_VER=$(grep -m1 '^> 目标版本：' PLAN.md | sed 's/.*目标版本：//' | tr -dc '0-9' || true)
-if [ -z "$PLAN_VER" ]; then
-    echo "  ok   方案已批准（未指定目标版本，视为不占版本）"
-elif [ "$PLAN_VER" != "$CODE" ]; then
-    echo "  FAIL PLAN.md 目标版本 $PLAN_VER ≠ build.gradle 的 $CODE"
-    echo "       版本变了等于方案变了，旧批准作废——回去问用户，别自己往下走。"
-    exit 1
-else
-    echo "  ok   方案已批准（目标版本 $PLAN_VER 与 build.gradle 一致）"
 fi
 
 # 2026-11-06：这段原来是内联实现，只有「出包的那台机器」跑得到。多端之后 Trae / 网页
@@ -286,9 +269,9 @@ import datetime, pathlib, re
 p = pathlib.Path("PLAN.md")
 s = p.read_text(encoding="utf-8")
 stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-s2 = re.sub(r"> 状态：\*\*已批准\*\*",
+s2 = re.sub(r"^> 状态：\*\*已批准\*\*$",
             "> 状态：**已出包 · 批准已作废**\n> 出包：" + stamp + "（再出包须重写方案并重新确认）",
-            s, count=1)
+            s, count=1, flags=re.M)
 p.write_text(s2, encoding="utf-8")
 print("  ok   PLAN.md 批准已作废，下次出包要重写方案")
 PY
@@ -307,7 +290,7 @@ echo
 echo "本地产出到此为止，远端一步都没走。发版统一用 tools/ship.sh："
 echo "  bash tools/ship.sh -m \"release: v$NAME <一句话>\"          # 从出包开始七步全包办"
 echo "  本脚本已单独跑过出包时：bash tools/ship.sh --from=2 -m \"release: v$NAME <一句话>\""
-echo "  先 --dry-run 看命令，断在哪步就 --from=N 续；七步见 tools/ship.sh 与 AGENTS.md 第七节。"
+echo "  先 --dry-run 看命令，断在哪步就 --from=N 续；七步见 tools/ship.sh。"
 echo
 echo "  （ship.sh 第 3/4 步走 tools/push_via_api.py 的 API 通道，它已内置推送前隐私扫描，"
 echo "   与 push.sh 的闸门等价；CI 只在 push 时跑单测 + lint，不出包，"

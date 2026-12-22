@@ -102,7 +102,7 @@ else
 fi
 
 if [ -z "${GITHUB_TOKEN:-}" ]; then
-    # 2026-12-02：凭据只有两样、都在 $HOME（AGENTS 第三节）。原来只认 /root，本机永远读不到。
+    # 2026-12-02：凭据只有两样、都在 $HOME（AGENTS.md 第二节）。原来只认 /root，本机永远读不到。
     for f in "${GITHUB_TOKEN_FILE:-}" /root/.github_token "$HOME/.github_token"; do
         if [ -n "$f" ] && [ -f "$f" ]; then
             GITHUB_TOKEN=$(tr -d '\r\n' < "$f")

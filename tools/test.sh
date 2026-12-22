@@ -141,16 +141,16 @@ fi
 if [[ $FULL -eq 0 && $DOC_ONLY -eq 1 ]]; then
     # 2026-12-05：原来这里直接 exit 0，一条测试都不跑。错的。
     # 「纯文档」不等于「没有测试读它」——DocsConsistencyTest 读 PLAN.md 与 docs/，
-    # ChangelogTest / WordingTest 也读 docs/。当天就翻过车：PLAN.md 瘦身把一个
-    # DocsConsistencyTest 依赖的字串改没了，本地判「不用跑测试」、CI 跑全量才红。
-    # 现在至少跑 DocsConsistencyTest：它几秒钟，专门盯这类「文档与代码对不上」。
-    echo "-- 纯文档改动，只跑文档一致性测试 --"
+    # WordingTest 读根 README（权限表）。2026-12-23 复核：旧分支只跑
+    # DocsConsistencyTest，README 改动不会触发权限检查；两者一起跑，几秒钟。
+    # 其余测试类不读文档；要全量请 `./wda test`。
+    echo "-- 纯文档改动，跑文档一致性与 README 权限守门 --"
     echo "  改动的 ${#FILES[@]} 个文件都是纯文档（docs/ 或根目录 *.md，判据与 CI 一致）：${FILES[*]}"
-    echo "  这些文件有测试在读（DocsConsistencyTest / ChangelogTest / WordingTest），不能一条不跑"
+    echo "  这些文件有测试在读（DocsConsistencyTest 读 docs/ 与 PLAN；WordingTest 读根 README），不能一条不跑"
     # --rerun-tasks 必须给：测试任务 UP-TO-DATE 时一条都不跑，结果是假的绿。
-    ./gradlew testDebugUnitTest --tests '*DocsConsistencyTest*' --rerun-tasks --console=plain
+    ./gradlew testDebugUnitTest --tests '*DocsConsistencyTest*' --tests '*WordingTest*' --rerun-tasks --console=plain
     rc=$?
-    echo "  其余 ${TOTAL_CLASSES} 个类没跑（它们不读文档）"
+    echo "  其余 ${TOTAL_CLASSES} 个类没跑（它们不读文档；要全量跑 ./wda test）"
     echo "  另外建议：python3 tools/check_refs.py（文档引用）；涉及版本号再跑 python3 tools/check_version.py"
     exit $rc
 fi

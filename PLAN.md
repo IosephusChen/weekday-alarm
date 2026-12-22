@@ -1,17 +1,17 @@
 # 当前方案
 
-> 状态：**已批准**（上一轮：README 重写，已完成并归档）
-> 目标版本：未定（只改 README，不占版本，不发版）
-> 批准：用户 2026-12-22：「你确认下没问题就推送」
-> 方案提出：2026-12-22（README 重写）
+> 状态：**已完成**（上一轮：规则与文档审计，未发版）
+> 目标版本：未定（发版另批）
+> 批准：用户 2026-12-23：「认真审计一遍，然后按你建议的做」
+> 方案提出：2026-12-23（规则与文档审计）
 
-## 上一版方案 · README 重写（已完成，未发版）
+## 上一版方案 · 规则与文档审计（已完成，未发版）
 
-正文已搬进 `docs/方案存档.md`「README 重写（2026-12-22，已完成，未发版）」。
+正文已搬进 `docs/方案存档.md`「规则与文档审计（2026-12-23，已完成，未发版）」。
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。**README 重写**已于 2026-12-22 完成并推送（286 行 / 17,476 B → 124 行 / 9,672 B；不占版本、未出包；正文见 `docs/方案存档.md`「README 重写」）。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。**README 重写**已于 2026-12-22 完成并推送（286 行 / 17,476 B → 124 行 / 9,672 B；不占版本、未出包；正文见 `docs/方案存档.md`「README 重写」）。**规则与文档审计**也于 2026-12-23 完成（`AGENTS.md` 93 → 42 行、发版闸门收紧、纯文档测试补 `WordingTest`；不占版本、未出包；正文见 `docs/方案存档.md`「规则与文档审计」）。
 - **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 

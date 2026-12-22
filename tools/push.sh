@@ -45,7 +45,7 @@ TOKEN_SH="/root/.codebuddy/skills/github-connector/scripts/get_token.sh"
 # 只有经过 tools/wda 才跑得起来（它先补了 env），那是隐式依赖：谁在 wda 外面直接调
 # 这个脚本、或 wda 的 env 段被改动，就踩同一个坑。
 # 改成与 post-push.sh / ship.sh / handoff.sh 同一形态：显式指定 → /root → $HOME，
-# 凭据的唯一出处是 $HOME/.github_token（AGENTS 第三节），/root 那份只是老环境兼容。
+# 凭据的唯一出处是 $HOME/.github_token（AGENTS.md 第二节），/root 那份只是老环境兼容。
 if [ -z "${GITHUB_TOKEN:-}" ]; then
     for f in "${GITHUB_TOKEN_FILE:-}" /root/.github_token "$HOME/.github_token"; do
         if [ -n "$f" ] && [ -f "$f" ]; then
@@ -135,5 +135,5 @@ for i in $(seq 1 "$TRIES"); do
 done
 
 echo "push 失败：${TRIES} 次都没成。别改配置，先隔几秒再跑一次；" >&2
-echo "连续两次如此再走 tools/push_via_api.py（见 AGENTS.md 第三节）。" >&2
+echo "连续两次如此再走 tools/push_via_api.py（见 AGENTS.md 第二节）。" >&2
 exit 1

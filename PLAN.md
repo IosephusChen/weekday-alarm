@@ -1,34 +1,22 @@
 # 当前方案
 
-> 状态：**待确认**
+> 状态：**已批准**（上一轮：README 重写，已完成并归档）
 > 目标版本：未定（只改 README，不占版本，不发版）
-> 批准：（待用户）
+> 批准：用户 2026-12-22：「你确认下没问题就推送」
 > 方案提出：2026-12-22（README 重写）
 
-## 本轮方案 · README 重写（2026-12-22）
+## 上一版方案 · README 重写（已完成，未发版）
 
-**诊断（实测）**：README 17,476 B / 286 行 / 12 节；13 条功能与 15 行权限表占去大半。数字过期且中英打架：提交 878（实 958）、英文 96 文件 / 28.6k 行（中文 98 / 2.74 万）、docs「19 份」（实 20）；这些无守门，发版也不更新。
-
-**做什么**：只改 `README.md`，参考 ReadYou（截图带 + Features/Download/Build）、AntennaPod（一句定位、细节外链）、GKD（中文短句、分组要点），按「看懂 → 下载 → 适合谁 → 功能 → 权限隐私 → 开发关于 → 许可」重排：
-① 首屏一句定位 + 下载 / 使用说明 / 更新日志 + 3 张主图，英文压成 5 行；
-② 13 条功能压成 5–6 组短列表，保留「不是考勤工具」「依赖系统限制、另设备用闹钟」；
-③ 保留 `## 权限说明` 与 15 个权限名（`WordingTest`），表可折叠，隐私只留结论；
-④ 合并关于 / 项目状态 / 构建 / 仓库结构，保留 AI 辅助、测试底线、issue / PR 边界与构建命令，删易过期计数和重复版本史；
-⑤ 顶部写明 MITNC-1.0 是 source-available，许可节保留「旧版本仍按 MIT」。
-
-**不做什么**：不动 App 代码、截图、许可正文、`docs/`、CI / 工具 / 版本；不升版本、不出包；不拆 `README.en.md`、不加 shields.io；不新增功能承诺；不顺手改别处。
-
-**验收**：≤ 150 行、≤ 12 KB；首屏有定位 + 下载 + 主截图；本地链接可达；保留 `**v1.27.17` 与 `## 权限说明`；`WordingTest`、`check_version.py`、`check_agents.py`、`check_refs.py` 绿；逐项核版本 / 大小 / 权限 / 链接。用户批准后才动 README。
+正文已搬进 `docs/方案存档.md`「README 重写（2026-12-22，已完成，未发版）」。
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16，release 提交 `36b4d07`，Release #484027981；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。main 上还有三笔**未升版本、未发布**的改动，都已推送：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。2026-12-20 全量 **1399 / 0 / 3**、`wda check` 通过；`0685bf6` CI 的 Unit tests + lint / Version consistency 均 success。两笔的真机复验都未做（无线 adb 掉线）；2026-12-20 已用 WSL AVD（Android 14 / API 34 x86_64）补验：覆盖安装 + 重启后重排通过、月小组件 `m_dot` 的读屏属性读到「法定假」（详见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；真机 HyperOS 仍未验。**README 重写**已于 2026-12-22 完成并推送（286 行 / 17,476 B → 124 行 / 9,672 B；不占版本、未出包；正文见 `docs/方案存档.md`「README 重写」）。
 - **2026-12-10 迁移与整理（不占版本、未出包）**：仓库从 NAS 迁到 WSL2（`~/weekday-alarm`，工具链 `~/toolchain`）；随后三笔整理——迁移后路径修正、工作区清理（`PLAN.md` 20.2→14.7 KB）、文档索引搬到 `docs/README.md`。**没动 App 代码、没升版本**，明细在 `docs/方案存档.md`「2026-12-10 迁到 WSL2 + 三次整理」。
 - **✅ 工作目录权限异常（2026-12-05 → 2026-12-09 已修，成因已查清）**：用户开共享时 fnOS 重写 trimacl，缺 Harness 的 uid 971，根目录与 `apk/ keys/ env/ patches/ verify/` 被挡（`ls .` 报 `could not open directory '.'`、Gradle 报不含 build）。`chmod`/`chown`/`setfacl` 都无效，只能 `fnos-cli file acl set`（整体替换，必须带上原条目）；复发判据一句：`ls .` 报 `Permission denied`。完整命令、两个坑、与「文件 mode 000」那条的区别在 `docs/方案存档.md`「工作目录 trimacl 故障」。
 
 - **开工**：**先跑 `bash tools/handoff.sh`**（＝`tools/wda status`）——HEAD、远端差、版本、凭据与密钥、清单进度、本交接条、上次测试一次看全；子命令见 `bash tools/wda help`。**本机已就绪**（2026-12-10 迁到游戏本 WSL2 Ubuntu 26.04）：仓库 `~/weekday-alarm`、工具链 `~/toolchain`（JDK 25 / SDK / Gradle 缓存）、`~/keys`、`~/.github_token`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`（不在 PATH）。`LANG` 由 `tools/wda-env.sh` 设。换机器照 `docs/恢复说明.md` 第十一节（含迁移结果）。旧 NAS 仓库是回滚点，trimacl/safe.directory 那套只在旧机适用。
 - **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ⓪ **README 重写方案待用户确认**（见「本轮方案」）；批准前不动 README。
   ① **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
   ② **真机 HyperOS 抽验（模拟器能覆盖的已于 2026-12-20 做完，见 `docs/验机清单.md`「2026-12-20 模拟器补验」）**：模拟器（Android 14 / API 34，AOSP，非 HyperOS）已验证 `761fcba` 覆盖安装 / 重启重排（活动 60 条 ALARM、无 `RESCHEDULE_RETRY`）与 `0685bf6` 月小组件 `m_dot_*` 的 `content-desc=法定假`；剩余低内存杀进程、读屏语音等真机 HyperOS 抽验，等无线 adb 连上备用机再做。
   ③ **挂条件**：非 HyperOS 机型那条要换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）、签名不符 1 条等真有人报再记机型与原文。

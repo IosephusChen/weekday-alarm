@@ -58,7 +58,7 @@ Android 8.0 及以上（API 26）。每个版本都有 tag 和 Release，APK 与
 
 ## 权限说明
 
-共 15 条。每条都写在 [AndroidManifest.xml](app/src/main/AndroidManifest.xml) 里，下面逐条说明用途：
+共 16 条。每条都写在 [AndroidManifest.xml](app/src/main/AndroidManifest.xml) 里，下面逐条说明用途：
 
 <details>
 <summary>展开权限表</summary>
@@ -66,6 +66,7 @@ Android 8.0 及以上（API 26）。每个版本都有 tag 和 Release，APK 与
 | 权限 | 用途 |
 | --- | --- |
 | `POST_NOTIFICATIONS` | 响铃、提前提醒、睡前提醒的通知 |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+ 实时活动 / 小米超级岛（灵动岛）：把「响铃前提醒」提升成常驻卡片；普通权限，安装即授予，还要系统里开着「实时动态」 |
 | `INTERNET` | 只读 GET：从 holiday-cn 拉节假日数据、从本仓库的 `version.json` 查版本；不带设备信息，不上传数据 |
 | `MODIFY_AUDIO_SETTINGS` | 设置页音量条直接读写系统「闹钟」音量档位，不碰铃声、通话、媒体 |
 | `VIBRATE` | 响铃震动 |

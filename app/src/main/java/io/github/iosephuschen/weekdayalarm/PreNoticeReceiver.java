@@ -132,32 +132,42 @@ public class PreNoticeReceiver extends BroadcastReceiver {
         // v0.55.3 起「还剩多久」也不再由卡片读秒承担（用户要求去掉），
         // 正文这句绝对时间就是全部信息。横幅上仍有一句相对时间（见下面的 headsUpText）——
         // 它只出现几秒，不存在躺久了失真的问题。
+        String title = label + " 即将响铃";
         String sub = whenText(d, timeText);
+        // 2026-12-24：Android 16+ 且是 HyperOS 3 超级岛时走实时活动（系统模板 + 提升请求），
+        // 其余机器保留原来的自绘卡片。实时活动不能有 customContentView，详见 IslandNotice。
+        boolean island = IslandNotice.eligible(ctx);
         Notification.Builder nb = new Notification.Builder(ctx, App.CHANNEL_PRE_NOTICE)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(label + " 即将响铃")
+                // 上岛时用桌面图标：HyperOS 把白色矢量小图标按剪影渲染，岛胶囊和锁屏
+                // 卡片左侧都会丢颜色（朋友真机踩出来的）；常规路径仍用白钟面小图标。
+                .setSmallIcon(island ? R.mipmap.ic_launcher : R.drawable.ic_notification)
+                .setContentTitle(title)
                 .setContentText(sub)
                 .setContentIntent(contentPi)
-                // v0.89.6：恢复 setColor（v0.53.0 起一直有）。v0.89.1 试过让布局
-                // 自带紫底、不染色，真机上露出系统卡片那圈按壁纸取色的内边距，
-                // 变成「紫方块套白框」。染色仍交给系统，文字色由 NotifTheme 定死。
-                .setColor(ContextCompat.getColor(ctx, R.color.indigo))
                 // v0.31.2：点进详情页后通知不消失，只有闹钟响过或被关掉才撤（对标系统闹钟）。
                 // ongoing 让它无法被划掉——这条通知就是这次响铃的「挂账」。
                 .setAutoCancel(false)
                 .setOngoing(true)
                 // v0.32.1：重排会重发同一条通知来刷新样式，静默更新即可，别再弹一次横幅
                 .setOnlyAlertOnce(true)
-                // v0.32.0：改成 CATEGORY_ALARM。它本质就是「闹钟要响了」的预告，
+                // v0.32.0：常规路径用 CATEGORY_ALARM。它本质就是「闹钟要响了」的预告，
                 // 用 REMINDER 会被系统当普通提醒折叠；ALARM 类通知在勿扰下也能透出。
-                .setCategory(Notification.CATEGORY_ALARM)
+                // 超级岛路径用 CATEGORY_PROGRESS：小米实测只有可提升成实时活动的类别才上岛。
+                .setCategory(island ? Notification.CATEGORY_PROGRESS : Notification.CATEGORY_ALARM)
                 .setPriority(Notification.PRIORITY_HIGH)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+
+        if (!island) {
+            // v0.89.6：恢复 setColor（v0.53.0 起一直有）。v0.89.1 试过让布局
+            // 自带紫底、不染色，真机上露出系统卡片那圈按壁纸取色的内边距，
+            // 变成「紫方块套白框」。染色仍交给系统，文字色由 NotifTheme 定死。
+            nb.setColor(ContextCompat.getColor(ctx, R.color.indigo));
                 // v0.31.3：action 必须带真实图标。之前传 0，MIUI / HyperOS 认为这条操作
                 // 没有图标，干脆不渲染——通知栏里始终看不到「关闭闹钟」按钮。
-                .addAction(new Notification.Action.Builder(
+            nb.addAction(new Notification.Action.Builder(
                         Icon.createWithResource(ctx, R.drawable.ic_notif_close),
                         "这次不响", cancelPi).build());
+        }
         // v0.55.3：这条通知**不再显示读秒倒计时**（用户要求）。
         //
         // 卡片里的 Chronometer 每秒跳一次，眼睛会一直往那儿瞟，反而比「14:10 响铃」
@@ -176,21 +186,29 @@ public class PreNoticeReceiver extends BroadcastReceiver {
             nb.setWhen(triggerAt).setShowWhen(true);
         }
 
-        // v0.33.0：把按钮画进**折叠态**布局。锁屏卡片和下拉后未展开的卡片渲染的都是折叠态，
-        // 而折叠态由系统模板生成，只放小图标 + 标题 + 一行正文，addAction 的按钮要展开才出现——
-        // 所以前几版不管怎么补 action、怎么画 heads-up，锁屏上永远看不到「关闭闹钟」。
-        // 设了 customContentView，折叠态就是我们的布局，按钮直接躺在卡片上。
-        nb.setCustomContentView(
-                NotifCard.build(ctx, label + " 即将响铃", sub, 0, contentPi,
-                        NotifCard.Button.primary("这次不响", cancelPi)));
-        // v0.32.0：横幅（heads-up）也自绘。横幅是另一套视图，不会复用上面的折叠布局。
-        // 横幅上的文案可以写相对时间：它只出现几秒，不存在「躺久了失真」的问题，
-        // 而「还有 10 分钟」比「14:10」更能让人马上起身。
-        // v0.87.4：横幅是提前提醒最「主动」的形态了——只从顶部滑下几秒，不盖全屏，
-        // 不点亮屏幕；用户已确认这个程度刚好。
-        nb.setCustomHeadsUpContentView(
-                buildHeadsUp(ctx, label + " 即将响铃", headsUpText(minutes, timeText),
-                        cancelPi, contentPi));
+        if (island) {
+            // 超级岛路径：短文本（胶囊）+ 小米模板兜底。系统模板由系统自己渲染，
+            // 不能设 customContentView；按钮先不带（朋友的可用组合也没有 action）。
+            String word = shortText(timeText);
+            IslandNotice.requestPromotion(nb, word);
+            IslandNotice.addFocusExtras(ctx, nb, word, title, sub);
+        } else {
+            // v0.33.0：把按钮画进**折叠态**布局。锁屏卡片和下拉后未展开的卡片渲染的都是折叠态，
+            // 而折叠态由系统模板生成，只放小图标 + 标题 + 一行正文，addAction 的按钮要展开才出现——
+            // 所以前几版不管怎么补 action、怎么画 heads-up，锁屏上永远看不到「关闭闹钟」。
+            // 设了 customContentView，折叠态就是我们的布局，按钮直接躺在卡片上。
+            nb.setCustomContentView(
+                    NotifCard.build(ctx, title, sub, 0, contentPi,
+                            NotifCard.Button.primary("这次不响", cancelPi)));
+            // v0.32.0：横幅（heads-up）也自绘。横幅是另一套视图，不会复用上面的折叠布局。
+            // 横幅上的文案可以写相对时间：它只出现几秒，不存在「躺久了失真」的问题，
+            // 而「还有 10 分钟」比「14:10」更能让人马上起身。
+            // v0.87.4：横幅是提前提醒最「主动」的形态了——只从顶部滑下几秒，不盖全屏，
+            // 不点亮屏幕；用户已确认这个程度刚好。
+            nb.setCustomHeadsUpContentView(
+                    buildHeadsUp(ctx, title, headsUpText(minutes, timeText),
+                            cancelPi, contentPi));
+        }
         Notification n = nb.build();
         try {
             NotificationManagerCompat.from(ctx).notify(NOTIF_ID_BASE + alarmId, n);
@@ -256,6 +274,17 @@ public class PreNoticeReceiver extends BroadcastReceiver {
     static String headsUpText(int minutes, String timeText) {
         if (timeText == null || timeText.isEmpty()) return minutesText(minutes) + "后响铃";
         return minutesText(minutes) + "后 · " + timeText;
+    }
+
+    /**
+     * 小米超级岛胶囊上的短文本（2026-12-24）。
+     *
+     * <p>胶囊只容得下整段放得进的文字（官方：少于 7 个字才整段显示，最多 96dp）：
+     * 「07:30响」6 个字，刚好放得下；时间缺失时退成「即将响铃」。
+     */
+    static String shortText(String timeText) {
+        if (timeText == null || timeText.isEmpty()) return "即将响铃";
+        return timeText + "响";
     }
 
     /** 「今天」不写，「明天 / 后天」写出来，更远才补日期——一句话说清是哪一趟。 */

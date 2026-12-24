@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16+ 实时活动（Live Updates）/ 小米超级岛（2026-12-24）：
+         普通权限，安装即授予；还要用户在系统设置里开着「实时动态」才会真的提升。 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 直接读写系统「闹钟」音量（v0.91.0）：音量条就是系统那一档，
          不再有 App 自己的乘数。普通权限，安装即得。 -->

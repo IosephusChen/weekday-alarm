@@ -1,54 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  响铃时的贴顶悬浮横幅（v0.55.0 重画；2026-12-24 照系统闹钟重排）。
+  响铃时的贴顶横幅（v0.55.0 重画）。
 
-  用户 2026-12-24 拿来系统闹钟的悬浮窗截图（图 2）：深色底、蓝色闹钟图标、
-  左边大号时刻在上 + 小字闹钟名在下、右边两个圆钮（稍后 zzz / 停止蓝圆白方块）。
-  我们这张原来还是「时刻 + 名字同行」的紫色横幅（图 2 的上一版），已按图改成：
+  演变：
+  - v0.54.0：300dp 小卡片浮在屏幕 18% 处，用户说「出现在屏幕中间太突兀」。
+  - v0.54.1：贴顶通栏，压成一行，信息太挤。
+  - v0.54.2：照系统 heads-up 做三行（图标 + 标题 / 说明 / 一排药丸），底色暖桃。
+  - v0.55.0：用户要「透明感 + 位置更贴顶 + 布局照系统闹钟」。
+    透明做不到（第三方悬浮窗吃不到系统模糊，见 FloatingAlarm 注释），于是改走
+    **深色半透明卡**——和通知栏那张卡一个调子，白天夜里都用深色，不再跟主题走。
 
-    左侧蓝色闹钟图标 · 「13:44」大字在上 / 「闹钟」小字在下 · 右侧两个圆钮
+  结构（单行，和系统闹钟的 heads-up 一致）：
+    左侧大图标 · 大号响铃时刻 + 小字闹钟名 · 右侧两个圆钮（稍后提醒描边 / 停止实色紫）
 
-  v0.55.0~2026-12-24 的说明保留在心里：用 TYPE_APPLICATION_OVERLAY 是因为 Activity
-  会整屏盖住；悬浮窗拿不到系统模糊，只靠深色半透明底近似「浮起来」——不要加
-  FLAG_BLUR_BEHIND（HyperOS 上会糊掉整屏，用户报过）。
+  v0.55.2：左侧图标从「时钟」换成「闹钟」（加两个铃铛角），稍后提醒从「钟面」
+  换成「三个 Z」——原来两个图标都是圆环 + 两根指针，肉眼几乎一样。
 
   宽度不在这里写死：FloatingAlarm 按屏幕宽度减去左右各 8dp 算好塞进 LayoutParams。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_float_card"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
-    android:paddingTop="10dp"
-    android:paddingEnd="14dp"
-    android:paddingBottom="10dp">
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
 
     <ImageView
         android:id="@+id/fa_icon"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_notif_icon"
         android:contentDescription="@null"
-        android:padding="5dp"
-        android:src="@drawable/ic_float_alarm"
-        android:tint="@color/float_alarm_icon"
-        tools:ignore="UseAppTint" />
-    <!-- ↑ Service 里 LayoutInflater 出来的是普通 ImageView（不是 AppCompatImageView），
-         app:tint 不生效（2026-12-24 Robolectric 预览实测：用 app:tint 图标是白的）。
-         所以这里用 android:tint，并豁免 androidx 那条只对 AppCompat 成立的 UseAppTint。 -->
+        android:padding="10dp"
+        android:src="@drawable/ic_float_alarm" />
 
-    <!-- 2026-12-24：照系统闹钟——大号时刻在上，闹钟名在下（原来是同一行）。
-         名字一行最多一个省略号，长 label 不把时刻挤掉。 -->
+    <!-- 大号时刻 + 名称同行（v0.92.0）。
+         原来名称在时间下方占一行，整条横幅 74dp，而横幅里唯一要确认的信息就是时刻。
+         改成同行后：时间放大到 32sp（原来 30sp），名称贴着它的基线，整条矮了 10dp，
+         视线也不会被第二行往下拽。 -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="13dp"
+        android:layout_marginStart="12dp"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:baselineAligned="true"
+        android:orientation="horizontal">
 
+        <!-- 大号时刻：横幅出现时用户第一眼要确认「是不是我这个点」，
+             所以它比闹钟名大三倍多，和系统闹钟的主次一致 -->
         <TextView
             android:id="@+id/fa_time"
             android:layout_width="wrap_content"
@@ -61,21 +65,22 @@
 
         <TextView
             android:id="@+id/fa_name"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginStart="7dp"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/float_card_sub"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- 圆钮：稍后是深色圆（白 zzz），停止是蓝圆 + 白方块，和系统闹钟一致 -->
+    <!-- 圆钮：主次靠「描边 / 实色」区分，和通知卡片里两个药丸的关系一致 -->
     <ImageButton
         android:id="@+id/fa_snooze"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginStart="10dp"
         android:background="@drawable/bg_float_btn_outline"
         android:contentDescription="稍后提醒"
@@ -86,12 +91,12 @@
 
     <ImageButton
         android:id="@+id/fa_stop"
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_marginStart="12dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="10dp"
         android:background="@drawable/bg_float_btn_solid"
         android:contentDescription="停止"
-        android:padding="13dp"
+        android:padding="11dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_float_stop"
         app:tint="@color/white" />

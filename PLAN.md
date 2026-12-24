@@ -17,7 +17,7 @@
 
 - **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。`main` 到 2026-12-24 已推送（以远端 SHA 为准）、工作区干净；最新提交见 `git log -1`。相对 v1.27.17 有：
   - 三笔**未升版本、未发布**的旧改动：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）。
-  - **2026-12-24 通知上岛**（未升版本、未发布）：`bf2e0fa` 响铃前提醒接入小米超级岛（Android 17 实时活动 `setShortCriticalText` / `setRequestPromotedOngoing` + `miui.focus.param` 模板兜底）、`b4f82b4` 解锁响铃也上岛（停止/稍后走 `miui.focus.actions`，旧悬浮横幅退为兜底）、`09492b6` 响铃通知挂 `fullScreenIntent` 自动弹出卡片、`4e507b2` 响铃正文去掉「点此停止…」只留标题+按钮；新增 `POST_PROMOTED_NOTIFICATIONS` 权限、debug「关于」页加超级岛自检。
+  - **2026-12-24 通知上岛**（未升版本、未发布）：`bf2e0fa` 响铃前提醒接入小米超级岛（Android 17 实时活动 `setShortCriticalText` / `setRequestPromotedOngoing` + `miui.focus.param` 模板兜底）、`b4f82b4` 解锁响铃也上岛（停止/稍后走 `miui.focus.actions`，旧悬浮横幅退为兜底）、`09492b6` 响铃通知挂 `fullScreenIntent` 自动弹出卡片、`4e507b2` 响铃正文去掉「点此停止…」只留标题+按钮、`3c91087` 正文改显示设定的闹钟时刻（如「07:30」）、`540c6fe` revert 了 `d451606` 的自绘横幅样式改版（用户：必须要岛、不要自绘）；新增 `POST_PROMOTED_NOTIFICATIONS` 权限、debug「关于」页加超级岛自检。
     真机（主力机 Android 17 / HyperOS，手动装包）已验：响铃前提醒胶囊可见、响铃自动弹出带「停止 / 5分钟后再响」的卡片。**只在 Android 17 + `notification_focus_protocol>=3` 启用**，其它机器走原路径；本 App 前台（岛不显示）仍走旧悬浮横幅；没被提升 1.2 秒后回退悬浮窗。详见 `docs/方案存档.md`「通知上岛」与 `docs/验机清单.md`「2026-12-24 通知上岛」。
   - 文档：`c9990f7` README 重写；`f026d25` 规则与文档审计（`AGENTS.md` 42 行分层、发版闸门收紧、纯文档测试补 `WordingTest`）；都没升版本、没出包。
   - `761fcba` / `0685bf6` 的模拟器补验已做（见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；本轮上岛为 Android 17 真机实测（用户手动装包，无 adb）。
@@ -27,7 +27,7 @@
   ③ **真机 HyperOS 抽验**：2026-12-24 主力机 Android 17（HyperOS，手动装 apk、无 adb）已验通知上岛 —— 响铃前提醒胶囊、响铃自动弹出卡片、旧悬浮横幅不再出现。还差低内存杀进程、读屏语音等真机抽验；备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）无线 adb 仍断线。模拟器（Android 14 / API 34，AOSP）已验证 `761fcba` 覆盖安装 / 重启重排通过、`0685bf6` 月小组件 `m_dot_*` 读到「法定假」；Android 16 及以下未启上岛（见方案存档）。
   ④ **挂条件**：非 HyperOS 机型换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）；签名不符 1 条等真有人报再记机型与原文。
   **已关闭，不再跟**：引导页（用户 2026-12-20「引导页你不用管」）；ROOT 2 条（用户 2026-12-20 移除）；实测默认 AVD 的 `adb root` 不等于 app 的 ROOT 分支。
-  **真机设备状态**：主力机 Android 17（HyperOS）2026-12-24 装的是上岛测试 debug 包（同签名、versionCode 345；最新 `apk/打工人闹钟-v1.27.17-上岛测试7.apk`），用户确认「响铃自动弹出」已验。备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）。下次真机前先 `./wda device devices` 重连。
+  **真机设备状态**：主力机 Android 17（HyperOS）2026-12-24 装的是上岛测试 debug 包（同签名、versionCode 345；最新 `apk/打工人闹钟-v1.27.17-上岛测试9.apk`），用户确认「响铃自动弹出」已验。备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）。下次真机前先 `./wda device devices` 重连。
 - **开工**：先跑 `bash tools/handoff.sh` 看状态；缺环境跑 `bash tools/setup-env.sh`；之后统一 `./wda`（`./wda help`）。规则先读 `AGENTS.md`，文档按 `docs/README.md` 查，别通读。WSL 侧仓库 `/home/iosephus/weekday-alarm`、工具链 `~/toolchain`、`~/keys`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`；`LANG` 由 `tools/wda-env.sh` 设。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
 - **欠账**：无。

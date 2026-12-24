@@ -232,9 +232,10 @@ public class IslandNoticeTest {
         assertEquals("5分钟后再响", n.actions[1].title.toString());
         assertEquals("闹钟响铃", n.getShortCriticalText());
         // 2026-12-24：正文不再复读按钮；「点此停止」既不准确（点正文开响铃页）也犯了
-        // 「可点性不写进文案」的忌。标题 + 两个按钮就够了。
+        // 「可点性不写进文案」的忌。用户随后说卡片空——正文放这条闹钟设的时刻。
         CharSequence ringText = n.extras.getCharSequence(Notification.EXTRA_TEXT);
-        assertEquals("响铃通知正文应为空", "", ringText == null ? "" : ringText.toString());
+        assertEquals("响铃通知正文是设定的闹钟时刻", "07:00",
+                ringText == null ? "" : ringText.toString());
 
         JSONObject param = new JSONObject(n.extras.getString("miui.focus.param"))
                 .getJSONObject("param_v2");

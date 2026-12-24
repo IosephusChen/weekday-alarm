@@ -924,8 +924,11 @@ public class AlarmService extends Service {
         String title = test ? "测试：闹钟响铃" : label + "时间到了";
         // 2026-12-24 用户看图后定：正式响铃不再写「点此停止，或稍后提醒」——下面两颗按钮
         // （停止 / N 分钟后再响）已经把动作说清了；「点此」也不对：点正文打开的是响铃页，
-        // 不是直接停铃。正文留空，只留标题；测试态那句不受影响。
-        String text = test ? "这是测试，正式提醒一样响" : "";
+        // 不是直接停铃。改成显示这条闹钟自己设的时刻（「07:30」）——空着的那块就是它。
+        // 测试态那句不受影响。
+        String ringTime = ringTimeText(currentAlarmId);
+        String text = test ? "这是测试，正式提醒一样响"
+                : (ringTime == null ? "" : ringTime);
         // v0.54.2：渠道按「要不要自己弹界面」来选，这决定了系统会不会再叠一张 heads-up。
         //
         // 用户报的「两个悬浮窗」是这么来的：CHANNEL_ALARM 是 IMPORTANCE_HIGH，屏幕亮着时

@@ -45,19 +45,20 @@
          注意这里全是带 alpha 的颜色，算对比度要先合成到某个底色上，
          不能直接丢给 ColorUtils.calculateContrast（它要求两边都不透明）。 -->
     <color name="float_card_bg">#E61B1D2B</color>
-    <color name="float_card_line">#33FFFFFF</color>   <!-- 白 20% 描边 -->
+    <color name="float_card_line">#1FFFFFFF</color>   <!-- 白 12% 描边（2026-12-24 照系统闹钟压柔） -->
     <color name="float_card_time">#FFFFFF</color>
     <color name="float_card_sub">#CCFFFFFF</color>    <!-- 白 80% -->
     <color name="float_card_icon">#FFFFFF</color>
+    <color name="float_alarm_icon">#4C9BFF</color>   <!-- 蓝色闹钟图标（2026-12-24 照系统闹钟） -->
     <color name="float_btn_outline_bg">#1FFFFFFF</color>     <!-- 白 12%（v0.92.0 从 8% 提亮，配渐变停止钮） -->
     <color name="float_btn_outline_line">#59FFFFFF</color>   <!-- 白 35%（v0.92.0 从 70% 压柔，别抢停止钮） -->
     <!-- v0.92.0 悬浮窗 B：卡片底改成「压暗的品牌紫」渐变，和首页 hero 卡同一族色。
          这两组是固定 token，不跟夜间模式——横幅只在响铃那一刻出现，那一刻要的是
          「被叫醒」，不是「融入主题」，深色底上白字才有对比。 -->
-    <color name="float_card_bg_start">#F02A2158</color>     <!-- 顶：偏亮的深紫 -->
-    <color name="float_card_bg_end">#F0161230</color>       <!-- 底：更深的紫黑 -->
-    <color name="float_stop_start">#A78BFA</color>          <!-- 停止钮渐变：亮紫 -->
-    <color name="float_stop_end">#6D28D9</color>            <!-- 停止钮渐变：深紫 -->
+    <color name="float_card_bg_start">#F01B1512</color>     <!-- 顶：深暖黑（2026-12-24 照系统闹钟） -->
+    <color name="float_card_bg_end">#F0100C0A</color>       <!-- 底：更深的暖黑 -->
+    <color name="float_stop_start">#4EA0FF</color>          <!-- 停止钮渐变：蓝（2026-12-24 照系统闹钟） -->
+    <color name="float_stop_end">#2F7CFF</color>            <!-- 停止钮渐变：深蓝 -->
     <color name="white">#FFFFFFFF</color>
     <!-- 语义色（v0.43.0）：删除 / 危险操作与「已开启」状态。
          以前这两处分别写死在 dialog_alarm.xml 和 GuideActivity 里，

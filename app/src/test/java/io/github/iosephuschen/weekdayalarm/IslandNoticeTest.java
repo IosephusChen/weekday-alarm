@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSettings;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -205,6 +206,7 @@ public class IslandNoticeTest {
     public void ring_onIsland_isPromotable_withStopAndSnooze() throws Exception {
         reset();
         Prefs.setSnoozeMinutes(ctx(), 5);
+        ShadowSettings.setCanDrawOverlays(true);
         List<Alarm> list = new ArrayList<>();
         list.add(new Alarm(1, 7, 0, "起床", Alarm.Mode.DAILY, true));
         ctx().getSharedPreferences("weekday_alarm", Context.MODE_PRIVATE).edit()
@@ -225,7 +227,11 @@ public class IslandNoticeTest {
         assertEquals(Notification.CATEGORY_PROGRESS, n.category);
         assertEquals(Notification.FLAG_ONGOING_EVENT,
                 n.flags & Notification.FLAG_ONGOING_EVENT);
-        assertNotNull("走岛时要挂全屏 intent，让系统自动弹出卡片", n.fullScreenIntent);
+        assertNull("走岛时不挂 FSI（自动弹出的是悬浮横幅，不是系统通知卡）", n.fullScreenIntent);
+        assertTrue("解锁响铃仍自动弹 FloatingAlarm 悬浮横幅（照系统闹钟样式）",
+                FloatingAlarm.isShowing());
+        assertEquals("07:00", ((android.widget.TextView) FloatingAlarm.viewForTest()
+                .findViewById(R.id.fa_time)).getText().toString());
         assertNotNull("必须有停止 / 稍后两个 action", n.actions);
         assertEquals(2, n.actions.length);
         assertEquals("停止", n.actions[0].title.toString());

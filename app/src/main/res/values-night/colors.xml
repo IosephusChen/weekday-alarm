@@ -24,10 +24,11 @@
     <!-- 响铃横幅（v0.55.0）：卡片本身就是深色，夜间版只是「再沉一点」，
          免得半夜一块偏亮的板子糊在锁屏上。文字与按钮两套完全一致。 -->
     <color name="float_card_bg">#E6121420</color>
-    <color name="float_card_line">#33FFFFFF</color>
+    <color name="float_card_line">#1FFFFFFF</color>
     <color name="float_card_time">#FFFFFF</color>
     <color name="float_card_sub">#CCFFFFFF</color>
     <color name="float_card_icon">#FFFFFF</color>
+    <color name="float_alarm_icon">#4C9BFF</color>
     <color name="float_btn_outline_bg">#1FFFFFFF</color>
     <color name="float_btn_outline_line">#59FFFFFF</color>
     <!-- 引导页 / 班表卡选中项：比 card(#1C1F35) 亮一档的靛蓝灰，配 ink（近白）对比约 9:1。

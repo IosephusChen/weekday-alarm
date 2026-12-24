@@ -2,7 +2,6 @@ package io.github.iosephuschen.weekdayalarm;
 
 import android.annotation.SuppressLint;
 import android.app.Notification;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
@@ -24,7 +23,6 @@ import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.service.notification.StatusBarNotification;
 import android.widget.Toast;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -68,8 +66,6 @@ public class AlarmService extends Service {
      * <p>静态字段够用：响铃服务与主界面同进程；进程被杀时铃声也随之消失。
      */
     private static volatile boolean ringing;
-    /** 这一轮响铃是不是走超级岛（2026-12-24）。 */
-    private static volatile boolean islandRinging;
 
     public static boolean isRinging() {
         return ringing;
@@ -136,16 +132,6 @@ public class AlarmService extends Service {
     private boolean fading = false;
     /** 渐响进度百分比（v0.91.2）：-1 表示没在渐响，只给试听模式的诊断行读。 */
     private int fadePercent = -1;
-
-    // ===== 超级岛响铃的兜底（2026-12-24）=====
-    /**
-     * 走超级岛响铃后，等一小会儿看通知有没有真的被系统提升（FLAG_PROMOTED_ONGOING）。
-     * 没被提升（用户关了「实时动态」/系统不认）就退回老悬浮横幅，别让人只能靠通知栏。
-     */
-    private static final long ISLAND_FALLBACK_DELAY_MS = 1200;
-    private final Handler islandHandler = new Handler(Looper.getMainLooper());
-    private String islandFallbackLabel;
-    private String islandFallbackDate;
     private final Runnable fadeRunnable = new Runnable() {
         @Override
         public void run() {
@@ -289,23 +275,20 @@ public class AlarmService extends Service {
             return START_NOT_STICKY;
         }
         ringing = true;
-        islandRinging = islandRing;
         startRinging();
         scheduleAutoStop();   // v0.16.0：设定了响铃时长时，到点自动停
-        // v0.54.0：解锁使用中不整屏，弹一个 300dp 的小悬浮窗；挂不上去（没给悬浮窗权限）
+        // v0.54.0：解锁使用中不整屏，弹一个贴顶悬浮横幅；挂不上去（没给悬浮窗权限）
         // 才退回整屏。锁屏 / 息屏仍由 AlarmReceiver 直接拉整屏，这里不再重复。
+        // 2026-12-24：走岛时也照样弹这条横幅——系统的实时活动卡片样式改不了（是通知模板），
+        // 用户要的是系统闹钟那种深色悬浮横幅（图 2 的样子）。
         if (!popup && !test) {
-            if (islandRing) {
-                scheduleIslandFallback(label, dateStr);
-            } else {
-                int mins = Math.max(1, Prefs.getSnoozeMinutes(this));
-                boolean canSnooze = ScheduleManager.canSnooze(this, currentAlarmId, countDate);
-                // v0.55.0：横幅上要显示大号响铃时刻。取闹钟自己的 HH:mm 而不是当前时间——
-                // 迟到几十秒（系统排程有抖动）时，显示「07:30」才是用户认识的那个闹钟
-                if (!FloatingAlarm.show(this, currentAlarmId, label, dateStr,
-                        ringTimeText(currentAlarmId), mins, canSnooze)) {
-                    openAlarmPage(dateStr, label);
-                }
+            int mins = Math.max(1, Prefs.getSnoozeMinutes(this));
+            boolean canSnooze = ScheduleManager.canSnooze(this, currentAlarmId, countDate);
+            // v0.55.0：横幅上要显示大号响铃时刻。取闹钟自己的 HH:mm 而不是当前时间——
+            // 迟到几十秒（系统排程有抖动）时，显示「07:30」才是用户认识的那个闹钟
+            if (!FloatingAlarm.show(this, currentAlarmId, label, dateStr,
+                    ringTimeText(currentAlarmId), mins, canSnooze)) {
+                openAlarmPage(dateStr, label);
             }
         }
         return START_NOT_STICKY;
@@ -342,54 +325,16 @@ public class AlarmService extends Service {
     }
 
     /**
-     * 解锁响铃能不能直接用超级岛当主界面（2026-12-24）。
+     * 解锁响铃的通知要不要走超级岛（2026-12-24）。
      *
      * <p>条件：非全屏（解锁）响铃、非测试；Android 17 + 超级岛协议 3
      * （{@link IslandNotice#eligible}）；而且本 App 不在前台——HyperOS 在本 App
-     * 自己的页面里不显示岛，那会儿仍走老的悬浮横幅。
+     * 自己的页面里不显示岛，那会儿就只用普通的响铃通知（+ 悬浮横幅）。
+     * 不管走不走岛，解锁响铃都会弹 FloatingAlarm 悬浮横幅（用户要的系统闹钟样式）。
      */
     private boolean useIslandRing(boolean popup, boolean test) {
         return !popup && !test && !App.isUiVisible() && IslandNotice.eligible(this);
     }
-
-    /** 发完岛通知后安排一次「有没有真的上岛」的兜底检查。 */
-    private void scheduleIslandFallback(String label, String dateStr) {
-        islandFallbackLabel = label;
-        islandFallbackDate = dateStr;
-        islandHandler.removeCallbacks(islandFallbackRunnable);
-        islandHandler.postDelayed(islandFallbackRunnable, ISLAND_FALLBACK_DELAY_MS);
-    }
-
-    /** 岛没被系统提升时才跑：退回老悬浮横幅（没悬浮窗权限就整屏响铃页）。 */
-    private final Runnable islandFallbackRunnable = () -> {
-        if (!ringing) return;
-        if (isRingNotificationPromoted()) return;
-        int mins = Math.max(1, Prefs.getSnoozeMinutes(this));
-        boolean canSnooze = ScheduleManager.canSnooze(this, currentAlarmId, countDate);
-        if (!FloatingAlarm.show(this, currentAlarmId, islandFallbackLabel, islandFallbackDate,
-                ringTimeText(currentAlarmId), mins, canSnooze)) {
-            openAlarmPage(islandFallbackDate, islandFallbackLabel);
-        }
-    };
-
-    /** 当前响铃通知是否已被系统提升成实时活动（超级岛）。 */
-    @SuppressLint("InlinedApi") // 只在 SDK≥37 的岛路径调用；常量是 API 36+ 的
-    private boolean isRingNotificationPromoted() {
-        try {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm == null) return false;
-            for (StatusBarNotification sbn : nm.getActiveNotifications()) {
-                if (sbn.getId() == NOTIF_ID
-                        && getPackageName().equals(sbn.getPackageName())) {
-                    return (sbn.getNotification().flags
-                            & Notification.FLAG_PROMOTED_ONGOING) != 0;
-                }
-            }
-        } catch (Throwable ignore) {
-        }
-        return false;
-    }
-
 
     /**
      * 响铃时，App 之外是否还有能停的入口（v0.58.7）。
@@ -407,9 +352,6 @@ public class AlarmService extends Service {
         } catch (Throwable t) {
             notif = false;      // 查不到就当没有：宁可多给一个入口，也别让人停不下来
         }
-        // 2026-12-24：超级岛在本 App 自己的界面里不显示——这时候用户就在界面里，
-        // 页面上那行「正在响铃 · 停止」才是最近、也真正看得见的入口，要让它出来。
-        if (notif && islandRinging && App.isUiVisible()) return FloatingAlarm.isShowing();
         return notif || FloatingAlarm.isShowing();
     }
 
@@ -808,9 +750,6 @@ public class AlarmService extends Service {
     private void stopRinging() {
         // v0.54.0：小悬浮窗是独立窗口，不随通知一起消失，必须自己撤
         FloatingAlarm.hide();
-        // 2026-12-24：还没跑到的「岛没提升就回退悬浮窗」检查也一起取消
-        islandHandler.removeCallbacks(islandFallbackRunnable);
-        islandRinging = false;
         fading = false;
         fadePercent = -1;
         fadeHandler.removeCallbacks(fadeRunnable);
@@ -951,12 +890,11 @@ public class AlarmService extends Service {
                 .setOngoing(true)
                 .setAutoCancel(false);
         if (!island) nb.setColor(getColor(R.color.indigo));
-        // 全屏 intent：锁屏 / 息屏（popup）必挂；解锁但挂不了（或走岛）时也挂。
-        // 2026-12-24：实测 islandFirstFloat / enableFloat（测试包5）对 Live Updates 出来的岛
-        // 不生效，用户反馈「还是不会主动弹出来」。挂上 FSI 后系统在解锁态会把它显示成
-        // 自动弹出的 heads-up 卡片（就是点开岛看到的那张，带停止 / 稍后按钮），锁屏态直接
-        // 拉起响铃页。普通悬浮横幅路径（willFloat）不挂——界面已经由横幅负责。
-        if (!test && (popup || !willFloat)) {
+        // 全屏 intent 只在「确实要整屏」时挂：锁屏 / 息屏（popup），
+        // 或者解锁但挂不了悬浮窗（没给权限）——那时候整屏是唯一的兜底。
+        // 2026-12-24 改回：解锁时由 FloatingAlarm 自动弹（不做 FSI 的 heads-up 卡片）——
+        // FSI 弹出来的是系统通知模板（浅色卡），跟用户要的系统闹钟样式（深色悬浮横幅）不是一回事。
+        if (!test && (popup || (!willFloat && !island))) {
             nb.setFullScreenIntent(fpi, true);
         }
         // 小睡按钮：次数用尽时不再提供，避免通知栏无限续睡（v0.17.1）。

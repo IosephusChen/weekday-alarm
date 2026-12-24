@@ -949,10 +949,12 @@ public class AlarmService extends Service {
                 .setOngoing(true)
                 .setAutoCancel(false);
         if (!island) nb.setColor(getColor(R.color.indigo));
-        // 全屏 intent 只在「确实要整屏」时挂：锁屏 / 息屏（popup），
-        // 或者解锁但挂不了悬浮窗（没给权限）——那时候整屏是唯一的兜底。
-        // 走超级岛时不挂：点岛/通知再进响铃页由 contentIntent 负责。
-        if (!test && (popup || (!willFloat && !island))) {
+        // 全屏 intent：锁屏 / 息屏（popup）必挂；解锁但挂不了（或走岛）时也挂。
+        // 2026-12-24：实测 islandFirstFloat / enableFloat（测试包5）对 Live Updates 出来的岛
+        // 不生效，用户反馈「还是不会主动弹出来」。挂上 FSI 后系统在解锁态会把它显示成
+        // 自动弹出的 heads-up 卡片（就是点开岛看到的那张，带停止 / 稍后按钮），锁屏态直接
+        // 拉起响铃页。普通悬浮横幅路径（willFloat）不挂——界面已经由横幅负责。
+        if (!test && (popup || !willFloat)) {
             nb.setFullScreenIntent(fpi, true);
         }
         // 小睡按钮：次数用尽时不再提供，避免通知栏无限续睡（v0.17.1）。
@@ -986,9 +988,11 @@ public class AlarmService extends Service {
         if (island) {
             // 2026-12-24：超级岛响铃（替代旧悬浮横幅）——系统模板 + 实时活动 + 岛模板兜底，
             // 按钮走 miui.focus.actions（param_v2.actions 引用同一批 Notification.Action）。
+            // 用户反馈：要手动点胶囊才出来大卡；像系统闹钟那样自动弹出 → autoExpand=true
+            // （islandFirstFloat + enableFloat 都设 true）。
             String word = "闹钟响铃";
             IslandNotice.requestPromotion(nb, word);
-            IslandNotice.addFocusExtras(this, nb, word, title, text, islandActions);
+            IslandNotice.addFocusExtras(this, nb, word, title, text, islandActions, true);
         } else {
             nb.setCustomContentView(NotifCard.build(this, title, text, 0, fpi,
                     NotifCard.Button.primary(test ? "结束测试" : "停止", stopPi),

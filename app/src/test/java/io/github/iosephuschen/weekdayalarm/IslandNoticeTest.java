@@ -128,6 +128,7 @@ public class IslandNoticeTest {
         assertEquals(1, param.getInt("protocol"));
         assertEquals(true, param.getBoolean("updatable"));
         assertEquals(false, param.getBoolean("enableFloat"));
+        assertFalse("响铃前提醒只出胶囊，不自动展开", param.has("islandFirstFloat"));
         assertTrue("ticker 应带短文本", param.getString("ticker").contains("响"));
         assertFalse("不给右侧图标", param.has("imageTextInfoRight"));
         assertFalse("不附 miui.focus.actions", json.contains("miui.focus.actions"));
@@ -223,7 +224,7 @@ public class IslandNoticeTest {
         assertEquals(Notification.CATEGORY_PROGRESS, n.category);
         assertEquals(Notification.FLAG_ONGOING_EVENT,
                 n.flags & Notification.FLAG_ONGOING_EVENT);
-        assertNull("走岛时不挂全屏 intent", n.fullScreenIntent);
+        assertNotNull("走岛时要挂全屏 intent，让系统自动弹出卡片", n.fullScreenIntent);
         assertNotNull("必须有停止 / 稍后两个 action", n.actions);
         assertEquals(2, n.actions.length);
         assertEquals("停止", n.actions[0].title.toString());
@@ -235,6 +236,8 @@ public class IslandNoticeTest {
         JSONArray arr = param.getJSONArray("actions");
         assertEquals(2, arr.length());
         assertEquals("miui.focus.action_0", arr.getJSONObject(0).getString("action"));
+        assertTrue("响铃通知要自动展开成大岛，像系统闹钟那样", param.getBoolean("enableFloat"));
+        assertTrue("首次出现就自动展开", param.getBoolean("islandFirstFloat"));
         Bundle acts = n.extras.getBundle("miui.focus.actions");
         assertNotNull("miui.focus.actions 必须和 param_v2.actions 对上", acts);
         assertNotNull(acts.getParcelable("miui.focus.action_0"));

@@ -97,7 +97,7 @@ final class IslandNotice {
      */
     static void addFocusExtras(Context ctx, Notification.Builder nb, String word,
                                String title, String content) {
-        addFocusExtras(ctx, nb, word, title, content, null);
+        addFocusExtras(ctx, nb, word, title, content, null, false);
     }
 
     /**
@@ -109,9 +109,21 @@ final class IslandNotice {
      */
     static void addFocusExtras(Context ctx, Notification.Builder nb, String word,
                                String title, String content, List<Notification.Action> actions) {
+        addFocusExtras(ctx, nb, word, title, content, actions, false);
+    }
+
+    /**
+     * @param autoExpand true = 通知一出现就自动展开成大岛（响铃时用，像系统闹钟那样直接弹出
+     *                   停止/稍后卡片）；false = 只出摘要态胶囊，点一下才展开（响铃前提醒用）。
+     *                   对应小米文档的 islandFirstFloat（首次出现）和 enableFloat（更新时）。
+     */
+    static void addFocusExtras(Context ctx, Notification.Builder nb, String word,
+                               String title, String content,
+                               List<Notification.Action> actions, boolean autoExpand) {
         Bundle extras = new Bundle();
         int actionCount = actions == null ? 0 : Math.min(3, actions.size());
-        extras.putString(EXTRA_FOCUS_PARAM, focusParamJson(word, title, content, actionCount));
+        extras.putString(EXTRA_FOCUS_PARAM,
+                focusParamJson(word, title, content, actionCount, autoExpand));
         Bundle pics = new Bundle();
         pics.putParcelable(PIC_ICON, appIconBitmap(ctx));
         extras.putBundle(EXTRA_FOCUS_PICS, pics);
@@ -132,26 +144,31 @@ final class IslandNotice {
      * <p>可见给 {@link #focusParamJson(String, String, String)} 的单元测试直接验结构。
      */
     static String focusParamJson(String word, String title, String content) {
-        return focusParamJson(word, title, content, 0);
+        return focusParamJson(word, title, content, 0, false);
     }
 
     static String focusParamJson(String word, String title, String content, int actionCount) {
+        return focusParamJson(word, title, content, actionCount, false);
+    }
+
+    static String focusParamJson(String word, String title, String content,
+                                 int actionCount, boolean autoExpand) {
         String c = content == null ? "" : content;
         String t = title == null ? "" : title;
-        String json = buildFocusParam(word, t, c, actionCount);
+        String json = buildFocusParam(word, t, c, actionCount, autoExpand);
         while (byteLength(json) > MAX_PARAM_BYTES && !c.isEmpty()) {
             c = c.substring(0, c.length() - 1);
-            json = buildFocusParam(word, t, c, actionCount);
+            json = buildFocusParam(word, t, c, actionCount, autoExpand);
         }
         while (byteLength(json) > MAX_PARAM_BYTES && !t.isEmpty()) {
             t = t.substring(0, t.length() - 1);
-            json = buildFocusParam(word, t, c, actionCount);
+            json = buildFocusParam(word, t, c, actionCount, autoExpand);
         }
         return json;
     }
 
     private static String buildFocusParam(String word, String title, String content,
-                                          int actionCount) {
+                                          int actionCount, boolean autoExpand) {
         try {
             JSONObject picInfo = new JSONObject().put("type", 1).put("pic", PIC_ICON);
             JSONObject imageTextInfoLeft = new JSONObject()
@@ -172,11 +189,16 @@ final class IslandNotice {
                     .put("protocol", 1)
                     .put("business", "weekday_alarm")
                     .put("updatable", true)
-                    .put("enableFloat", false)
+                    .put("enableFloat", autoExpand)
                     .put("ticker", word + " · " + title)
                     .put("aodTitle", word)
                     .put("param_island", paramIsland)
                     .put("baseInfo", baseInfo);
+            if (autoExpand) {
+                // 小米文档：islandFirstFloat 首次出现是否自动展开（默认 true）；
+                // enableFloat 更新时自动展开（默认 false）。明写 true 才稳。
+                param.put("islandFirstFloat", true);
+            }
             if (actionCount > 0) {
                 org.json.JSONArray actions = new org.json.JSONArray();
                 for (int i = 0; i < actionCount; i++) {

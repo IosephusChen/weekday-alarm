@@ -70,7 +70,12 @@ final class IslandNotice {
      * 其余机器保持原样。
      */
     static boolean eligible(Context ctx) {
-        return Build.VERSION.SDK_INT >= 37 && focusProtocol(ctx) >= 3;
+        return eligibleFor(Build.VERSION.SDK_INT, focusProtocol(ctx));
+    }
+
+    /** 门槛的纯函数版：`sdkInt >= 37 且 protocol >= 3`（单测不用真的起 SDK37 也能验）。 */
+    static boolean eligibleFor(int sdkInt, int protocol) {
+        return sdkInt >= 37 && protocol >= 3;
     }
 
     /**

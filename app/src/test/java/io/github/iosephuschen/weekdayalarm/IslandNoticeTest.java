@@ -93,11 +93,12 @@ public class IslandNoticeTest {
     }
 
     @Test
-    @Config(sdk = 36)
-    public void android16_staysOnOldPath() {
-        reset();
+    public void eligibleFor_needsAndroid17AndProtocol3() {
+        assertTrue(IslandNotice.eligibleFor(37, 3));
         assertFalse("Android 16 上 setRequestPromotedOngoing 还不是公开 API，继续走旧路",
-                IslandNotice.eligible(ctx()));
+                IslandNotice.eligibleFor(36, 3));
+        assertFalse("协议 2 的老焦点通知不算超级岛", IslandNotice.eligibleFor(37, 2));
+        assertFalse("非小米设备（protocol=0）不走岛", IslandNotice.eligibleFor(37, 0));
     }
 
     @Test

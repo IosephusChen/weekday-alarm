@@ -10,22 +10,28 @@ import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.provider.Settings;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * 小米超级岛（Android 16+ 实时活动）：2026-12-24 接入。
@@ -105,7 +111,9 @@ public class IslandNoticeTest {
         assertNull("实时活动不能有 customContentView", n.contentView);
         assertEquals(Notification.CATEGORY_PROGRESS, n.category);
         assertNotNull("常驻标记在", n.flags & Notification.FLAG_ONGOING_EVENT);
-        assertNull("超级岛路径暂不挂 action（朋友验证过的组合）", n.actions);
+        assertNotNull("超级岛路径也保留「这次不响」", n.actions);
+        assertEquals("这次不响", n.actions[0].title.toString());
+        assertNotNull("按钮必须带真实图标，否则 ROM 不显示", n.actions[0].getIcon());
     }
 
     @Test
@@ -173,6 +181,65 @@ public class IslandNoticeTest {
         assertEquals("即将响铃", PreNoticeReceiver.shortText(null));
         assertTrue("胶囊短文本不超过 6 个字才整段显示",
                 PreNoticeReceiver.shortText("23:59").length() <= 6);
+    }
+
+    // ================= 响铃也上岛（2026-12-24：替代旧悬浮横幅） =================
+
+    @Test
+    public void focusParamJson_withActions_listsKeys() throws Exception {
+        String json = IslandNotice.focusParamJson("闹钟响铃", "闹钟时间到了",
+                "点此停止，或稍后提醒", 2);
+        JSONArray arr = new JSONObject(json).getJSONObject("param_v2").getJSONArray("actions");
+        assertEquals(2, arr.length());
+        assertEquals("miui.focus.action_0", arr.getJSONObject(0).getString("action"));
+        assertEquals("miui.focus.action_1", arr.getJSONObject(1).getString("action"));
+    }
+
+    /**
+     * 解锁响铃（popup=false）在 Android 17 超级岛上必须：可提升、无自绘布局、
+     * 带停止/稍后两个 action（同时进通知和 miui.focus.actions 模板）。
+     */
+    @Test
+    public void ring_onIsland_isPromotable_withStopAndSnooze() throws Exception {
+        reset();
+        Prefs.setSnoozeMinutes(ctx(), 5);
+        List<Alarm> list = new ArrayList<>();
+        list.add(new Alarm(1, 7, 0, "起床", Alarm.Mode.DAILY, true));
+        ctx().getSharedPreferences("weekday_alarm", Context.MODE_PRIVATE).edit()
+                .putString(Prefs.KEY_ALARMS, Alarm.toJson(list))
+                .putBoolean(Prefs.KEY_ALARMS_MIGRATED, true).commit();
+
+        Intent i = new Intent(ctx(), AlarmService.class)
+                .putExtra(AlarmService.EXTRA_ALARM_ID, 1)
+                .putExtra(AlarmService.EXTRA_LABEL, "起床")
+                .putExtra(AlarmService.EXTRA_DATE, LocalDate.now().toString())
+                .putExtra(AlarmService.EXTRA_POPUP, false);
+        AlarmService svc = Robolectric.buildService(AlarmService.class, i)
+                .startCommand(0, 0).get();
+        Notification n = org.robolectric.Shadows.shadowOf(svc).getLastForegroundNotification();
+        assertNotNull("响铃必须发前台通知", n);
+        assertTrue("响铃通知应可提升为实时活动", n.hasPromotableCharacteristics());
+        assertNull("走岛时不能有 customContentView", n.contentView);
+        assertEquals(Notification.CATEGORY_PROGRESS, n.category);
+        assertEquals(Notification.FLAG_ONGOING_EVENT,
+                n.flags & Notification.FLAG_ONGOING_EVENT);
+        assertNull("走岛时不挂全屏 intent", n.fullScreenIntent);
+        assertNotNull("必须有停止 / 稍后两个 action", n.actions);
+        assertEquals(2, n.actions.length);
+        assertEquals("停止", n.actions[0].title.toString());
+        assertEquals("5分钟后再响", n.actions[1].title.toString());
+        assertEquals("闹钟响铃", n.getShortCriticalText());
+
+        JSONObject param = new JSONObject(n.extras.getString("miui.focus.param"))
+                .getJSONObject("param_v2");
+        JSONArray arr = param.getJSONArray("actions");
+        assertEquals(2, arr.length());
+        assertEquals("miui.focus.action_0", arr.getJSONObject(0).getString("action"));
+        Bundle acts = n.extras.getBundle("miui.focus.actions");
+        assertNotNull("miui.focus.actions 必须和 param_v2.actions 对上", acts);
+        assertNotNull(acts.getParcelable("miui.focus.action_0"));
+        assertNotNull(acts.getParcelable("miui.focus.action_1"));
+        svc.onDestroy();
     }
 
     @Test

@@ -1,19 +1,23 @@
 package io.github.iosephuschen.weekdayalarm;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * 小米超级岛（HyperOS 3 的「灵动岛」）接入：Android 17 实时活动（Live Updates）+ miui.focus 模板。
@@ -33,7 +37,10 @@ final class IslandNotice {
     /** 小米焦点通知/超级岛模板的 extras key（小米官方《超级岛开发指南》）。 */
     static final String EXTRA_FOCUS_PARAM = "miui.focus.param";
     static final String EXTRA_FOCUS_PICS = "miui.focus.pics";
+    static final String EXTRA_FOCUS_ACTIONS = "miui.focus.actions";
     static final String PIC_ICON = "miui.focus.pic_icon";
+    /** 小米超级岛要求 action 的 key 必须以这个前缀开头（官方《开发指南》）。 */
+    static final String ACTION_KEY_PREFIX = "miui.focus.action_";
 
     /** 小米限制：miui.focus.param 的 UTF-8 字节数不超过 3072。 */
     static final int MAX_PARAM_BYTES = 3072;
@@ -84,15 +91,37 @@ final class IslandNotice {
      *
      * <p>这是朋友验证过的精简结构：外层 param_v2，里面带 protocol / ticker / aodTitle /
      * param_island（大岛 + 小岛）和 baseInfo（通知卡片标题与正文）。
-     * 不加右侧图标、不加 miui.focus.actions、不加 timeout——用户要的是左侧图标 + 两行字。
+     * 不加右侧图标、不加 timeout——用户要的是左侧图标 + 两行字。
+     * 响铃那条要按钮（停止 / 稍后提醒），由另一个重载给 param_v2.actions 和
+     * miui.focus.actions 挂上（预告那条不挂）。
      */
     static void addFocusExtras(Context ctx, Notification.Builder nb, String word,
                                String title, String content) {
+        addFocusExtras(ctx, nb, word, title, content, null);
+    }
+
+    /**
+     * 带按钮的版本（响铃通知用：停止 / 稍后提醒）。
+     *
+     * <p>小米超级岛模板库的按钮走两处：{@code miui.focus.actions} 里按
+     * {@code miui.focus.action_*} 存 {@link Notification.Action}，再在
+     * {@code param_v2.actions} 数组里按 key 引用。按钮数量上限 3。
+     */
+    static void addFocusExtras(Context ctx, Notification.Builder nb, String word,
+                               String title, String content, List<Notification.Action> actions) {
         Bundle extras = new Bundle();
-        extras.putString(EXTRA_FOCUS_PARAM, focusParamJson(word, title, content));
+        int actionCount = actions == null ? 0 : Math.min(3, actions.size());
+        extras.putString(EXTRA_FOCUS_PARAM, focusParamJson(word, title, content, actionCount));
         Bundle pics = new Bundle();
         pics.putParcelable(PIC_ICON, appIconBitmap(ctx));
         extras.putBundle(EXTRA_FOCUS_PICS, pics);
+        if (actionCount > 0) {
+            Bundle acts = new Bundle();
+            for (int i = 0; i < actionCount; i++) {
+                acts.putParcelable(ACTION_KEY_PREFIX + i, actions.get(i));
+            }
+            extras.putBundle(EXTRA_FOCUS_ACTIONS, acts);
+        }
         // 必须在 build() 之前用 addExtras 附；build() 之后再改 notification.extras 不生效
         nb.addExtras(extras);
     }
@@ -103,21 +132,26 @@ final class IslandNotice {
      * <p>可见给 {@link #focusParamJson(String, String, String)} 的单元测试直接验结构。
      */
     static String focusParamJson(String word, String title, String content) {
+        return focusParamJson(word, title, content, 0);
+    }
+
+    static String focusParamJson(String word, String title, String content, int actionCount) {
         String c = content == null ? "" : content;
         String t = title == null ? "" : title;
-        String json = buildFocusParam(word, t, c);
+        String json = buildFocusParam(word, t, c, actionCount);
         while (byteLength(json) > MAX_PARAM_BYTES && !c.isEmpty()) {
             c = c.substring(0, c.length() - 1);
-            json = buildFocusParam(word, t, c);
+            json = buildFocusParam(word, t, c, actionCount);
         }
         while (byteLength(json) > MAX_PARAM_BYTES && !t.isEmpty()) {
             t = t.substring(0, t.length() - 1);
-            json = buildFocusParam(word, t, c);
+            json = buildFocusParam(word, t, c, actionCount);
         }
         return json;
     }
 
-    private static String buildFocusParam(String word, String title, String content) {
+    private static String buildFocusParam(String word, String title, String content,
+                                          int actionCount) {
         try {
             JSONObject picInfo = new JSONObject().put("type", 1).put("pic", PIC_ICON);
             JSONObject imageTextInfoLeft = new JSONObject()
@@ -143,6 +177,13 @@ final class IslandNotice {
                     .put("aodTitle", word)
                     .put("param_island", paramIsland)
                     .put("baseInfo", baseInfo);
+            if (actionCount > 0) {
+                org.json.JSONArray actions = new org.json.JSONArray();
+                for (int i = 0; i < actionCount; i++) {
+                    actions.put(new JSONObject().put("action", ACTION_KEY_PREFIX + i));
+                }
+                param.put("actions", actions);
+            }
             return new JSONObject().put("param_v2", param).toString();
         } catch (JSONException e) {
             // 都是常量 key，正常走不到；真出错就返回空串，别让通知整个发不出去
@@ -171,5 +212,64 @@ final class IslandNotice {
             // 拿不到图标就留空；宁可少一个岛上的图标，也不能让通知发不出去
         }
         return bmp;
+    }
+
+    /**
+     * 小米 SystemUI 的「焦点通知放行」查询（朋友在 Android 17 真机上读到的接口）。
+     * 侧载 App 可能误报，只作诊断用，绝不当成是否发通知的门槛。
+     */
+    static boolean canShowFocus(Context ctx) {
+        try {
+            Bundle arg = new Bundle();
+            arg.putString("package", ctx.getPackageName());
+            Bundle ret = ctx.getContentResolver().call(
+                    Uri.parse("content://miui.statusbar.notification.public"),
+                    "canShowFocus", null, arg);
+            return ret != null && ret.getBoolean("canShowFocus", false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * 超级岛自检文本（只在 debug 包的「关于」页显示）。
+     *
+     * <p>没 adb 的时候靠用户截图看：协议、实时活动开关、可提升性、是否已被提升、
+     * 小米焦点通知放行。只读，不改任何状态，也绝不发一条通知去试探。
+     */
+    static String diagnostics(Context ctx) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("SDK ").append(Build.VERSION.SDK_INT).append(" · ")
+                .append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append('\n');
+        sb.append("protocol=").append(focusProtocol(ctx)).append('\n');
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm != null) {
+            if (Build.VERSION.SDK_INT >= 37) {
+                sb.append("canPostPromoted=").append(nm.canPostPromotedNotifications()).append('\n');
+            }
+            sb.append("notificationsEnabled=").append(nm.areNotificationsEnabled()).append('\n');
+            NotificationChannel ch = nm.getNotificationChannel(App.CHANNEL_PRE_NOTICE);
+            sb.append("preChannelImportance=")
+                    .append(ch == null ? "null" : ch.getImportance()).append('\n');
+            int count = 0;
+            for (StatusBarNotification sbn : nm.getActiveNotifications()) {
+                if (!ctx.getPackageName().equals(sbn.getPackageName())) continue;
+                Notification n = sbn.getNotification();
+                if (count++ > 0) continue;   // 只看第一条，够判断了
+                sb.append("activeId=").append(sbn.getId())
+                        .append(" ong=").append((n.flags & Notification.FLAG_ONGOING_EVENT) != 0)
+                        .append(" cat=").append(n.category);
+                if (Build.VERSION.SDK_INT >= 36) {
+                    sb.append(" promotable=").append(n.hasPromotableCharacteristics())
+                            .append(" promoted=")
+                            .append((n.flags & Notification.FLAG_PROMOTED_ONGOING) != 0)
+                            .append(" short=").append(n.getShortCriticalText());
+                }
+                sb.append('\n');
+            }
+            sb.append("activeCount=").append(count).append('\n');
+        }
+        sb.append("canShowFocus=").append(canShowFocus(ctx));
+        return sb.toString();
     }
 }

@@ -157,16 +157,19 @@ public class PreNoticeReceiver extends BroadcastReceiver {
                 .setPriority(Notification.PRIORITY_HIGH)
                 .setVisibility(Notification.VISIBILITY_PUBLIC);
 
+        // v0.31.3：action 必须带真实图标。之前传 0，MIUI / HyperOS 认为这条操作
+        // 没有图标，干脆不渲染——通知栏里始终看不到「关闭闹钟」按钮。
+        // 2026-12-24：上岛路径也试着把「这次不响」带回来（系统实时活动只禁自绘布局，
+        // 没禁 action）；真机若因此掉岛，就撤掉这条、只在常规路径保留。
+        nb.addAction(new Notification.Action.Builder(
+                Icon.createWithResource(ctx, R.drawable.ic_notif_close),
+                "这次不响", cancelPi).build());
+
         if (!island) {
             // v0.89.6：恢复 setColor（v0.53.0 起一直有）。v0.89.1 试过让布局
             // 自带紫底、不染色，真机上露出系统卡片那圈按壁纸取色的内边距，
             // 变成「紫方块套白框」。染色仍交给系统，文字色由 NotifTheme 定死。
             nb.setColor(ContextCompat.getColor(ctx, R.color.indigo));
-                // v0.31.3：action 必须带真实图标。之前传 0，MIUI / HyperOS 认为这条操作
-                // 没有图标，干脆不渲染——通知栏里始终看不到「关闭闹钟」按钮。
-            nb.addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(ctx, R.drawable.ic_notif_close),
-                        "这次不响", cancelPi).build());
         }
         // v0.55.3：这条通知**不再显示读秒倒计时**（用户要求）。
         //
@@ -188,7 +191,7 @@ public class PreNoticeReceiver extends BroadcastReceiver {
 
         if (island) {
             // 超级岛路径：短文本（胶囊）+ 小米模板兜底。系统模板由系统自己渲染，
-            // 不能设 customContentView；按钮先不带（朋友的可用组合也没有 action）。
+            // 不能设 customContentView。
             String word = shortText(timeText);
             IslandNotice.requestPromotion(nb, word);
             IslandNotice.addFocusExtras(ctx, nb, word, title, sub);

@@ -1,9 +1,11 @@
 package io.github.iosephuschen.weekdayalarm;
 
 import android.app.Application;
+import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.os.Bundle;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -12,6 +14,20 @@ import java.util.Date;
 import java.util.Locale;
 
 public class App extends Application {
+
+    /**
+     * 本 App 的界面是否在前台（2026-12-24 起）。
+     *
+     * <p>为什么需要：HyperOS 超级岛在本 App 自己的页面里不显示。响铃时若用户正看着
+     * 本 App 的任务界面，单靠岛就没有停止入口了——要让 {@code AlarmService} 在这种情况下
+     * 仍走老的悬浮横幅（见 {@code useIslandRing}）。
+     */
+    private static volatile boolean uiVisible;
+
+    /** 本 App 的任一 Activity 是否正处于 resumed（前台可见）。 */
+    public static boolean isUiVisible() {
+        return uiVisible;
+    }
 
     // 注意：渠道一旦创建，名字、描述、重要性都无法通过代码升级，只能换 ID 重建。
     // 想改名字就得改 ID，否则老用户看到的还是旧名——v0.55.3 踩过这个坑（见下）。
@@ -77,6 +93,19 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(Activity activity) {
+                uiVisible = true;
+            }
+            @Override public void onActivityPaused(Activity activity) {
+                uiVisible = false;
+            }
+            @Override public void onActivityCreated(Activity activity, Bundle savedInstanceState) {}
+            @Override public void onActivityStarted(Activity activity) {}
+            @Override public void onActivityStopped(Activity activity) {}
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle outState) {}
+            @Override public void onActivityDestroyed(Activity activity) {}
+        });
         installCrashLogger();
         ensureChannels(this);
         // v1.27.7：Shizuku 的 binder 由它进程异步推进来，必须注册 listener 才拿得到。

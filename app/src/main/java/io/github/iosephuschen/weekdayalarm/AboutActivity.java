@@ -61,6 +61,7 @@ public class AboutActivity extends AppCompatActivity {
         bindVersion();
         bindRows();
         refreshUpdateLabel();
+        if (BuildConfig.DEBUG) appendIslandDiagnostics();
 
         // 必须在 STARTED 之前注册，这是 ActivityResult API 的硬性要求（onCreate 里即可）
         crashExport = registerForActivityResult(
@@ -83,6 +84,51 @@ public class AboutActivity extends AppCompatActivity {
                     + androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi) + ")");
         } catch (Exception e) {
             v.setText("v—");
+        }
+    }
+
+    /**
+     * debug 包专用：关于页底部贴一份「超级岛自检」。
+     *
+     * <p>2026-12-24：真机测试时手机没法连 adb（用户在正常用手机），只能靠截图读：
+     * 协议版本、canPostPromotedNotifications、当前通知的 promotable / promoted、
+     * 小米的 canShowFocus。release 包不显示。
+     */
+    private void appendIslandDiagnostics() {
+        android.view.ViewGroup scroll = null;
+        android.view.View root = findViewById(R.id.about_root);
+        if (root instanceof android.view.ViewGroup) scroll = (android.view.ViewGroup) root;
+        if (scroll == null || scroll.getChildCount() == 0
+                || !(scroll.getChildAt(0) instanceof android.widget.LinearLayout)) return;
+        android.widget.LinearLayout box = (android.widget.LinearLayout) scroll.getChildAt(0);
+
+        TextView tv = new TextView(this);
+        tv.setText(IslandNotice.diagnostics(this));
+        tv.setTextSize(12);
+        tv.setTextColor(0xFF333333);
+        tv.setPadding(0, 48, 0, 0);
+        tv.setTextIsSelectable(true);
+        box.addView(tv);
+
+        TextView open = new TextView(this);
+        open.setText("打开「实时动态」设置");
+        open.setTextSize(14);
+        open.setPadding(0, 24, 0, 0);
+        open.setTextColor(0xFF6750A4);
+        open.setOnClickListener(v -> openPromotionSettings());
+        box.addView(open);
+    }
+
+    @android.annotation.SuppressLint("InlinedApi") // debug 自检入口，常量是 API 36+ 的
+    private void openPromotionSettings() {
+        try {
+            Intent i = new Intent(android.provider.Settings
+                    .ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "打不开实时动态设置：" + e.getClass().getSimpleName(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/IosephusChen/weekday-alarm/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/IosephusChen/weekday-alarm/actions/workflows/android.yml)
 
-`Android 8.0+` · `约 2.3 MB` · `MITNC-1.0（source-available）`
+`Android 8.0+` · `约 2.3 MB` · `MITNC-1.1（source-available）`
 
 **[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)** · **[使用说明](docs/打工人闹钟-使用说明.md)** · **[更新日志](docs/更新日志.md)**
 
@@ -116,10 +116,10 @@ release 包经过 R8 混淆，线上崩溃栈用 `app/build/outputs/mapping/rele
 
 ## English
 
-**Weekday Alarm** is an Android alarm clock that knows your work schedule. It handles 5-day, 6-day and alternating 5/6-day weeks, custom rotations up to 62 days, Chinese public holidays and make-up workdays, and per-day leave / shift-swap / overtime marks — then rings on the days you work. Bedtime reminder, pre-alarm notice, alarm, snooze, three widgets and local backup / restore are included. No account, no ads, no analytics; all data stays on device. Chinese UI only. Android 8.0+, MITNC-1.0 (source-available, not OSI-approved). Built with AI assistance.
+**Weekday Alarm** is an Android alarm clock that knows your work schedule. It handles 5-day, 6-day and alternating 5/6-day weeks, custom rotations up to 62 days, Chinese public holidays and make-up workdays, and per-day leave / shift-swap / overtime marks — then rings on the days you work. Bedtime reminder, pre-alarm notice, alarm, snooze, three widgets and local backup / restore are included. No account, no ads, no analytics; all data stays on device. Chinese UI only. Android 8.0+, MITNC-1.1 (MIT + No Capture, source-available, not OSI-approved). Built with AI assistance.
 
 ## 许可
 
-[**MITNC-1.0（MIT + NO CLAUDE）**](LICENSE) —— 除 Anthropic, PBC 及其关联方等排除对象外，可自由使用、修改、分发、商用；须保留版权声明、许可声明和排除条款。
+[**MITNC-1.1（MIT + No Capture）**](LICENSE) —— 对未被排除的个人和机构，可自由使用、修改、分发、商用（NC 是 No Capture，不是「非商业」）；须保留版权声明、整份许可（含第 1、2 节）、SPDX 标识和作者要求的署名 / 权利管理信息。用公开作品训练通用 AI 模型的公司，若一边对公众限制科研、一边让内部模型不受限，或把前沿能力只开放给少数受邀对象而不给公众同等条件，即属排除对象；其相关人员（为代表它行事时）与相关服务同样排除。停止该行为并连续 30 天可公开验证后，权利自动恢复。所有文本与数据挖掘权利明示保留。
 
-这是 **source-available** 许可，不是 OSI 认可的开源协议。已发布的旧版本仍按原来的 MIT 许可授权，不能撤回；自切换提交起按 MITNC-1.0 发布。
+这是 **source-available** 许可，不是 OSI 认可的开源协议。已发布的旧版本仍按原来的 MIT 许可授权，不能撤回；MITNC-1.0 期间的副本仍按 1.0（其文本已冻结）；自 MITNC-1.1 起按 1.1 发布。

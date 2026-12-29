@@ -139,7 +139,7 @@ public class AboutActivityTest {
         assertTrue("应说明唯一的网络请求", text.contains("节假日"));
     }
 
-    /** 许可说明：MITNC-1.0 + 第三方依赖 AndroidX / Shizuku。 */
+    /** 许可说明：MITNC-1.1 + 第三方依赖 AndroidX / Shizuku。 */
     @Test
     public void licenseMentionsMitncAndAndroidx() {
         AboutActivity a = open();
@@ -149,7 +149,9 @@ public class AboutActivityTest {
         Dialog d = ShadowAlertDialog.getLatestDialog();
         assertNotNull(d);
         String text = allText(d.getWindow().getDecorView());
-        assertTrue(text.contains("MITNC-1.0"));
+        assertTrue(text.contains("MITNC-1.1"));
+        assertTrue("1.1 改名 No Capture，要写清不是非商业", text.contains("MIT + No Capture"));
+        assertFalse("1.1 不再点名 Anthropic / NO CLAUDE", text.contains("NO CLAUDE") || text.contains("Anthropic"));
         assertTrue(text.contains("AndroidX"));
         assertTrue(text.contains("Shizuku API（MIT License"));
     }

@@ -773,6 +773,31 @@ public class DocsConsistencyTest {
                 problems.isEmpty());
     }
 
+    /**
+     * `AGENTS.md` 指向的「五项判定」必须在 `docs/协作细节.md` §六 里真的有（2026-12-30）。
+     *
+     * <p>2026-12-02 把 AGENTS 原第六节搬进 `docs/协作细节.md` 时漏了表，只留下
+     * 「上表五项判定是应然」这句话；`AGENTS.md` 至今仍写着「五项判定见 §六」，
+     * 新会话按指针读过去找不到判定。`check_agents.py` 只查路径存在，拦不住这种丢失。
+     */
+    @Test
+    public void guidePageFiveDeterminations_stayInDetailDoc() throws Exception {
+        String agents = read(new File(root(), "AGENTS.md"));
+        assertTrue("AGENTS.md 不再指向 §六 的「五项判定」",
+                agents.contains("五项判定") && agents.contains("§六"));
+
+        String detail = read(new File(docs(), "协作细节.md"));
+        int start = detail.indexOf("## §六 ");
+        assertTrue("docs/协作细节.md 缺少 §六 引导页定位一节", start >= 0);
+        int next = detail.indexOf("\n## ", start + 1);
+        String section = next > start ? detail.substring(start, next) : detail.substring(start);
+        assertTrue("§六 丢了「两条判据」", section.contains("**两条判据**"));
+        for (String item : new String[]{"班表（第 1 屏五卡）", "闹钟时间", "重复规则", "响铃细节", "自定义（自己排一周）"}) {
+            assertTrue("§六 的五项判定表缺了「" + item + "」这一行",
+                    section.contains("| " + item + " |"));
+        }
+    }
+
     private static List<File> javaFiles(File dir) {
         List<File> out = new ArrayList<>();
         File[] fs = dir.listFiles();

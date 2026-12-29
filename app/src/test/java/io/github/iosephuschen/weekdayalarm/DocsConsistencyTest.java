@@ -270,6 +270,8 @@ public class DocsConsistencyTest {
                 shText.contains("AGENTS.md"));
         assertTrue("handoff.sh 没指路到 docs/项目状态.md",
                 shText.contains("docs/项目状态.md"));
+        assertTrue("handoff.sh 没有 --full 开关（交接条全文要按需展开）",
+                shText.contains("--full"));
     }
 
     /**
@@ -783,8 +785,8 @@ public class DocsConsistencyTest {
     @Test
     public void guidePageFiveDeterminations_stayInDetailDoc() throws Exception {
         String agents = read(new File(root(), "AGENTS.md"));
-        assertTrue("AGENTS.md 不再指向 §六 的「五项判定」",
-                agents.contains("五项判定") && agents.contains("§六"));
+        assertTrue("AGENTS.md 不再指向「引导页 = 默认值确认页」一节的「五项判定」",
+                agents.contains("五项判定") && agents.contains("引导页 = 默认值确认页"));
 
         String detail = read(new File(docs(), "协作细节.md"));
         int start = detail.indexOf("## §六 ");

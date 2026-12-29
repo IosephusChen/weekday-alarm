@@ -10,13 +10,33 @@
 # 与 CI 同一个实现）。测试条数读 test-results/*.xml，不写死——写死的数字必漂。
 #
 # 用法：
-#   bash tools/handoff.sh
+#   bash tools/handoff.sh          # 状态摘要 + PLAN.md 的「下一步」行
+#   bash tools/handoff.sh --full   # 另加 PLAN.md 交接条全文
+#
+# 2026-12-30：默认不再打印整段交接条（原来一次 40 行 / 9.2 KB，交接条占大头）。
+# 交接条细史已搬 docs/交接明细.md；PLAN 交接条只留摘要，全文用 --full 按需看。
 #
 # 不做的：不 pull、不 fetch 到本地分支、不改任何文件。取不到远端就直说。
 
 set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
+
+FULL=0
+case "${1:-}" in
+    "") ;;
+    --full) FULL=1 ;;
+    -h|--help)
+        echo "用法：bash tools/handoff.sh [--full]"
+        echo "  默认    状态摘要 + PLAN.md 的「下一步」行"
+        echo "  --full  另加 PLAN.md 交接条全文"
+        exit 0
+        ;;
+    *)
+        echo "未知参数：$1（用法：bash tools/handoff.sh [--full]）" >&2
+        exit 2
+        ;;
+esac
 
 row() { printf '  %-10s %s\n' "$1" "$2"; }
 
@@ -183,8 +203,13 @@ holiday=$(python3 tools/check_holiday_horizon.py 2>/dev/null | head -1)
 row "节假日" "$(echo "$holiday" | sed -e 's/^ *ok *//' -e 's/^ *WARN *//' -e 's/^ *FAIL *//')"
 
 echo
-echo "-- PLAN.md 交接条 --"
-awk '/^## 交接条/{f=1;next} f&&/^## /{exit} f&&NF' PLAN.md
+if [ "$FULL" -eq 1 ]; then
+    echo "-- PLAN.md 交接条 --"
+    awk '/^## 交接条/{f=1;next} f&&/^## /{exit} f&&NF' PLAN.md
+else
+    echo "-- PLAN.md 下一步（交接条全文：bash tools/handoff.sh --full）--"
+    awk '/^- \*\*下一步\*\*/{print; found=1} END{if(!found) print "  （PLAN.md 里找不到「下一步」行）"}' PLAN.md
+fi
 
 echo
 # 2026-11-15：三处 XML 汇总收敛到 tools/test_summary.py；本脚本用 --handoff 模式，
@@ -236,4 +261,4 @@ fi
 # 2026-11-08：状态之外还要指路。原来漏了这句，新会话只看到「在哪」，不知道「该读什么」——
 # 而规则全在 AGENTS.md 里，不看就会把踩过的坑再踩一遍。2026-12-23 改成分层后的入口：
 # 不再绑旧节号，按任务查 docs/README.md 的索引，不要通读。
-row "接着读" "AGENTS.md + docs/项目状态.md 第 1 节；其余文档按任务查，不要通读（索引：docs/README.md）"
+row "接着读" "AGENTS.md + docs/项目状态.md「现状」一节；其余文档按任务查，不要通读（索引：docs/README.md）"

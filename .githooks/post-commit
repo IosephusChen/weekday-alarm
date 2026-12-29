@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# 提交后的提醒（2026-12-30）：本地提交后默认要推送 main，并以远端 SHA 一致为完成判据
+# （见 AGENTS.md「默认做法与入口」的收尾）。只提醒，不拦提交、不改文件、不联网。
+set -uo pipefail
+
+cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+
+ahead=0
+if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+    ahead=$(git rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)
+fi
+
+if [ "${ahead:-0}" -gt 0 ]; then
+    printf '\n[post-commit] 本地领先远端 %s 个提交：按 AGENTS.md「收尾」执行 ./wda push，推完跑 tools/post-push.sh，以远端 SHA 一致为完成判据。\n' "$ahead" >&2
+fi
+exit 0

@@ -19,29 +19,12 @@
 
 ## 交接条（换会话先读这几行，其余不用）
 
-- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16；明细在 `docs/方案存档.md`「v1.27.17 · 正常发」）。`main` 到 2026-12-29 已推送（以远端 SHA 为准）、工作区干净；最新提交见 `git log -1`。相对 v1.27.17 有：
-  - 四笔**未升版本、未发布**的旧改动：`761fcba` 开机 / 覆盖安装后的重排修复（`RescheduleGuard` 先落标记 + 预挂重试）、`0685bf6` 无障碍第 1 批（84 个 `m_dot_*` 补 contentDescription=法定假、22 处 11sp→12sp、`AccessibilityGuardTest` 2 条）、`d38c186` 协议由 MIT 切到 MITNC-1.0（LICENSE / README / 关于页；source-available，排除 Anthropic）、2026-12-29 协议由 MITNC-1.0 升级到 **MITNC-1.1（MIT + No Capture）**（LICENSE / README / 关于页 / 测试 / 状态文档；按行为判定排除对象、不再点名公司，详见 `docs/方案存档.md`）。
-  - **2026-12-24 通知上岛**（未升版本、未发布）：`bf2e0fa` 响铃前提醒接入小米超级岛（Android 17 实时活动 `setShortCriticalText` / `setRequestPromotedOngoing` + `miui.focus.param` 模板兜底）、`b4f82b4` 解锁响铃也上岛（停止/稍后走 `miui.focus.actions`，旧悬浮横幅退为兜底）、`09492b6` 响铃通知挂 `fullScreenIntent` 自动弹出卡片、`4e507b2` 响铃正文去掉「点此停止…」只留标题+按钮、`3c91087` 正文改显示设定的闹钟时刻（如「07:30」）、`540c6fe` revert 了 `d451606` 的自绘横幅样式改版（用户：必须要岛、不要自绘）；新增 `POST_PROMOTED_NOTIFICATIONS` 权限、debug「关于」页加超级岛自检。
-    真机（主力机 Android 17 / HyperOS，手动装包）已验：响铃前提醒胶囊可见、响铃自动弹出带「停止 / 5分钟后再响」的卡片。**只在 Android 17 + `notification_focus_protocol>=3` 启用**，其它机器走原路径；本 App 前台（岛不显示）仍走旧悬浮横幅；没被提升 1.2 秒后回退悬浮窗。详见 `docs/方案存档.md`「通知上岛」与 `docs/验机清单.md`「2026-12-24 通知上岛」。
-    **悬浮窗清理 → 定了做兼容（2026-12-24，没删任何东西）**：用户先想删自绘悬浮窗，问后改口「支持超级岛的设备用岛，不支持的用回原方案」。所以 `FloatingAlarm`、`SYSTEM_ALERT_WINDOW`、引导页「显示悬浮窗」都保留（非岛设备兜底）。
-  - 文档：`c9990f7` README 重写；`f026d25` 规则与文档审计（`AGENTS.md` 42 行分层、发版闸门收紧、纯文档测试补 `WordingTest`）；都没升版本、没出包。
-  - `761fcba` / `0685bf6` 的模拟器补验已做（见 `docs/验机清单.md`「2026-12-20 模拟器补验」）；本轮上岛为 Android 17 真机实测（用户手动装包，无 adb）。
-- **下一步**（**待办只认这一行**）：**没有在飞的版本**。按优先级：
-  ⓪ **今晚（2026-12-24）主力机 Android 17 待验**：用户回家后会把手机交出来（白天不能无线调试；先 `./wda device devices`，没有就问用户连 USB / 无线调试）。只读验证：`adb shell getprop ro.build.version.sdk`（应 37）、`adb shell settings get system notification_focus_protocol`（应 3）、`adb shell getprop persist.sys.feature.island`（社区文档说的「岛能力」属性，没在真机读过、**当前没纳入** `IslandNotice.eligible`）；读到 true 再问用户要不要加入判定，**别顺手改别的**。待验步骤也写在 `docs/验机清单.md`「2026-12-24 晚待验」。
-  ① **发版决定（等用户说）**：要不要把 main 上未发版改动（四笔旧改动 + 2026-12-24 通知上岛，含 MITNC-1.1）发成 **v1.27.18 / 346**。要发的话先让用户批准本次版本，写进 PLAN（`> 状态：**已批准**` + `> 目标版本：346`），再 `./wda ship -m "release: v1.27.18 ..."`；本地旧 release 包是 `761fcba` 时出的，**不能拿去当本次发布包**。不占版本的 README / AGENTS 改动可一起带走。
-  ② **候选优化第 2 批（小组件布局）待出方案、待用户确认**：两个月视图布局 2,274 + 2,206 行、lint NestedWeights 14 / TooManyViews 5；第 3 批（拆 `GuideActivity` / `Prefs`）等第 2 批做完再出方案。
-  ③ **真机 HyperOS 抽验**：2026-12-24 主力机 Android 17（HyperOS，手动装 apk、无 adb）已验通知上岛 —— 响铃前提醒胶囊、响铃自动弹出卡片、旧悬浮横幅不再出现。还差低内存杀进程、读屏语音等真机抽验；备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）无线 adb 仍断线。模拟器（Android 14 / API 34，AOSP）已验证 `761fcba` 覆盖安装 / 重启重排通过、`0685bf6` 月小组件 `m_dot_*` 读到「法定假」；Android 16 及以下未启上岛（见方案存档）。
-  ④ **挂条件**：非 HyperOS 机型换机 / 另一台机再验；云备份 1 条还差云端 + 新机恢复（框架层已用 `bmgr` 验过）；签名不符 1 条等真有人报再记机型与原文。
-  **已关闭，不再跟**：引导页（用户 2026-12-20「引导页你不用管」）；ROOT 2 条（用户 2026-12-20 移除）；实测默认 AVD 的 `adb root` 不等于 app 的 ROOT 分支。
-  **真机设备状态**：主力机 Android 17（HyperOS）2026-12-24 装的是上岛测试 debug 包（同签名、versionCode 345；最新 `apk/打工人闹钟-v1.27.17-上岛测试9.apk`），用户确认「响铃自动弹出」已验。备用机 Redmi Note 12 Turbo（HyperOS 3.0 / Android 15）当前装 **v1.27.17 / 345（Release 包）**；班表双休；两条闹钟 01:50 / 07:30 都是「仅上班日」、开关都关；闹钟音量 7%；通知 / 精确闹钟 / 自启动已开；关机闹钟页能进（红字 / 开关灰 /「不适用」）。下次真机前先 `./wda device devices` 重连。
-- **开工**：先跑 `bash tools/handoff.sh` 看状态；缺环境跑 `bash tools/setup-env.sh`；之后统一 `./wda`（`./wda help`）。规则先读 `AGENTS.md`，文档按 `docs/README.md` 查，别通读。WSL 侧仓库 `/home/iosephus/weekday-alarm`、工具链 `~/toolchain`、`~/keys`；`adb` 在 `~/toolchain/android-sdk/platform-tools/adb`；`LANG` 由 `tools/wda-env.sh` 设。
+- **做到哪**：**v1.27.17 / 345 已发布**（2026-12-16）；`main` 已推送、工作区干净，最新提交见 `git log -1`。相对 v1.27.17 的未发版改动（协议 MITNC-1.1、通知上岛等）与真机状态见 `docs/交接明细.md`「做到哪」。
+- **下一步**（**待办只认这一行**）：**没有在飞的版本**。优先级：⓪ 主力机 Android 17 待验；① 发版决定（等用户说，候选 v1.27.18 / 346）；② 候选优化第 2 批（小组件布局）待出方案；③ 真机 HyperOS 抽验；④ 挂条件。各项细节见 `docs/交接明细.md`「下一步明细」。
+- **开工**：先跑 `bash tools/handoff.sh` 看状态（默认只打摘要与下一步；要交接条全文加 `--full`）；缺环境跑 `bash tools/setup-env.sh`（只补缺）；之后统一 `./wda`（`./wda help`）。规则先读 `AGENTS.md`，文档按 `docs/README.md` 查，别通读。
 - **验收**：真机项按版本集中在 `docs/验机清单.md` 及三份专项文件（每组写「看到什么算过 / 没过」），用户明确「最后统一处理」，不催。
 - **欠账**：无。
 - **清单**：41 条正文在 `docs/待裁决清单.md`，**状态列只在那份文件改**。已做 24 条、部分已做 0 条、复核不成立 7 条、判定不改 10 条；剩 0 条待裁决，第二次清空。这行数字由 `tools/check_version.py` 校验，对不上直接红。
-- **发版与核对**：`./wda ship -m "release: vX..."` 七步（内部走 `release.sh` → 隐私扫描 → tag / Release 等）；只有 PLAN 顶部精确 `**已批准**` + 唯一数字目标版本才放行，批准按版本一次有效，出包即作废。CI 只跑单测 + lint，不是发版批准。推成功以 GitHub 真实 main SHA 为准：推完跑 `bash tools/wda postpush`（直连不通先 `bash tools/wda pushapi`）。
-- **其他交接事实**：2027 节假日已由 v1.23.22 还清；12 月起 `check_holiday_horizon.py` 会让 CI / `release.sh` / `handoff.sh` 一起红，2028 年安排预计 2027-11 公布。源码灾备 bundle `env/wd-source-<日期>.bundle` 只在用户说「刷了吧」才刷。旧迁移 / 权限故障 / 历史重写等已完成记录都在 `docs/方案存档.md` 与 git 历史里，别翻交接条找。
-- **别碰**：密钥安全（别主动提）。美丑不许凭代码猜，看不到屏幕就等截图；「还没保存」弹窗跳帧已放弃；文案里别写没前提的「闹钟照响」；别给新装用户预置闹钟；别为查权限另建页面；别再提引导页加日历；引导页「看过」标记不能退回；保存第一条闹钟别直接弹通知框；别用 `JAVA_TOOL_OPTIONS` 改 `user.home`。完整理由在 `docs/方案存档.md` 与 `docs/协作细节.md`。
-- **清死代码时别误删**：`day_holiday_bg` / `day_holiday_stroke`、全部 `KEY_*` 常量（迁移与 `FrozenKeysTest` 依赖）——lint `UnusedResources` 剩前两条是预期，不是欠账。
 
 ## 上一版方案 · 候选优化第 1 批：无障碍（已完成，未发布）
 

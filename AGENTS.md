@@ -43,3 +43,13 @@
 ## 五、封版验收（仅在用户说「准备收工」时）
 
 不要主动提议。用户说「准备收工」才启动：外部扫描 → 落文件或 Issue → 这边判断与修复。三条硬规矩和原因见 `docs/协作细节.md`「封版验收」一节。
+
+## Agent skills
+
+### Issue tracker
+
+issue / 规格走 GitHub Issues（`IosephusChen/weekday-alarm`），用 `gh` CLI 操作。详见 `docs/agents/issue-tracker.md`。
+
+### Domain docs
+
+单上下文；项目术语与决策沿用现有单一来源。详见 `docs/agents/domain.md`。

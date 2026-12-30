@@ -48,7 +48,7 @@
 
 ### Issue tracker
 
-待办 / issue 沿用项目现有单一来源（`PLAN.md` 交接条「下一步」那一行），不另建 issue 库。详见 `docs/agents/issue-tracker.md`。
+内部待办 / 规格沿用项目现有单一来源（`PLAN.md` 交接条「下一步」那一行）；GitHub Issues 只留给外部用户反馈。详见 `docs/agents/issue-tracker.md`。
 
 ### Domain docs
 

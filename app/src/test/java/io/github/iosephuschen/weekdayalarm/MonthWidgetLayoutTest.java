@@ -242,6 +242,57 @@ public class MonthWidgetLayoutTest {
                 ctx0().getPackageName());
     }
 
+    /**
+     * 候选优化第 2 批 · 方案 A 的守门（2026-12-31）。
+     *
+     * <p>两份月视图的「视图过多（TooManyViews）」和「嵌套权重（NestedWeights）」在布局里
+     * 标成了已知且接受（根节点 {@code tools:ignore}），代价是 lint 不再为它们报警——所以必须
+     * 有测试钉住现状，防止以后往格子里再加控件把视图数悄悄推高。钉两条：
+     * <ol>
+     *   <li>每格仍是 6 个视图（格子外框 / 今天高亮 / 法定假三角 / 竖排容器 / 日期 / 班·休）；</li>
+     *   <li>两份布局的视图总数不许超过 2026-12-31 实测值（含根节点）：紧凑版 271、整月版 272。</li>
+     * </ol>
+     *
+     * <p>以后真要动结构（例如换集合小组件，方案 C），先重新走方案确认，
+     * 别把守门顺手调松。
+     */
+    @Test
+    public void monthViews_stayAtAcceptedCounts() {
+        assertCellViewCount(R.layout.widget_month_compact, 200, 271);
+        assertCellViewCount(R.layout.widget_week_schedule_month, 250, 272);
+    }
+
+    private void assertCellViewCount(int layout, int hDp, int expectedTotal) {
+        View root = inflate(layout, hDp);
+        for (int i = 0; i < 42; i++) {
+            View num = root.findViewById(numId(i));
+            View tag = root.findViewById(tagId(i));
+            assertNotNull("第 " + i + " 格应有数字", num);
+            assertNotNull("第 " + i + " 格应有标记", tag);
+            ViewGroup inner = (ViewGroup) num.getParent();
+            assertEquals("第 " + i + " 格数字与标记应在同一竖排容器内",
+                    inner, tag.getParent());
+            ViewGroup cell = (ViewGroup) inner.getParent();
+            assertEquals("第 " + i + " 格应保持 6 个视图（格子外框 / 今天高亮 / 法定假三角 / 竖排容器 / 日期 / 班·休），实际 "
+                            + countViews(cell),
+                    6, countViews(cell));
+        }
+        assertEquals("视图总数不许再涨（超了就说明往布局里加了新控件：先拆结构或重评估方案 A）",
+                expectedTotal, countViews(root));
+    }
+
+    /** 含 v 自身在内的视图数。 */
+    private static int countViews(View v) {
+        int n = 1;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                n += countViews(g.getChildAt(i));
+            }
+        }
+        return n;
+    }
+
     private static int tagId(int i) {
         return ctx0().getResources().getIdentifier("m_tag_" + i, "id",
                 ctx0().getPackageName());

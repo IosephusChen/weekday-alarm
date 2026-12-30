@@ -8,15 +8,27 @@
      底部两个请假按钮由 provider 决定显不显示（「极简」就是同一份布局 + 隐藏按钮），
      不为「有没有按钮」再复制一份 42 格的 XML。
 
-     42 格结构与 4×4 完全一致（同一批 m_num_* / m_tag_* / m_hl_* id），
+    42 格结构与 4×4 完全一致（同一批 m_num_* / m_tag_* / m_hl_* id），
      MonthWidgetRender 用同一份渲染代码。 -->
+<!-- 2026-12-31（候选优化第 2 批 · 方案 A，用户拍板）：「视图过多（TooManyViews）」
+     和「嵌套权重（NestedWeights）」是已知且接受的，不是漏改。
+     · 42 格固定 6 行 × 7 列是版式契约：月份长短不变格子位置，行高才不会跳；
+     · 每格至少 6 个视图：格子外框、今天高亮层、法定假三角、竖排容器、日期、班/休。
+       高亮不能改成「换背景」混进格子本体（RemoteViews 不允许 <View>；setBackgroundResource
+       是反射调用，部分启动器会让整次刷新失败）；42 格 × 2 个文字就 84 个，天然超 80；
+     · 「6 行等高 + 7 列等宽」在纯 XML 里只能靠嵌套权重表达；minSdk 26 也不支持运行时
+       拼 42 格（RemoteViews.addView / removeAllViews 要 API 31）。
+     真要降到 80 以下得换集合小组件写法（方案 C，另排期）。在那之前结构不动，由
+     MonthWidgetLayoutTest 守门：每格仍是 6 个视图、总视图数不许再涨。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_month_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_hero"
     android:orientation="vertical"
-    android:padding="8dp">
+    android:padding="8dp"
+    tools:ignore="TooManyViews,NestedWeights">
 
     <LinearLayout
         android:layout_width="match_parent"

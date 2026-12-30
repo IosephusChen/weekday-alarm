@@ -42,6 +42,8 @@ final class ScheduleDraft {
      */
     private int[] savedRotation;
     private LocalDate savedRotationStart;
+    /** 这张轮班表对应的「跟随法定节假日」；切走时随备份一起存（2026-12-31）。 */
+    private Boolean savedRotationHoliday;
 
     /** 有没有改过。没改过退出不弹「放弃修改」。 */
     boolean dirty;
@@ -62,6 +64,7 @@ final class ScheduleDraft {
         d.savedRotation = d.shiftCycle;
         d.savedRotationStart = d.cycleStart;
         d.kind = Prefs.getCycleKind(c);
+        d.savedRotationHoliday = d.rotation() ? Boolean.valueOf(d.cycleHoliday) : null;
         return d;
     }
 
@@ -99,6 +102,8 @@ final class ScheduleDraft {
      * @param biweekly 是否在看两周（14 格）
      */
     void setDays(boolean[] days, boolean biweekly) {
+        // 离开轮班前把当前的「跟随法定节假日」记进轮班快照
+        if (rotation()) savedRotationHoliday = cycleHoliday;
         LocalDate monday = WeekScheduleActivity.mondayOfWeek();
         ScheduleInfer.Result r = ScheduleInfer.inferKeepingTwoWeeks(days, monday, biweekly);
 
@@ -130,6 +135,7 @@ final class ScheduleDraft {
      * 自定义的意思就是「我这周休哪天说不成一句话」，那就别替他归类。
      */
     void setCustomWeek(boolean[] days) {
+        if (rotation()) savedRotationHoliday = cycleHoliday;
         long mask = 0L;
         for (int i = 0; i < 7 && i < days.length; i++) {
             if (days[i]) mask |= (1L << i);
@@ -168,6 +174,14 @@ final class ScheduleDraft {
 
     /** 从轮班弹窗改：换形态 + 换循环。 */
     void setRotation(int len, LocalDate start, int[] cycle) {
+        setRotation(len, start, cycle, null);
+    }
+
+    /**
+     * @param restoredHoliday 从轮班备份捡回时的「跟随法定节假日」；null 表示不是备份恢复，
+     *                        首次进轮班按默认「不跟随」。
+     */
+    void setRotation(int len, LocalDate start, int[] cycle, Boolean restoredHoliday) {
         boolean wasRotation = rotation();
         mode = WeekSchedule.Mode.CYCLE;
         kind = Prefs.CYCLE_KIND_ROTATION;
@@ -175,8 +189,16 @@ final class ScheduleDraft {
         cycleStart = start != null ? start : LocalDate.now();
         shiftCycle = ShiftCycleSheet.fit(cycle, cycleLen);
         cycleMask = maskOf(shiftCycle);
-        // 第一次进轮班时默认「春节照上班」——轮班的人本来就全年不停
-        if (!wasRotation) cycleHoliday = false;
+        // 第一次进轮班时默认「春节照上班」——轮班的人本来就全年不停；
+        // 从备份恢复则用备份里那一位，不能把用户拨过的「跟随法定节假日」打回默认。
+        if (restoredHoliday != null) {
+            cycleHoliday = restoredHoliday;
+        } else if (!wasRotation) {
+            cycleHoliday = false;
+        }
+        savedRotation = shiftCycle != null ? shiftCycle.clone() : null;
+        savedRotationStart = cycleStart;
+        savedRotationHoliday = cycleHoliday;
         dirty = true;
     }
 
@@ -202,6 +224,14 @@ final class ScheduleDraft {
             Prefs.setCycleMask(c, cycleMask);
             Prefs.setCycleHoliday(c, cycleHoliday);
             Prefs.setShiftCycle(c, rotation() ? shiftCycle : null);
+            if (rotation()) {
+                // 保持轮班快照与当前表一致（含刚剪过旧班次 id 的那份）
+                savedRotation = shiftCycle != null ? shiftCycle.clone() : null;
+                savedRotationStart = cycleStart != null ? cycleStart : LocalDate.now();
+                savedRotationHoliday = cycleHoliday;
+            } else {
+                saveRotationBackupIfPresent(c);
+            }
             // v1.11.3：这里原来还要 setCycleTimes(null)，把自定义里逐日填的时刻一起删掉。
             // 那一步同样是想「只留一套数据」，但轮班态压根不读 cycleTimes
             // （{@code cycleTimeOf} 见 shiftCycle 非空就先返回），删了只剩副作用：
@@ -211,9 +241,7 @@ final class ScheduleDraft {
             // v1.11.3：把这张轮班表存一份再清。清是必须的——一张 7 天的轮班表碰上
             // 同样 7 天的按周表，长度正好相等，getShiftCycle 会把它读出来，
             // 按周态又按班次算时刻了（v1.8.1 那个坑）。备份不参与计算，只做默认值。
-            if (savedRotation != null && savedRotation.length >= 2) {
-                Prefs.saveRotationBackup(c, savedRotationStart, savedRotation);
-            }
+            saveRotationBackupIfPresent(c);
             Prefs.setAnchor(c, anchor != null ? anchor : LocalDate.now());
             Prefs.setSmallRestSat(c, smallRestSat);
             // 按周态也留着这个开关（页面上一直有），所以这里同样要写
@@ -223,6 +251,15 @@ final class ScheduleDraft {
             Prefs.setShiftCycle(c, null);
         }
         dirty = false;
+    }
+
+    /** 离开轮班时把那张表（含「跟随法定节假日」）存起来，切回来好恢复。 */
+    private void saveRotationBackupIfPresent(Context c) {
+        if (savedRotation != null && savedRotation.length >= 2) {
+            boolean holiday = savedRotationHoliday != null
+                    ? savedRotationHoliday : cycleHoliday;
+            Prefs.saveRotationBackup(c, savedRotationStart, savedRotation, holiday);
+        }
     }
 
     /**

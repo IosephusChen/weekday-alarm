@@ -1,5 +1,6 @@
 package io.github.iosephuschen.weekdayalarm;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -24,6 +25,8 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+
+import java.time.LocalDate;
 
 /**
  * 「我的班表」整页（v1.3.0 起，v1.18.0 整页重排）。
@@ -273,5 +276,36 @@ public class WeekScheduleActivityTest {
             }
         }
         return false;
+    }
+
+    /**
+     * ⑥ 守门：轮班时「跟随法定节假日」的勾选，切去按周再切回轮班不能丢。
+     */
+    @Test
+    public void rotationHolidaySurvivesRoundTripThroughWeekMode() {
+        Prefs.setShifts(ctx(), java.util.Collections.singletonList(
+                new Shift(3, "夜班", 20 * 60, Shift.END_UNKNOWN, 0)));
+        Prefs.setWeekMode(ctx(), WeekSchedule.Mode.CYCLE);
+        Prefs.setCycleKind(ctx(), Prefs.CYCLE_KIND_ROTATION);
+        Prefs.setCycleLen(ctx(), 4);
+        Prefs.setCycleStart(ctx(), LocalDate.of(2026, 11, 2));
+        Prefs.setCycleMask(ctx(), 0b0011L);
+        Prefs.setShiftCycle(ctx(), new int[]{3, 3, -1, -1});
+        Prefs.setCycleHoliday(ctx(), true);
+
+        WeekScheduleActivity first = open();
+        tap(first, R.id.card_plan_double);
+        tap(first, R.id.btn_save);
+        assertEquals(WeekSchedule.Mode.DOUBLE_REST, Prefs.getWeekMode(ctx()));
+
+        WeekScheduleActivity second = open();
+        tap(second, R.id.card_plan_rotation);
+        tap(second, R.id.btn_save);
+
+        assertEquals("切回轮班", WeekSchedule.Mode.CYCLE, Prefs.getWeekMode(ctx()));
+        assertTrue("轮班时「跟随法定节假日」不能被重置成默认的关",
+                Prefs.isCycleHoliday(ctx()));
+        assertArrayEquals("轮班表也应原样恢复",
+                new int[]{3, 3, -1, -1}, Prefs.getShiftCycle(ctx()));
     }
 }

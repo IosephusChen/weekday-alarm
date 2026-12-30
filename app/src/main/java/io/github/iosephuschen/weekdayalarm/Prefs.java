@@ -415,15 +415,19 @@ public final class Prefs {
         public final int len;
         public final LocalDate start;
         public final int[] cycle;
+        /** 轮班时的「跟随法定节假日」；旧备份没有这一位时为 null（按旧行为默认 false）。 */
+        public final Boolean holiday;
 
-        Rotation(int len, LocalDate start, int[] cycle) {
+        Rotation(int len, LocalDate start, int[] cycle, Boolean holiday) {
             this.len = len;
             this.start = start;
             this.cycle = cycle;
+            this.holiday = holiday;
         }
     }
 
-    public static void saveRotationBackup(Context c, LocalDate start, int[] cycle) {
+    public static void saveRotationBackup(Context c, LocalDate start, int[] cycle,
+                                          boolean holiday) {
         if (cycle == null || cycle.length < 2) return;
         try {
             JSONObject o = new JSONObject();
@@ -432,6 +436,7 @@ public final class Prefs {
             JSONArray a = new JSONArray();
             for (int v : cycle) a.put(v);
             o.put("cycle", a);
+            o.put("holiday", holiday);
             sp(c).edit().putString(KEY_ROTATION_BACKUP, o.toString()).apply();
         } catch (Exception ignored) {
             // 备份坏了大不了下次从默认值开始重排，绝不能让它影响保存本身
@@ -450,7 +455,8 @@ public final class Prefs {
             for (int i = 0; i < a.length(); i++) cycle[i] = a.optInt(i, -1);
             String startStr = o.optString("start", "");
             LocalDate start = startStr.isEmpty() ? null : LocalDate.parse(startStr);
-            return new Rotation(a.length(), start, cycle);
+            Boolean holiday = o.has("holiday") ? Boolean.valueOf(o.optBoolean("holiday")) : null;
+            return new Rotation(a.length(), start, cycle, holiday);
         } catch (Exception e) {
             return null;
         }
@@ -1230,12 +1236,34 @@ public final class Prefs {
     /** 通知栏那条睡前提醒是哪天发的（ISO 日期，v0.58.8）。没发过为 null。 */
     public static final String KEY_BEDTIME_NOTICE_DAY = "bedtime_notice_day";
 
+    /**
+     * 睡前提醒通知上「明天/今天请假」按钮的一次性令牌（2026-12-31）。
+     *
+     * <p>每次发/重发通知都换一个新值，点按钮时带回来比对；用一次即清空。
+     * 属于运行时状态，不进配置备份。
+     */
+    public static final String KEY_BEDTIME_SKIP_TOKEN = "bedtime_skip_token";
+
     public static String getBedtimeNoticeDay(Context c) {
         return sp(c).getString(KEY_BEDTIME_NOTICE_DAY, null);
     }
 
     public static void setBedtimeNoticeDay(Context c, String isoDay) {
         sp(c).edit().putString(KEY_BEDTIME_NOTICE_DAY, isoDay).apply();
+    }
+
+    /** 当前有效的睡前提醒「请假」令牌；没有则 null。 */
+    public static String getBedtimeSkipToken(Context c) {
+        return sp(c).getString(KEY_BEDTIME_SKIP_TOKEN, null);
+    }
+
+    /** 写入或清空（传 null / 空串）睡前提醒「请假」令牌。 */
+    public static void setBedtimeSkipToken(Context c, String token) {
+        if (token == null || token.isEmpty()) {
+            sp(c).edit().remove(KEY_BEDTIME_SKIP_TOKEN).apply();
+        } else {
+            sp(c).edit().putString(KEY_BEDTIME_SKIP_TOKEN, token).apply();
+        }
     }
 
     /**

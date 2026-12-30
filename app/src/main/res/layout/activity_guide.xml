@@ -581,7 +581,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:text="不开的话，响铃时顶部不弹横幅，退回整屏或只剩声音。"
+                                    android:text="不开的话，响铃时顶部不弹横幅，退回整屏或只剩声音（这种状态下 5 分钟后自动停）。"
                                     android:textColor="@color/sub"
                                     android:textSize="12sp" />
 

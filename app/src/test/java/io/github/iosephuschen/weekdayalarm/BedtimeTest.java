@@ -249,8 +249,16 @@ public class BedtimeTest {
     public void skipTomorrow_marksVacation() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
         assertFalse(Prefs.isVacation(ctx(), tomorrow));
-        new BedtimeReceiver().onReceive(ctx(),
-                new Intent(BedtimeReceiver.ACTION_SKIP_TOMORROW));
+        BedtimeReminder.Model m = new BedtimeReminder.Model(tomorrow, false, true, true,
+                "起床", 7, 30, true, "明天要上班", "明早 07:30 起床 会响，早点睡");
+        BedtimeReceiver.repost(ctx(), m);
+        android.app.NotificationManager nm = (android.app.NotificationManager)
+                ctx().getSystemService(Context.NOTIFICATION_SERVICE);
+        android.app.Notification n = org.robolectric.Shadows.shadowOf(nm)
+                .getNotification(BedtimeReminder.NOTIF_ID);
+        Intent click = org.robolectric.Shadows.shadowOf(n.actions[0].actionIntent)
+                .getSavedIntent();
+        new BedtimeReceiver().onReceive(ctx(), click);
         assertTrue("通知里的「明天请假」应把明天标为请假",
                 Prefs.isVacation(ctx(), tomorrow));
     }

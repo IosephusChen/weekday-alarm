@@ -129,6 +129,9 @@ public class FrozenKeysTest {
         PREFS_KEYS.put("KEY_SOLAR_TERMS", "solar_terms");
         PREFS_KEYS.put("KEY_BEDTIME_NOTICE_DAY", "bedtime_notice_day");
         PREFS_KEYS.put("KEY_BEDTIME_LAST", "bedtime_last_minutes");
+        // 2026-12-31：睡前提醒「明天/今天请假」按钮的一次性令牌。运行时状态，不进备份——
+        // 换机导入配置不该把旧通知的令牌带过去；名字要稳定，否则升级后旧通知点不动。
+        PREFS_KEYS.put("KEY_BEDTIME_SKIP_TOKEN", "bedtime_skip_token");
     }
 
     /** HolidayUpdater.KEY_*：节假日数据另存一个 SharedPreferences 文件。 */

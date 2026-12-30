@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /**
  * 睡前提醒的接收器（v0.24.0）：到点发通知，并顺手把「明天请假」做掉。
@@ -25,6 +26,11 @@ public class BedtimeReceiver extends BroadcastReceiver {
 
     public static final String ACTION_BEDTIME = "io.github.iosephuschen.weekdayalarm.BEDTIME";
     public static final String ACTION_SKIP_TOMORROW = "io.github.iosephuschen.weekdayalarm.SKIP_TOMORROW";
+    /**
+     * 「请假」按钮的一次性令牌（2026-12-31）。每次发/重发通知生成并存入 Prefs，
+     * 点按钮时带回来比对；用一次即清空，防止别的应用凭通知权限伪造点击。
+     */
+    public static final String EXTRA_SKIP_TOKEN = "bedtime_skip_token";
 
     /**
      * 午夜刷新（v0.59.0）：跨过 00:00 时把文案里的「明天」改成「今天」。
@@ -97,14 +103,21 @@ public class BedtimeReceiver extends BroadcastReceiver {
         String dayWord = m.tomorrow.isAfter(LocalDate.now()) ? "明天" : "今天";
         PendingIntent skipPi = null;
         if (canSkip) {
+            // 每次发/重发通知都换新令牌；旧通知上的按钮随即失效
+            String token = UUID.randomUUID().toString().replace("-", "");
+            Prefs.setBedtimeSkipToken(ctx, token);
             Intent skip = new Intent(ctx, BedtimeReceiver.class)
                     .setAction(ACTION_SKIP_TOMORROW)
-                    .setData(android.net.Uri.parse("weekdayalarm://bedtime/skip/" + m.tomorrow));
+                    .setData(android.net.Uri.parse("weekdayalarm://bedtime/skip/" + m.tomorrow))
+                    .putExtra(EXTRA_SKIP_TOKEN, token);
             skipPi = PendingIntent.getBroadcast(ctx, 12, skip,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             nb.addAction(new Notification.Action.Builder(
                     Icon.createWithResource(ctx, R.drawable.ic_notif_calendar),
                     dayWord + "请假", skipPi).build());
+        } else {
+            // 没有请假按钮的提醒不该留着旧令牌
+            Prefs.setBedtimeSkipToken(ctx, null);
         }
         // v0.53.1：折叠态换自绘卡片。
         //
@@ -141,6 +154,12 @@ public class BedtimeReceiver extends BroadcastReceiver {
      * 界面上的 Toast 先给，用户立刻有反馈。
      */
     private void skipTomorrow(Context ctx, Intent intent) {
+        // 2026-12-31：令牌必须与当前通知发出的那一个一致，用一次即作废。
+        // 没有令牌 / 令牌不对（伪造或旧通知）直接丢弃，不标请假。
+        String supplied = intent != null ? intent.getStringExtra(EXTRA_SKIP_TOKEN) : null;
+        String current = Prefs.getBedtimeSkipToken(ctx);
+        if (current == null || supplied == null || !current.equals(supplied)) return;
+        Prefs.setBedtimeSkipToken(ctx, null);
         LocalDate target = LocalDate.now().plusDays(1);
         try {
             if (intent != null && intent.getData() != null) {

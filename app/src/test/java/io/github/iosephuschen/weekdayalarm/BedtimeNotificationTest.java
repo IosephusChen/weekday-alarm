@@ -323,9 +323,12 @@ public class BedtimeNotificationTest {
         ContextCompat.registerReceiver(ctx(), spy,
                 new IntentFilter(UiRefresh.ACTION), ContextCompat.RECEIVER_NOT_EXPORTED);
 
-        new BedtimeReceiver().onReceive(ctx(),
-                new Intent(ctx(), BedtimeReceiver.class)
-                        .setAction(BedtimeReceiver.ACTION_SKIP_TOMORROW));
+        BedtimeReceiver.repost(ctx(), model(true, "明天要上班", "明早 07:30 起床 会响"));
+        Notification clickNotice = shown();
+        assertNotNull("睡前提醒应已发出", clickNotice);
+        Intent click = org.robolectric.Shadows.shadowOf(clickNotice.actions[0].actionIntent)
+                .getSavedIntent();
+        new BedtimeReceiver().onReceive(ctx(), click);
         ShadowLooper.idleMainLooper();
 
         assertTrue("明天应被标为请假", Prefs.isVacation(ctx(), LocalDate.now().plusDays(1)));

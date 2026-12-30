@@ -66,6 +66,10 @@ public class BedtimeMidnightTest {
         Prefs.setCycleMask(ctx(), 0b1111111L);
         Prefs.setAlarms(ctx(), Collections.singletonList(
                 new Alarm(1, 7, 30, "起床", Alarm.Mode.DAILY, true)));
+        // 2026-12-31：明天若撞上法定节假日（如元旦），isEffectiveWorkday 为 false，
+        // 「前提：明天要提醒」就挂了。把明天标成加班，让「明天是上班日」不随日历漂移；
+        // 午夜刷新的期望时刻仍用同一个 LocalDate.now() 算，保持同一天基准。
+        Prefs.addOvertime(ctx(), LocalDate.now().plusDays(1));
     }
 
     private void fireBedtime() {

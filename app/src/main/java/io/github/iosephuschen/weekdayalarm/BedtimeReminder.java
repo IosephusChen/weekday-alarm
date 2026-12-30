@@ -238,6 +238,7 @@ public final class BedtimeReminder {
             NotificationManagerCompat.from(ctx).cancel(NOTIF_ID);
         } catch (Throwable ignore) {
         }
+        Prefs.setBedtimeSkipToken(ctx, null);
         cancelMidnightRefresh(ctx);
     }
 

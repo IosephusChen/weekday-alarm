@@ -174,11 +174,8 @@ public class BugfixRegressionTest {
         assertNotNull("上班日应有请假按钮", action);
         assertEquals("跨午夜后按钮应说「今天请假」", "今天请假", action.title.toString());
 
-        // 点按钮：与通知烧死的 PendingIntent 同一构造（action + data=目标日期），
-        // 标掉的必须是今天，不是明天
-        Intent click = new Intent(ctx(), BedtimeReceiver.class)
-                .setAction(BedtimeReceiver.ACTION_SKIP_TOMORROW)
-                .setData(android.net.Uri.parse("weekdayalarm://bedtime/skip/" + today));
+        // 直接点通知上烧死的 PendingIntent：标掉的必须是今天，不是明天
+        Intent click = Shadows.shadowOf(action.actionIntent).getSavedIntent();
         new BedtimeReceiver().onReceive(ctx(), click);
         List<String> vacations = new ArrayList<>();
         for (LocalDate d : Prefs.getVacationDates(ctx())) vacations.add(d.toString());
@@ -206,9 +203,7 @@ public class BugfixRegressionTest {
         Notification n = Shadows.shadowOf(nm).getNotification(BedtimeReminder.NOTIF_ID);
         assertNotNull(n);
         assertEquals("明天请假", n.actions[0].title.toString());
-        Intent click = new Intent(ctx(), BedtimeReceiver.class)
-                .setAction(BedtimeReceiver.ACTION_SKIP_TOMORROW)
-                .setData(android.net.Uri.parse("weekdayalarm://bedtime/skip/" + tomorrow));
+        Intent click = Shadows.shadowOf(n.actions[0].actionIntent).getSavedIntent();
         new BedtimeReceiver().onReceive(ctx(), click);
         List<String> vacations = new ArrayList<>();
         for (LocalDate d : Prefs.getVacationDates(ctx())) vacations.add(d.toString());
@@ -216,15 +211,25 @@ public class BugfixRegressionTest {
     }
 
     /**
-     * 旧版本烧死在 PendingIntent 里的 intent 没有日期段时，skipTomorrow 回退「明天」不崩。
+     * 令牌有效但 intent 里没有日期段时，skipTomorrow 仍回退「明天」不崩。
+     * （没有令牌的旧通知按钮按新安全规则直接拒绝，另由 BedtimeSkipTokenTest 守门。）
      */
     @Test
-    public void bedtimeSkip_legacyIntentWithoutDate_fallsBackToTomorrow() {
+    public void bedtimeSkip_intentWithoutDate_fallsBackToTomorrow() {
         resetPrefs();
+        Prefs.setBedtimeMinutes(ctx(), 22 * 60);
         LocalDate tomorrow = LocalDate.now().plusDays(1);
-        Intent legacy = new Intent(ctx(), BedtimeReceiver.class)
-                .setAction(BedtimeReceiver.ACTION_SKIP_TOMORROW);
-        new BedtimeReceiver().onReceive(ctx(), legacy);
+        BedtimeReminder.Model m = new BedtimeReminder.Model(
+                LocalDate.now().plusDays(5), false, true, true,
+                "起床", 7, 30, true, "明天要上班", "明早 07:30 起床 会响，早点睡");
+        BedtimeReceiver.repost(ctx(), m);
+        NotificationManager nm =
+                (NotificationManager) ctx().getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification n = Shadows.shadowOf(nm).getNotification(BedtimeReminder.NOTIF_ID);
+        assertNotNull("通知应发出来", n);
+        Intent click = Shadows.shadowOf(n.actions[0].actionIntent).getSavedIntent();
+        click.setData(null);
+        new BedtimeReceiver().onReceive(ctx(), click);
         List<String> vacations = new ArrayList<>();
         for (LocalDate d : Prefs.getVacationDates(ctx())) vacations.add(d.toString());
         assertTrue("无日期段时应回退明天", vacations.contains(tomorrow.toString()));

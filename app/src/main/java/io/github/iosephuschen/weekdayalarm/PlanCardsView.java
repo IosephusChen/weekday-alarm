@@ -245,7 +245,7 @@ final class PlanCardsView {
             // 剪的是「切去按周的这段时间里被删掉的班次」，否则等于把旧 id 又灌回来
             int[] restored = ShiftCycleSheet.fit(bk.cycle, bk.cycle.length);
             ScheduleDraft.pruneIds(restored, shifts);
-            draft.setRotation(restored.length, bk.start, restored);
+            draft.setRotation(restored.length, bk.start, restored, bk.holiday);
             reload();
             return;
         }

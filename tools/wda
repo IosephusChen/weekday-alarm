@@ -15,6 +15,7 @@
 #   bash tools/wda ship -m "…"       七步发版
 #   bash tools/wda push              推 main
 #   bash tools/wda postpush          推送后核对远端 SHA + 最近 CI
+#   bash tools/wda verify            发版第 7 步核对（可单独重跑；--purge-cdn 清 CDN 缓存）
 #   bash tools/wda privacy           推送前隐私扫描（只读）
 #   bash tools/wda changelog         日志两份版本 / 顺序是否一致（只读）
 #   bash tools/wda holiday           节假日内置数据预警（只读）
@@ -57,6 +58,8 @@ usage() {
   push            推 main（直连，推送前自动隐私扫描）
   pushapi         推 main（API 通道，直连不通时用）
   postpush        推送后核对远端 SHA + 打印最近一条 CI
+  verify [参数…]  发版第 7 步核对：postpush + latest / version.json / 匿名 MD5（可单独重跑）
+                  --purge-cdn 清 jsDelivr 缓存并核对 CDN 与 GitHub 一致
   apk [包]        最新包的大小 / MD5 / SHA-256 / 签名指纹
   privacy         推送前隐私扫描（只读，不推送）
 
@@ -96,6 +99,7 @@ usage_one() {
         push)     echo "  实现：tools/push.sh" ;;
         pushapi)  echo "  实现：tools/push_via_api.py" ;;
         postpush) echo "  实现：tools/post-push.sh" ;;
+        verify)   echo "  实现：tools/post-push.sh + tools/check_release.py" ;;
         apk)      echo "  实现：tools/apk-info.sh" ;;
         privacy)  echo "  实现：tools/check_privacy.py" ;;
         device)   echo "  实现：tools/device.sh" ;;
@@ -151,6 +155,14 @@ case "$cmd" in
     push)     exec bash tools/push.sh "$@" ;;
     pushapi)  exec python3 tools/push_via_api.py "$@" ;;
     postpush) exec bash tools/post-push.sh "$@" ;;
+    verify)
+        # 2026-12-31：ship 第 7 步可单独重跑。post-push 核 SHA / CI；check_release.py 核
+        # latest / version.json / 匿名 MD5。两步都跑完，任一失败以非 0 退出（不吞错）。
+        rc=0
+        bash tools/post-push.sh || rc=$?
+        python3 tools/check_release.py "$@" || rc=$?
+        exit $rc
+        ;;
     privacy)  exec python3 tools/check_privacy.py "$@" ;;
     changelog) exec python3 tools/sync_changelog.py "$@" ;;
     holiday)  exec python3 tools/check_holiday_horizon.py "$@" ;;

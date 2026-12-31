@@ -11,6 +11,7 @@
 #   bash tools/ship.sh --dry-run -m "…"                    # 只打印将执行的命令
 #   bash tools/ship.sh --from=6                            # 断在 NAS 时从第 6 步续
 #   bash tools/ship.sh --skip-nas -m "…"                   # 不传 NAS（2026-11-30 退场后默认就是跳过）
+#   第 7 步可单独重跑：./wda verify（post-push + tools/check_release.py）
 #
 # 边界：
 #   - 不自动改 versionCode / versionName / Changelog / version.json（人写）
@@ -191,59 +192,11 @@ else
     echo; echo "== [7/7] 核对（远端 SHA / CI / latest / version.json / 匿名 MD5）=="
     if [[ $DRY -eq 1 ]]; then
         echo "  [dry-run] bash tools/post-push.sh"
-        echo "  [dry-run] python3 - <<'PY' …核对 latest / version.json / 匿名 MD5…"
+        echo "  [dry-run] python3 tools/check_release.py \"$OUT\"（latest / version.json / 匿名 MD5）"
     else
         bash tools/post-push.sh
         need_token
-        python3 - "$NAME" "$CODE" "$OUT" <<'PY'
-import hashlib, json, os, sys
-import requests
-
-name, code, apk = sys.argv[1], int(sys.argv[2]), sys.argv[3]
-repo = "IosephusChen/weekday-alarm"
-token = os.environ["GITHUB_TOKEN"]
-base = "https://api.github.com/repos/" + repo
-s = requests.Session()
-s.headers.update({"Authorization": "Bearer " + token,
-                  "Accept": "application/vnd.github+json"})
-bad = 0
-
-r = s.get(base + "/releases/latest", timeout=60)
-r.raise_for_status()
-tag = r.json()["tag_name"]
-print("  latest        %s" % tag)
-bad += tag != "v" + name
-
-r = s.get(base + "/contents/version.json", params={"ref": "main"}, timeout=60,
-          headers={"Accept": "application/vnd.github.raw"})
-r.raise_for_status()
-v = json.loads(r.text)
-print("  version.json  %s / %d" % (v["versionName"], v["versionCode"]))
-bad += (v["versionName"], v["versionCode"]) != (name, code)
-
-# 匿名下载：不带 Authorization，模拟用户点 Release 链接拿到的字节
-rel = s.get(base + "/releases/tags/v" + name, timeout=60)
-rel.raise_for_status()
-asset = next((a for a in rel.json().get("assets", [])
-              if a["name"] == "weekday-alarm-%s.apk" % name), None)
-if asset is None:
-    print("  APK 资产      找不到")
-    bad += 1
-else:
-    # 匿名下载：不带 Authorization，模拟用户点 Release 链接拿到的字节。
-    # 走 browser_download_url（github.com），不走 API 资产地址——后者在共享 IP 上
-    # 会被匿名限流成 403，body 才 279 字节，MD5 必然对不上（2026-11-12 实测）。
-    url = asset.get("browser_download_url") or asset["url"]
-    hdrs = {} if asset.get("browser_download_url") else {"Accept": "application/octet-stream"}
-    anon = requests.get(url, timeout=300, allow_redirects=True, headers=hdrs)
-    local = hashlib.md5(open(apk, "rb").read()).hexdigest()
-    remote = hashlib.md5(anon.content).hexdigest()
-    print("  匿名下载      HTTP %d，%d 字节" % (anon.status_code, len(anon.content)))
-    print("  MD5           %s（本地 %s）" % (remote, local))
-    bad += (anon.status_code != 200 or remote != local)
-
-sys.exit(1 if bad else 0)
-PY
+        python3 tools/check_release.py "$OUT"
     fi
 fi
 

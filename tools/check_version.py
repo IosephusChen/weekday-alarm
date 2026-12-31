@@ -69,6 +69,35 @@ def need(rel, needle, what):
         fail("%s —— %s 里找不到：%s" % (what, rel, needle))
 
 
+def first_changelog_entry():
+    """内置更新日志（res/raw/changelog_*.txt）的第一条：version / date / title / notes。
+
+    2026-12-31：release.sh 从这条生成 version.json。发版后只改更新文案时两处要一起改，
+    原来没有任何检查会拦住漏改一处——弹窗（读 version.json）和 App 内更新日志
+    （读内置数据）就会各说各话。这里按 release.sh 同一套规则解析首条，供比对。
+    """
+    files = sorted((ROOT / "app/src/main/res/raw").glob("changelog_*.txt"),
+                   key=lambda p: int(p.stem.split("_")[1]))
+    entry = None
+    for path in files:
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("- "):
+                if entry is not None:
+                    entry["notes"].append(line[2:].strip())
+                continue
+            if entry is not None:
+                return entry
+            parts = line.split("|", 3)
+            if len(parts) != 4:
+                return None
+            entry = {"code": int(parts[0]), "version": parts[1].strip(),
+                     "date": parts[2].strip(), "title": parts[3].strip(), "notes": []}
+    return entry
+
+
 # ---------------------------------------------------------------- 交接条 / 清单
 # 为什么由脚本数：交接条里的「39 条 / 已做 14 条…」是手写的，2026-11-08 实测已经
 # 漂成「44 条 / 已做 12 条…」——新会话先读的就是这一行，读到的是错数。改成
@@ -194,6 +223,24 @@ else:
                 ok("version.json 下载链接指向本版")
             else:
                 fail("version.json 的 apk 链接不是本版", apk)
+            # 2026-12-31：同版时 title / notes / published 必须等于内置日志首条。
+            # 两处不一致时，更新弹窗（读 version.json）和 App 内更新日志（读内置数据）
+            # 会显示两套说法；发版后单独改文案最容易漏一处，这里当场变红。
+            entry = first_changelog_entry()
+            if entry is None:
+                fail("读不到内置更新日志首条，无法核对 version.json 的 title / notes")
+            else:
+                want = {"published": entry["date"].replace("/", "-"),
+                        "title": entry["title"],
+                        "notes": entry["notes"]}
+                got = {k: vj.get(k) for k in want}
+                if got == want:
+                    ok("version.json 的 title / notes / published 与内置日志首条一致")
+                else:
+                    diff = [k for k in want if got.get(k) != want[k]]
+                    fail("version.json 与内置日志首条不一致（%s）" % "、".join(diff),
+                         "两处要一起改：app/src/main/res/raw/changelog_1.txt 首条 与 version.json"
+                         "（规则见 docs/流程规范.md 发版节）")
         else:
             warn("version.json 仍是 %s / %s，落后于 build.gradle 的 %s / %d"
                  % (v_name, v_code, NAME, CODE),

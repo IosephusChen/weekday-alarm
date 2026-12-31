@@ -288,7 +288,7 @@ public class DocsConsistencyTest {
         String text = read(cli);
         for (String c : new String[]{"status", "check", "test", "keys", "release", "ship", "push",
                 "pushapi", "postpush", "apk", "privacy", "changelog", "holiday",
-                "doctor", "device", "measure", "setup"}) {
+                "doctor", "device", "measure", "setup", "verify"}) {
             assertTrue("tools/wda 的 help 没列 " + c, text.contains("  " + c + " "));
             assertTrue("tools/wda 没接 " + c + " 子命令", text.contains(c + ")"));
         }
@@ -352,6 +352,28 @@ public class DocsConsistencyTest {
         assertTrue("脚本开头要有 shebang", read(sh).startsWith("#!/usr/bin/env bash"));
         assertTrue("AGENTS.md 没提 tools/post-push.sh，推完不知道要核对",
                 read(new File(root(), "AGENTS.md")).contains("tools/post-push.sh"));
+    }
+
+    /**
+     * 发版第 7 步的核对只有一份实现：tools/check_release.py，ship.sh 与 ./wda verify 都调它。
+     *
+     * <p>2026-12-31：这段原来内嵌在 ship.sh 的 heredoc 里，ship 被工具超时截断后只能整条
+     * 重来或手工复制脚本（手工补跑时还容易漏加载 GITHUB_TOKEN）。抽成独立脚本后，守门
+     * 防止哪天又抄回 ship.sh 一份：ship.sh 里出现 hashlib / 匿名下载逻辑就算红。
+     */
+    @Test
+    public void releaseVerify_isOneImplementation() throws Exception {
+        File py = new File(root(), "tools/check_release.py");
+        assertTrue("缺少 tools/check_release.py：" + py, py.isFile());
+        assertTrue("脚本要能直接跑（chmod +x）：" + py, py.canExecute());
+        String ship = read(new File(root(), "tools/ship.sh"));
+        assertTrue("ship.sh 第 7 步没调 tools/check_release.py",
+                ship.contains("python3 tools/check_release.py"));
+        assertFalse("ship.sh 里又抄了一份匿名下载 / MD5 核对逻辑，应只留 tools/check_release.py 一处",
+                ship.contains("hashlib"));
+        String wda = read(new File(root(), "tools/wda"));
+        assertTrue("tools/wda 没接 tools/check_release.py（./wda verify 无法单跑）",
+                wda.contains("tools/check_release.py"));
     }
 
     /**

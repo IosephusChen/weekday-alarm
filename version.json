@@ -1,13 +1,14 @@
 {
-  "versionCode": 345,
-  "versionName": "1.27.17",
-  "published": "2026-12-16",
-  "title": "HyperOS 关机闹钟入口恢复",
+  "versionCode": 346,
+  "versionName": "1.27.18",
+  "published": "2026-12-31",
+  "title": "通知上岛与几处修复",
   "notes": [
-    "设置里那一行写「系统不支持」，现在点得进",
-    "页顶红字：用系统「时钟」或「定时开机」",
-    "HyperOS 上第三方关机闹钟仍不可用"
+    "Android 17 小米机：响铃前提醒和响铃可上超级岛",
+    "切回按周再切回轮班，节假日跟随开关不再丢",
+    "睡前提醒的请假按钮加了一次性令牌，防误点",
+    "没给权限时的两处提示文案现在更准确"
   ],
-  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.17/weekday-alarm-1.27.17.apk",
-  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.17"
+  "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.18/weekday-alarm-1.27.18.apk",
+  "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.18"
 }

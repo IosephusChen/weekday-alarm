@@ -24,7 +24,7 @@
 
 ## 下载与安装
 
-**v1.27.17（2026-12-16）**：[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)
+**v1.27.18（2026-12-31）**：[下载最新版 APK](https://github.com/IosephusChen/weekday-alarm/releases/latest)
 
 Android 8.0 及以上（API 26）。每个版本都有 tag 和 Release，APK 与反混淆用的 `mapping.txt` 一起放；历史版本见 [Releases](https://github.com/IosephusChen/weekday-alarm/releases)。第一次用，看 [使用说明](docs/打工人闹钟-使用说明.md)；每版改了什么，看 [更新日志](docs/更新日志.md)。
 

@@ -2,12 +2,12 @@
   "versionCode": 346,
   "versionName": "1.27.18",
   "published": "2026-12-31",
-  "title": "通知上岛与几处修复",
+  "title": "通知上超级岛与几处修复",
   "notes": [
-    "Android 17 小米机：响铃前提醒和响铃可上超级岛",
-    "切回按周再切回轮班，节假日跟随开关不再丢",
-    "睡前提醒的请假按钮加了一次性令牌，防误点",
-    "没给权限时的两处提示文案现在更准确"
+    "响铃前提醒和响铃，现在能显示在小米超级岛（限 Android 17 小米机型）",
+    "轮班切到按周再切回来，「跟随法定节假日」设置不再丢失",
+    "睡前提醒的「请假」按钮更安全：别的应用不能替你点",
+    "没给悬浮窗权限时，引导页写明 5 分钟后自动停；关于页把权限和响铃分开说明"
   ],
   "apk": "https://github.com/IosephusChen/weekday-alarm/releases/download/v1.27.18/weekday-alarm-1.27.18.apk",
   "page": "https://github.com/IosephusChen/weekday-alarm/releases/tag/v1.27.18"
